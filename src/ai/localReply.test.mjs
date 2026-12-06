@@ -53,3 +53,11 @@ test("can recall the previous user question", () => {
   ];
   assert.equal(getPreviewReply("What did I ask?", history), "Your previous question was: “What is the capital of France?”.");
 });
+
+test("supports powers and grouped expressions", () => {
+  assert.equal(getPreviewReply("What is (2 + 3)^2?"), "(2 + 3)^2 = 25.");
+});
+
+test("supports square roots", () => {
+  assert.equal(getPreviewReply("What is the square root of 81?"), "√81 = 9.");
+});
