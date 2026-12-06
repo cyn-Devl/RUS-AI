@@ -33,7 +33,12 @@ def score_map(message):
             item.get("name"): item.get("value")
             for item in labels if isinstance(item, dict)
         }
-    return labels
+    normalized = {}
+    for name, value in labels.items():
+        if isinstance(value, dict):
+            value = value.get("value")
+        normalized[name] = value
+    return normalized
 
 
 def acceptable(message, min_review_count):
