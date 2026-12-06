@@ -47,6 +47,7 @@ def make_windows(token_ids, context, stride=None):
 def main():
     parser = argparse.ArgumentParser(description="Train RUS from random weights.")
     parser.add_argument("--data", default="data/train.txt")
+    parser.add_argument("--manifest", default="data/sources.csv", help="Optional source manifest to fingerprint in the checkpoint.")
     parser.add_argument("--steps", type=int, default=500)
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--context", type=int, default=192)
@@ -186,9 +187,16 @@ def main():
                     key: value.detach().cpu()
                     for key, value in model.state_dict().items()
                 }
+                tokenizer.save(args.tokenizer_output)
+                tokenizer_sha256 = hashlib.sha256(Path(args.tokenizer_output).read_bytes()).hexdigest()
+                manifest_path = Path(args.manifest)
+                manifest_sha256 = (
+                    hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+                    if manifest_path.is_file() else None
+                )
                 torch.save(
                     {
-                        "format_version": 2,
+                        "format_version": 3,
                         "model": cpu_state,
                         "config": config,
                         "step": step,
@@ -197,10 +205,19 @@ def main():
                         "training_windows": len(train_windows),
                         "validation_windows": len(val_windows),
                         "corpus_sha256": hashlib.sha256(raw).hexdigest(),
+                        "training_split_sha256": hashlib.sha256(train_raw).hexdigest(),
+                        "validation_split_sha256": hashlib.sha256(val_raw).hexdigest(),
+                        "tokenizer_sha256": tokenizer_sha256,
+                        "source_manifest_sha256": manifest_sha256,
+                        "training_bytes": len(train_raw),
+                        "validation_bytes": len(val_raw),
+                        "training_tokens": len(train_ids),
+                        "validation_tokens": len(val_ids),
+                        "split_seed": args.seed,
+                        "validation_fraction": args.validation_fraction,
                     },
                     output,
                 )
-                tokenizer.save(args.tokenizer_output)
                 print(f"Saved best checkpoint at step {step}")
 
     print(f"Best validation loss: {best_val:.4f} at step {best_step}")
