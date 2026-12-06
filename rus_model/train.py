@@ -61,6 +61,19 @@ def make_document_windows(documents, tokenizer, context, stride=None):
     return torch.cat(batches, dim=0)
 
 
+def resolve_window_context(train_documents, validation_documents, tokenizer, requested_context):
+    """Use the largest shared context supported by at least one train and validation example."""
+    train_max = max((len(tokenizer.encode(doc)) for doc in train_documents), default=0)
+    validation_max = max((len(tokenizer.encode(doc)) for doc in validation_documents), default=0)
+    effective = min(requested_context, train_max - 1, validation_max - 1)
+    if effective < 8:
+        raise SystemExit(
+            "Training or validation examples are too short for an 8-token window. "
+            "Add longer reviewed examples before training."
+        )
+    return effective
+
+
 def main():
     parser = argparse.ArgumentParser(description="Train RUS from random weights.")
     parser.add_argument("--data", default="data/train.txt")
@@ -116,8 +129,15 @@ def main():
     tokenizer = ByteBPETokenizer.train(train_raw, args.vocab_size)
     train_ids = [token_id for document in train_documents for token_id in tokenizer.encode(document)]
     val_ids = [token_id for document in val_documents for token_id in tokenizer.encode(document)]
-    train_windows = make_document_windows(train_documents, tokenizer, args.context, args.stride)
-    val_windows = make_document_windows(val_documents, tokenizer, args.context, args.stride)
+    training_sequence_length = resolve_window_context(
+        train_documents, val_documents, tokenizer, args.context
+    )
+    train_windows = make_document_windows(
+        train_documents, tokenizer, training_sequence_length, args.stride
+    )
+    val_windows = make_document_windows(
+        val_documents, tokenizer, training_sequence_length, args.stride
+    )
 
     if len(train_windows) < args.batch_size:
         raise SystemExit(
@@ -150,7 +170,8 @@ def main():
     print(
         f"Tokenizer: {tokenizer.vocab_size} tokens | "
         f"train windows: {len(train_windows):,} | validation windows: {len(val_windows):,} | "
-        f"stride: {args.stride or max(1, args.context // 2)}"
+        f"window context: {training_sequence_length} / model context: {args.context} | "
+        f"stride: {args.stride or max(1, training_sequence_length // 2)}"
     )
     print(
         f"Examples: {len(train_documents):,} training / {len(val_documents):,} validation | "
@@ -222,6 +243,7 @@ def main():
                         "model": cpu_state,
                         "config": config,
                         "parameter_count": sum(parameter.numel() for parameter in model.parameters()),
+                        "training_sequence_length": training_sequence_length,
                         "architecture": "RUS Base decoder-only Transformer",
                         "step": step,
                         "validation_loss": best_val,
