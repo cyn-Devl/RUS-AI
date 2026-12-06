@@ -34,12 +34,12 @@ def main():
 
     tokenizer = ByteBPETokenizer.train(train_text.encode("utf-8"), vocab_size=300)
     train_windows = make_document_windows(
-        train_text.split("\n\n"), tokenizer, context=32
+        train_text.split("\n\n"), tokenizer, context=16
     )
-    assert train_windows.ndim == 2 and train_windows.shape[1] == 33
+    assert train_windows.ndim == 2 and train_windows.shape[1] == 17
     assert len(train_windows) > 2
     # Adjacent windows within one example overlap by 17 tokens.
-    assert torch.equal(train_windows[0, 16:], train_windows[1, :17])
+    assert torch.equal(train_windows[0, 8:], train_windows[1, :9])
 
     # No window may contain tokens from two different examples.
     left_document = "".join(chr(0x400 + index) for index in range(100))
@@ -71,7 +71,7 @@ def main():
             "--data", str(data_path),
             "--steps", "2",
             "--batch-size", "2",
-            "--context", "32",
+            "--context", "16",
             "--vocab-size", "300",
             "--width", "32",
             "--layers", "1",
