@@ -221,6 +221,8 @@ def main():
                         "format_version": 3,
                         "model": cpu_state,
                         "config": config,
+                        "parameter_count": sum(parameter.numel() for parameter in model.parameters()),
+                        "architecture": "RUS Base decoder-only Transformer",
                         "step": step,
                         "validation_loss": best_val,
                         "seed": args.seed,
