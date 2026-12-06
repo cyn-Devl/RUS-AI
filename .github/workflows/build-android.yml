@@ -58,13 +58,13 @@ jobs:
           unzip -l android/app/build/outputs/apk/release/app-release.apk | grep -E 'assets/index.android.bundle|assets/.*bundle'
 
       - name: Rename APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk RusAi-V0.0.1-release.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk RusAi-V0.0.1-release-apk.apk
 
       - name: Upload APK as workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: RusAi-V0.0.1-release
-          path: RusAi-V0.0.1-release.apk
+          path: RusAi-V0.0.1-release-apk.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -72,6 +72,6 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: RusAi-V0.0.1-release.apk
+          files: RusAi-V0.0.1-release-apk.apk
           name: RUS ${{ github.ref_name }}
           generate_release_notes: true
