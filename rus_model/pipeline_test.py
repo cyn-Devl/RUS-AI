@@ -38,7 +38,7 @@ def main():
     )
     assert train_windows.ndim == 2 and train_windows.shape[1] == 17
     assert len(train_windows) > 2
-    # Adjacent windows within one example overlap by 17 tokens.
+    # Adjacent windows within one example overlap by 9 tokens.
     assert torch.equal(train_windows[0, 8:], train_windows[1, :9])
 
     # No window may contain tokens from two different examples.
