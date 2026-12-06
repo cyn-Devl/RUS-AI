@@ -133,7 +133,7 @@ export default function App() {
     const title = text.slice(0, 48) || "New chat";
     await supabase.from("conversations").update({ title, updated_at: updatedAt }).eq("id", conversationId);
     setConversations((current) => current.map((c) => c.id === conversationId ? { ...c, title, updated_at: updatedAt } : c));
-    const reply = getPreviewReply(text);
+    const reply = getPreviewReply(text, [...messages, { id: "pending-user", role: "user", text }]);
     const { data: assistantSaved, error: assistantError } = await supabase.from("messages")
       .insert({ conversation_id: conversationId, role: "assistant", content: reply })
       .select("id,role,content").single();
