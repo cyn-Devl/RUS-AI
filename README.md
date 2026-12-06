@@ -10,7 +10,7 @@ RUS is an Android assistant project with a custom language model being developed
 - Training: manual GitHub Actions workflow.
 - External AI model APIs: not used for the core model.
 
-The app's chat interface is currently a UI preview and is not yet connected to the trained model. A successful model-training run is not the same as a production-ready assistant.
+The app's chat interface is currently a UI preview and is not yet connected to the trained model. The checked-in starter corpus is only about 14.9 KB, so the current neural model is not a generally capable assistant. A successful model-training run is not the same as a production-ready assistant. See [MODEL-READINESS.md](MODEL-READINESS.md) for the v0.0.4 release gate.
 
 ## Train RUS
 
