@@ -3,14 +3,14 @@
     "name": "RUS",
     "slug": "rus-ai",
     "scheme": "rusai",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#000000",
     "icon": "./assets/rus-crab.png",
     "android": {
       "package": "com.cyndevl.rus",
-      "versionCode": 3,
+      "versionCode": 4,
       "edgeToEdgeEnabled": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/rus-crab.png",
