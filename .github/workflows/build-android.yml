@@ -14,7 +14,7 @@ on:
 
 jobs:
   build:
-    name: Build Android preview
+    name: Diagnose and build RUS Android
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -27,6 +27,19 @@ jobs:
 
       - name: Install dependencies
         run: npm install
+
+      - name: Inspect failed production build
+        run: |
+          npx eas-cli@latest build:view 9719969d-8ca2-4e71-ac12-a2733aaedddf --json | tee eas-build-view.json
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Save build metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: rus-failed-build-metadata
+          path: eas-build-view.json
+          if-no-files-found: warn
 
       - name: Create or link the Expo project
         run: npx eas-cli@latest init --account kayds --non-interactive
