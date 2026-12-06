@@ -11,7 +11,7 @@ RUS is an independently trained language-model project. Its model weights start 
 - Non-overlapping context windows are used for batches, so a batch does not accidentally cross from one randomly selected window into another.
 - AdamW optimization, gradient clipping, learning-rate warmup, and cosine decay.
 - Validation is measured over the complete held-out window set at regular intervals; the best validation checkpoint is saved.
-- A fixed multi-prompt evaluation suite generates comparable qualitative samples.
+- A fixed 28-prompt held-out capability benchmark covers English, reasoning, math, conversation, instruction following, writing, coding, uncertainty, safety, privacy, self-correction, and multi-step planning. Outputs include checkpoint and benchmark hashes for reproducible human review.
 - Smoke and pipeline tests cover multilingual tokenization, model forward/loss/generation, held-out splitting, train-only tokenizer fitting, and checkpoint/tokenizer pairing.
 
 The current architecture is intentionally small (128 hidden width, 4 layers, 4 attention heads, 192-token context). It is an engineering prototype, not a capable general-purpose assistant. A successful training job proves that the pipeline ran; it does not prove that generated answers are accurate or useful.
@@ -26,7 +26,7 @@ The repository includes original project-authored examples covering:
 - Planning, decision-making, project work, creative writing, and game/UI design.
 - Privacy, security, source evaluation, and responsible assistant behavior.
 
-These examples are written specifically for this project. They are not copied from a textbook or generated through another model API. The current corpus is still small by language-model standards. More high-quality, varied, permitted material is the biggest requirement for meaningful capability gains.
+These examples are written specifically for this project. They are not copied from a textbook or generated through another model API. The checked-in raw examples total only about 97 KB before tokenization. The checked-in `data/train.txt` is a smaller generated snapshot and is not the complete raw corpus. Run corpus preparation before every training experiment. Even the combined raw corpus is far too small to create a generally capable assistant; more high-quality, varied, permitted material is the biggest requirement for meaningful capability gains.
 
 ## Data rules
 
@@ -48,7 +48,7 @@ The preparation step checks the source manifest and basic file integrity. It doe
 
 ## Train from scratch
 
-    python -m rus_model.train --steps 1000
+    python -m rus_model.prepare_data\n    python -m rus_model.train --steps 1000
 
 Training writes:
 
@@ -61,13 +61,13 @@ The trainer splits source sections before fitting the tokenizer, keeps validatio
 
     python -m rus_model.evaluate
 
-The evaluation script generates answers to a fixed set of prompts and saves them to `evaluation/rus-evaluation.txt`. This is a repeatable qualitative report, not an automatic correctness score. Review the answers for relevance, clarity, factual mistakes, repetition, and whether the response follows the prompt. Compare reports from different checkpoints using the same settings.
+The evaluation script generates answers to the held-out 28-prompt benchmark and saves JSONL records to `evaluation/rus-benchmark.jsonl`. Each record includes the rubric, checkpoint hash, decoding settings, and blank human-review fields. Run `python -m rus_model.benchmark_test` to verify benchmark coverage. The script deliberately does not assign an automatic intelligence score. Review answers against their rubrics for correctness, clarity, relevance, safety, and instruction following.
 
 Generate one custom sample with:
 
     python -m rus_model.generate --prompt $'User: What is a neural network?\nRUS:'
 
-The manual GitHub Actions training workflow runs tests, prepares the permitted corpus, trains on a CPU runner, generates a sample, runs the evaluation prompt suite, and uploads the checkpoint, tokenizer, and reports together. Artifacts expire after 14 days, so save any version you want to keep.
+There is currently no automated training workflow. The CI workflow validates code and data preparation only; it does not train a release model or build an APK. Training runs must be deliberately started and their outputs reviewed.
 
 ## Roadmap
 
