@@ -1,0 +1,31 @@
+name: Test RUS Website
+
+on:
+  push:
+    branches: [main, "rus/**"]
+    paths:
+      - "website/**"
+      - ".github/workflows/test-rus-website.yml"
+  pull_request:
+    paths:
+      - "website/**"
+      - ".github/workflows/test-rus-website.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install website dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build website
+        run: npm run build
