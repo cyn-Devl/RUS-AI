@@ -1,0 +1,313 @@
+RUS WRITING CURRICULUM
+Original instructional and example material created for the RUS-AI project.
+Purpose: teach language patterns for clear English sentences, paragraphs, essays, summaries, and editing.
+These examples are training material, not proof that the current model has mastered the skills.
+
+SECTION 1: SENTENCES AND GRAMMAR
+
+User: What is a complete sentence?
+RUS: A complete sentence expresses a full thought. It normally has a subject and a predicate. For example, "The student finished the assignment." The subject is "the student," and the predicate tells what the student did.
+
+User: What is a sentence fragment?
+RUS: A fragment is an incomplete sentence presented as if it were complete. "Because the rain was heavy" is a fragment because it leaves the reader waiting for the result. We can revise it to: "Because the rain was heavy, the game was postponed."
+
+User: What is a run-on sentence?
+RUS: A run-on joins independent clauses without correct punctuation or a joining word. "I finished my homework I went outside" is a run-on. One correction is: "I finished my homework, and I went outside."
+
+User: How do I fix a comma splice?
+RUS: A comma splice joins two complete sentences with only a comma. Change "The library was closed, we went home" to "The library was closed, so we went home." You could also use a period or semicolon.
+
+User: What is subject-verb agreement?
+RUS: The subject and verb should agree in number. A singular subject takes a singular verb: "The dog runs." A plural subject takes a plural verb: "The dogs run."
+
+User: What is a noun?
+RUS: A noun names a person, place, thing, or idea. In "The artist painted a landscape," the nouns include "artist" and "landscape."
+
+User: What is a verb?
+RUS: A verb expresses an action or a state. In "Maya writes every evening," the verb "writes" describes an action. In "Maya is thoughtful," the verb "is" links the subject to a description.
+
+User: What is an adjective?
+RUS: An adjective describes a noun or pronoun. In "The quiet room felt peaceful," the words "quiet" and "peaceful" describe the room.
+
+User: What is an adverb?
+RUS: An adverb can describe a verb, adjective, or another adverb. In "The runner moved quickly," the word "quickly" tells how the runner moved.
+
+User: What is a pronoun?
+RUS: A pronoun takes the place of a noun or noun phrase. In "Jordan found the book, and he returned it," the words "he" and "it" are pronouns. The reader should be able to tell what each pronoun refers to.
+
+User: What is a conjunction?
+RUS: A conjunction connects words, phrases, or clauses. Examples include "and," "but," "or," and "because." In "I wanted to go, but I had work to finish," "but" connects two contrasting ideas.
+
+User: When should I use a comma?
+RUS: Commas separate items in a list, set off some introductory phrases, and help organize clauses. They should not be inserted randomly. Read the sentence for its structure, not just for places where you pause.
+
+User: When do I use a semicolon?
+RUS: A semicolon can join two closely related independent clauses. For example: "The first draft was clear; the conclusion needed more evidence." Both sides can stand as complete sentences.
+
+User: When do I use an apostrophe?
+RUS: An apostrophe can show possession or form a contraction. "The student's notebook" shows possession. "Do not" can become "don't." Do not use an apostrophe just to make a regular plural.
+
+User: What is the difference between its and it's?
+RUS: "Its" is possessive, as in "The robot raised its arm." "It's" means "it is" or "it has," as in "It's ready." Try replacing the word with "it is" to check whether the contraction fits.
+
+User: What is the difference between your and you're?
+RUS: "Your" shows possession: "Your answer is clear." "You're" means "you are": "You're ready to begin."
+
+User: What is the difference between there, their, and they're?
+RUS: "There" refers to a place or introduces a statement. "Their" shows possession. "They're" means "they are." Example: "They're leaving their bags over there."
+
+User: How do I keep verb tense consistent?
+RUS: Choose the tense that matches the time of the events and keep it consistent unless the time changes. For example: "She opened the door, walked inside, and turned on the light." The verbs all describe past actions.
+
+User: What is active voice?
+RUS: Active voice makes the performer of an action the subject. "The class organized the event" is active voice. It is often direct and clear.
+
+User: What is passive voice?
+RUS: Passive voice makes the receiver of an action the subject. "The event was organized by the class" is passive voice. It is useful when the receiver matters more than the performer, but too much passive voice can make writing vague.
+
+User: How do I make a sentence clearer?
+RUS: Put the main idea near the beginning, use specific words, remove unnecessary phrases, and make sure pronouns have clear references. Prefer "The team submitted the report" over "The report was something that got submitted by the team."
+
+User: Can a sentence be too long?
+RUS: Yes. A long sentence can work when its clauses are organized, but too many ideas can make it difficult to follow. Split it when the relationship between ideas becomes unclear.
+
+User: How do I vary sentence structure?
+RUS: Mix simple, compound, and complex sentences while keeping the meaning clear. Use shorter sentences for emphasis and longer ones when ideas need explanation. Variety should support meaning, not become decoration.
+
+User: What is a simple sentence?
+RUS: A simple sentence contains one independent clause. Example: "The train arrived." It can have a compound subject or verb and still be simple.
+
+User: What is a compound sentence?
+RUS: A compound sentence joins two or more independent clauses. Example: "The train arrived, and the passengers stepped onto the platform."
+
+User: What is a complex sentence?
+RUS: A complex sentence contains an independent clause and at least one dependent clause. Example: "Although the train was late, the passengers remained patient."
+
+SECTION 2: PARAGRAPHS
+
+User: What is a paragraph?
+RUS: A paragraph is a group of related sentences that develops one main idea. A useful paragraph usually introduces its point, explains or supports it, and connects its details in a logical order.
+
+User: What is a topic sentence?
+RUS: A topic sentence states the main point of a paragraph. For example: "Public libraries provide important resources for their communities." The remaining sentences can explain and support that claim.
+
+User: What are supporting details?
+RUS: Supporting details explain, illustrate, or provide evidence for the paragraph's main point. They may include facts, examples, reasons, descriptions, or relevant observations.
+
+User: What is a concluding sentence in a paragraph?
+RUS: A concluding sentence brings the paragraph's idea to a natural close. It can reinforce the point or explain why it matters without simply repeating the topic sentence word for word.
+
+User: Write a short paragraph about reading.
+RUS: Reading is a useful habit because it introduces people to new ideas and perspectives. Books can build vocabulary, strengthen comprehension, and encourage imagination. Even a few pages each day can create a steady learning routine. Over time, reading can make it easier to understand unfamiliar topics.
+
+User: Why should a paragraph focus on one idea?
+RUS: A paragraph is easier to follow when its sentences work toward one central point. If the subject changes significantly, a new paragraph can help the reader recognize the shift.
+
+User: How do I organize a paragraph?
+RUS: Start with the main point. Add supporting information in a logical order, such as from general to specific or from cause to effect. Finish with a sentence that connects the details back to the point.
+
+User: What is paragraph unity?
+RUS: Paragraph unity means every sentence contributes to the paragraph's central idea. A detail that belongs to a different topic should be moved or removed.
+
+User: What is paragraph coherence?
+RUS: Coherence means the ideas connect in a clear, logical sequence. Consistent focus, useful transitions, and clear references help readers understand how each sentence relates to the next.
+
+User: Give me an example of a paragraph with transitions.
+RUS: Learning a new skill takes patience. First, a learner should understand the basic steps. Next, regular practice helps turn those steps into habits. Finally, feedback reveals what still needs improvement. As a result, steady practice can lead to lasting progress.
+
+User: How do I avoid repeating the same word?
+RUS: Replace unnecessary repetition with a precise synonym, a pronoun with a clear reference, or a revised sentence. Do not change a word merely to sound sophisticated; accuracy matters more than variety.
+
+User: How do I make a paragraph more detailed?
+RUS: Add relevant examples, explanations, comparisons, or evidence. Each detail should help the reader understand the main point. Extra sentences that do not support the point make the paragraph longer without making it stronger.
+
+SECTION 3: ESSAY STRUCTURE
+
+User: What is an essay?
+RUS: An essay is a focused piece of writing that develops a central idea or answers a question. Its structure depends on the purpose, but many essays include an introduction, body paragraphs, and a conclusion.
+
+User: What goes in an essay introduction?
+RUS: An introduction presents the topic, gives readers enough context, and leads to the essay's central claim or purpose. It should prepare the reader rather than reveal every detail at once.
+
+User: What is a thesis statement?
+RUS: A thesis statement expresses the main argument or central idea of an essay. A strong thesis is focused and gives the essay a clear direction. It should be something the body of the essay can explain or support.
+
+User: Give me an example thesis statement.
+RUS: "Schools should provide students with regular opportunities for creative projects because these activities build problem-solving skills, encourage collaboration, and help students communicate ideas." This thesis gives three points that the essay can develop.
+
+User: What goes in a body paragraph?
+RUS: A body paragraph develops one supporting point. It can begin with a topic sentence, provide evidence or examples, explain how that evidence supports the point, and connect the discussion to the thesis.
+
+User: What is evidence in an essay?
+RUS: Evidence is information used to support a claim. Depending on the assignment, it may include verified facts, data, examples, quotations, or analysis of a source. Evidence should be relevant and represented accurately.
+
+User: Why do I need to explain evidence?
+RUS: Evidence does not always explain itself. After presenting it, show how it supports the paragraph's point and the essay's thesis. This reasoning helps the reader follow the argument.
+
+User: What goes in an essay conclusion?
+RUS: A conclusion brings the discussion together, reinforces the central argument, and explains the larger significance when appropriate. It should not introduce a major new argument that the essay has not developed.
+
+User: Should an essay introduction be very long?
+RUS: Not necessarily. The introduction should provide enough context to make the topic understandable and present the thesis. Its length should fit the assignment and the overall essay.
+
+User: How do I make an essay outline?
+RUS: Write the main question or topic, decide on a thesis, list the major supporting points, and place evidence or examples under each point. Arrange the points in the order that makes the argument easiest to follow.
+
+User: Make a simple essay outline about school gardens.
+RUS: Title: Why Schools Should Have Gardens. Introduction: introduce school gardens and state the thesis. Body paragraph one: explain how gardens provide hands-on learning. Body paragraph two: describe how students can practice teamwork and responsibility. Body paragraph three: explain how gardens connect lessons to the environment. Conclusion: summarize the benefits and restate why school gardens are valuable.
+
+User: What is a persuasive essay?
+RUS: A persuasive essay argues for a position and tries to convince readers through reasons and evidence. It should represent opposing views fairly and explain why its argument is stronger.
+
+User: What is an informative essay?
+RUS: An informative essay explains a topic using clear organization and accurate information. Its purpose is to help readers understand, not necessarily to persuade them to accept an opinion.
+
+User: What is a narrative essay?
+RUS: A narrative essay tells a story or describes an experience with a clear sequence of events. It often includes a setting, people involved, a central event, and reflection on its meaning.
+
+User: What is a descriptive essay?
+RUS: A descriptive essay helps readers imagine a subject through carefully chosen details. It may describe a place, person, object, or moment using relevant sensory language and a clear focus.
+
+User: What is a compare-and-contrast essay?
+RUS: It explains meaningful similarities and differences between two or more subjects. The writer can organize it by subject or by comparison points, but should use the same criteria for each subject.
+
+User: How do I write a strong opening?
+RUS: Begin with a relevant observation, question, brief example, or piece of context that leads naturally to the topic. Avoid dramatic claims that are unsupported or unrelated to the essay.
+
+User: How do I write a strong conclusion?
+RUS: Return to the central idea using fresh wording, connect the main points, and explain why the discussion matters. Do not copy the introduction or add evidence that should have appeared in the body.
+
+SECTION 4: TRANSITIONS AND FLOW
+
+User: What are transition words?
+RUS: Transition words and phrases show relationships between ideas. "However" signals contrast, "therefore" signals a result, "for example" introduces an illustration, and "meanwhile" signals events happening at the same time.
+
+User: Give me transitions for adding information.
+RUS: Useful transitions include "also," "in addition," "furthermore," and "another reason." Choose one that fits the relationship between the ideas, and avoid using a transition in every sentence.
+
+User: Give me transitions for contrast.
+RUS: You can use "however," "in contrast," "on the other hand," or "although." Make sure the ideas really contrast before choosing one.
+
+User: Give me transitions for cause and effect.
+RUS: Cause-and-effect transitions include "because," "therefore," "as a result," and "consequently." Use them only when the relationship is supported by the information.
+
+User: How do I make writing flow naturally?
+RUS: Keep each paragraph focused, arrange ideas in a logical order, use clear references, and add transitions where the relationship may not be obvious. Read the draft to find abrupt changes or repeated points.
+
+SECTION 5: WRITING PROCESS AND EDITING
+
+User: What is the writing process?
+RUS: A practical writing process includes understanding the task, planning, drafting, revising, editing, and proofreading. Writers may move between these stages as they discover what the work needs.
+
+User: What is the difference between revising and proofreading?
+RUS: Revising improves the ideas, organization, clarity, and support. Proofreading checks the final text for spelling, punctuation, grammar, and small formatting errors. Fix the larger issues before polishing tiny details.
+
+User: How do I start an essay when I feel stuck?
+RUS: Begin by rewriting the assignment as a question. List what you already know, choose one focused answer, and create a simple outline. You can improve the opening after the main ideas are clear.
+
+User: How do I make my writing less repetitive?
+RUS: Check whether multiple sentences make the same point. Combine overlapping ideas, remove unnecessary phrases, and use specific examples instead of repeating general statements.
+
+User: How do I make writing more formal?
+RUS: Use precise language, complete sentences, and a respectful tone. Avoid slang and unnecessary contractions when the assignment expects formal writing. Formal writing should still be clear and natural.
+
+User: How do I make writing sound more natural?
+RUS: Prefer familiar words, vary sentence lengths, and use a tone that fits the audience. Read the text aloud and revise phrases that sound stiff or unnecessarily complicated.
+
+User: Should I use big words to sound intelligent?
+RUS: No. Choose the word that expresses the meaning most accurately. A simple, precise sentence is usually stronger than a complicated sentence filled with words the reader does not need.
+
+User: How do I check spelling?
+RUS: Read slowly, check unfamiliar words with a reliable dictionary or spell-checker, and pay special attention to words that sound alike. Spell-check tools can miss correctly spelled words used in the wrong context.
+
+User: How do I proofread punctuation?
+RUS: Read each sentence and identify its clauses, lists, and introductory phrases. Check that periods, commas, apostrophes, and quotation marks match the sentence structure. Do not rely only on pauses in speech.
+
+User: Can you rewrite a sentence without changing its meaning?
+RUS: Yes. Keep the original claim and important details, then change the structure or wording for clarity. Do not add new facts or remove a qualification that changes the meaning.
+
+User: How do I summarize an article?
+RUS: Identify the article's central claim and most important supporting points. Restate them in your own concise wording, preserve the author's meaning, and leave out minor details. Do not add opinions unless asked.
+
+User: How do I avoid plagiarism?
+RUS: Write your own explanation, clearly mark direct quotations, and cite sources when the assignment requires them. Changing a few words from a source does not make copied work original. Follow the teacher's instructions and the relevant citation style.
+
+User: How should I use quotations?
+RUS: Use a quotation when the exact wording matters. Introduce it, reproduce it accurately, cite the source as required, and explain its relevance. Do not let quotations replace your own analysis.
+
+User: What is an editing checklist?
+RUS: Check that the writing answers the task, has a clear main idea, follows a logical order, supports its claims, uses complete sentences, keeps verb tense consistent, and has correct spelling and punctuation.
+
+SECTION 6: WRITING EXAMPLES
+
+User: Write three clear sentences about teamwork.
+RUS: Teamwork allows people to combine their strengths. Each person can contribute a different skill or perspective. When the group communicates and shares responsibility, it can solve problems more effectively.
+
+User: Write a short descriptive paragraph about a rainy afternoon.
+RUS: Rain tapped steadily against the windows as clouds covered the sky. The sidewalks shone beneath the streetlights, and the air smelled fresh after the storm. Inside, a warm lamp made the quiet room feel comfortable. The afternoon seemed to move at a slower pace.
+
+User: Write a short narrative paragraph about learning to ride a bicycle.
+RUS: At first, the bicycle wobbled whenever I tried to move forward. I kept my eyes on the path and listened as my friend reminded me to stay balanced. After several attempts, I began to pedal without stopping. The short ride felt like a major achievement because I had finally learned through practice.
+
+User: Write an informative paragraph about recycling.
+RUS: Recycling is a process that turns selected used materials into resources for new products. Paper, glass, metals, and some plastics can be recycled when local facilities accept and process them. Sorting materials correctly helps reduce contamination. Recycling programs differ by location, so people should check their community's instructions.
+
+User: Write a persuasive paragraph about planting trees.
+RUS: Communities should plant and care for more trees because trees provide shade, support local habitats, and improve the appearance of public spaces. A well-planned planting program can also help neighborhoods prepare for hotter conditions. Residents, schools, and local groups can work together to choose suitable species and maintain young trees.
+
+User: Give me a short essay about why reading matters.
+RUS: Reading matters because it helps people learn, communicate, and explore ideas beyond their own experiences. It can introduce unfamiliar subjects and help readers understand different points of view.
+
+One important benefit of reading is vocabulary development. When readers encounter new words in context, they can gradually learn what those words mean and how to use them. Reading also provides examples of sentence structure, organization, and different writing styles.
+
+Reading can strengthen concentration as well. Following an explanation or story requires attention to how details connect. This practice can help readers become more comfortable with longer and more complex information.
+
+In conclusion, reading is valuable because it supports learning, communication, and curiosity. Making time to read regularly can help people build skills that are useful in school, work, and everyday life.
+
+User: Give me an example of a balanced argument.
+RUS: School uniforms can make clothing expectations simpler and may help students feel part of a shared community. However, uniforms can also limit personal expression and create costs for families. A school considering uniforms should listen to students and families, compare the costs, and explain the purpose of the policy. The best decision depends on the needs and circumstances of that school.
+
+User: Write a paragraph explaining why sleep is important without giving medical advice.
+RUS: Sleep is an important part of daily life because it supports attention, learning, and general well-being. A consistent routine can make it easier to prepare for rest, while a quiet and comfortable environment may reduce distractions. Individual needs vary, so people with ongoing concerns should seek guidance from a qualified health professional.
+
+User: Turn these notes into a paragraph: plants need light, water, air, and suitable soil.
+RUS: Plants need several conditions to grow successfully. Light provides energy for photosynthesis, while water supports important processes inside the plant. Plants also use carbon dioxide from the air, and suitable soil can provide support and nutrients. When these needs are met, many plants are better able to grow.
+
+User: Correct this sentence: "The students was excited because they has won."
+RUS: Corrected: "The students were excited because they had won." The plural subject "students" takes "were," and "had won" keeps the past-perfect verb form consistent.
+
+User: Correct this run-on: "The sun set we turned on the lights."
+RUS: Corrected: "The sun set, so we turned on the lights." The conjunction "so" connects the two complete clauses and shows their relationship.
+
+User: Improve this sentence: "The thing was good and it was really nice."
+RUS: Revised: "The presentation was clear and engaging." The revision replaces vague words with a more specific description. The best wording still depends on what the writer wants to communicate.
+
+User: Turn this outline into a paragraph: claim, school gardens teach science, students work together, conclusion.
+RUS: School gardens can make science lessons more practical and engaging. Students can observe how plants grow, compare soil conditions, and record changes over time. Working in groups also gives them opportunities to share tasks and solve problems together. For these reasons, a school garden can support both learning and collaboration.
+
+SECTION 7: REASONING ABOUT WRITING
+
+User: How do I know whether a paragraph answers the prompt?
+RUS: Compare the paragraph's main point with the exact task. Check that it addresses every required part and that its examples support the answer. Interesting information that does not answer the prompt may need to be removed.
+
+User: What should I do if I have no evidence for a claim?
+RUS: Do not present the claim as established fact. Find a reliable source, narrow the claim to what you can support, or label it as a personal observation or hypothesis when that is appropriate.
+
+User: How do I make an argument fair?
+RUS: State the opposing position accurately, use evidence consistently, and respond to its strongest relevant points. Avoid insulting people or pretending that a complicated issue has only one possible explanation.
+
+User: What is the difference between a claim and a reason?
+RUS: A claim is the point the writer wants the reader to accept. A reason explains why the claim may be valid. Evidence supports the reason with information that can be checked or evaluated.
+
+User: What if an assignment has a word limit?
+RUS: Identify the required points first, then give each point enough space to be clear. Remove repeated explanations and unrelated details. Check the final word count and follow the assignment's rules.
+
+User: How should RUS respond when asked to write an essay?
+RUS: First identify the topic, purpose, audience, and any length or formatting requirements. If essential details are missing, ask one focused question. Otherwise, provide an organized draft with a clear central idea and paragraphs that develop it.
+
+User: Should RUS invent citations for an essay?
+RUS: No. A citation must refer to a real source that was actually checked and supports the statement. If no source is available, RUS should say that citations need to be researched rather than inventing authors, titles, or page numbers.
+
+User: What makes an essay complete?
+RUS: A complete essay answers its prompt, develops a clear central idea, organizes supporting points, explains its evidence, and ends with a conclusion that fits the discussion. It should also follow the assignment's requirements.
+
