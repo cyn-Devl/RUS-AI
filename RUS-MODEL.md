@@ -87,8 +87,8 @@ The machine-readable target profiles live in `rus_model/tiers.json`. They descri
 | Model | Intended plan | Target width / layers | Context target |
 |---|---|---:|---:|
 | RUS Base | Free | 192 / 6 | 512 |
-| RUSaric | Pro | 256 / 6 | 512 |
-| RusSA | Ultra | 384 / 8 | 1,024 |
+| RUSaric | Pro | 256 / 8 | 768 |
+| RusSA | Ultra | 384 / 10 | 1,024 |
 | BrusRuss | Top tier | 512 / 12 | 2,048 |
 
 These are **architecture targets, not available models**. RUS Base has an expanded experimental architecture, but no capable release checkpoint has been trained or evaluated yet. The other profiles must not be advertised as working AI models until their weights are trained, evaluated, exported, and tested on supported Android devices.
