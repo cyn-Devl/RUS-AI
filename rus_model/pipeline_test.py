@@ -9,7 +9,12 @@ from unittest.mock import patch
 
 import torch
 
-from rus_model.train import main as train_main, make_windows, split_documents
+from rus_model.train import (
+    main as train_main,
+    make_document_windows,
+    make_windows,
+    split_documents,
+)
 from rus_model.export_onnx import main as export_onnx_main
 from rus_model.tokenizer import ByteBPETokenizer
 
@@ -28,11 +33,27 @@ def main():
     assert train_sections | val_sections == set(sections)
 
     tokenizer = ByteBPETokenizer.train(train_text.encode("utf-8"), vocab_size=300)
-    train_windows = make_windows(tokenizer.encode(train_text), context=32)
+    train_windows = make_document_windows(
+        train_text.split("\\n\\n"), tokenizer, context=32
+    )
     assert train_windows.ndim == 2 and train_windows.shape[1] == 33
     assert len(train_windows) > 2
-    # Adjacent windows overlap by 17 tokens at the default half-context stride.
+    # Adjacent windows within one example overlap by 17 tokens.
     assert torch.equal(train_windows[0, 16:], train_windows[1, :17])
+
+    # A short example boundary must never be bridged by a training window.
+    boundary_windows = make_document_windows(
+        ["A" * 20, "B" * 20], tokenizer, context=32
+    )
+    assert len(boundary_windows) == 0
+    longer_boundary_windows = make_document_windows(
+        ["A" * 80, "B" * 80], tokenizer, context=32
+    )
+    assert len(longer_boundary_windows) > 0
+    assert not any(
+        set(row.tolist()) == {ord("A"), ord("B")}
+        for row in longer_boundary_windows
+    )
 
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
@@ -64,6 +85,8 @@ def main():
         assert checkpoint["format_version"] == 3
         assert checkpoint["step"] in (1, 2)
         assert checkpoint["validation_windows"] > 0
+        assert checkpoint["training_documents"] > 0
+        assert checkpoint["validation_documents"] > 0
         assert saved_tokenizer.vocab_size == checkpoint["config"]["vocab_size"]
         assert checkpoint["training_split_sha256"]
         assert checkpoint["validation_split_sha256"]
