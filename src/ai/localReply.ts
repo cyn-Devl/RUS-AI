@@ -64,7 +64,7 @@ function calculate(expression: string): number | null {
 }
 
 function formatNumber(value: number): string {
-  return Number(value.toPrecision(12)).toLocaleString();
+  return Number(value.toPrecision(12)).toLocaleString(undefined, { maximumFractionDigits: 12 });
 }
 
 function findMath(text: string): { expression: string; answer: number } | null {
