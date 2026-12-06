@@ -14,7 +14,7 @@ RUS is an independently trained language-model project. Its model weights start 
 - A fixed 28-prompt held-out capability benchmark covers English, reasoning, math, conversation, instruction following, writing, coding, uncertainty, safety, privacy, self-correction, and multi-step planning. Outputs include checkpoint and benchmark hashes for reproducible human review.
 - Smoke and pipeline tests cover multilingual tokenization, model forward/loss/generation, held-out splitting, train-only tokenizer fitting, and checkpoint/tokenizer pairing.
 
-The RUS Base prototype architecture has been expanded to 192 hidden width, 6 Transformer layers, 6 attention heads, and a 512-token context (up from 128 / 4 / 4 / 192). This increases representational capacity and context length, but it does not create knowledge by itself: the current corpus is still far too small for a capable general-purpose assistant. A successful training job proves that the pipeline ran; it does not prove that generated answers are accurate or useful.
+The RUS Base prototype architecture has been expanded to 192 hidden width, 6 Transformer layers, 6 attention heads, and a 512-token context, totaling 2,866,176 trainable parameters (up from the earlier 128 / 4 / 4 / 192 prototype). This increases representational capacity and context length, but it does not create knowledge by itself: the current corpus is still far too small for a capable general-purpose assistant. A successful training job proves that the pipeline ran; it does not prove that generated answers are accurate or useful.
 
 ## Training material
 
