@@ -1,6 +1,6 @@
 # RUS
 
-RUS is a custom AI assistant for Android, built around an animated crab mascot and a minimal dark interface inspired by futuristic AI development tools.
+RUS is a custom AI assistant for Android, for AI development tools.
 
 ## Current status
 
