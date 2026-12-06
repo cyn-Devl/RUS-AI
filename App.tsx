@@ -1,214 +1,240 @@
-import React, { useRef, useState } from "react";
-import {
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View } from "react-native";
+import * as WebBrowser from "expo-web-browser";
+import { makeRedirectUri } from "expo-auth-session";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "./src/lib/supabase";
 
+WebBrowser.maybeCompleteAuthSession();
 const RUS_ICON = require("./assets/rus-crab.png");
+const REDIRECT_URI = makeRedirectUri({ scheme: "rusai", path: "auth/callback" });
 
-type Message = { id: number; role: "user" | "rus"; text: string };
+type Message = { id: string; role: "user" | "rus"; text: string };
+type Conversation = { id: string; title: string; updated_at: string };
 
 export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [activeConversation, setActiveConversation] = useState<string | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
   const messagesRef = useRef<ScrollView>(null);
 
-  function newConversation() {
-    setMessages([]);
-    setPrompt("");
-    setDrawerOpen(false);
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+      setSession(next);
+      setActiveConversation(null);
+      setMessages([]);
+      setConversations([]);
+      setNotice("");
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!session) { setConversations([]); return; }
+    let cancelled = false;
+    void (async () => {
+      const { data, error } = await supabase.from("conversations")
+        .select("id,title,updated_at").order("updated_at", { ascending: false });
+      if (cancelled) return;
+      if (error) setNotice("Couldn't load saved chats.");
+      else setConversations(data ?? []);
+    })();
+    return () => { cancelled = true; };
+  }, [session]);
+
+  useEffect(() => {
+    if (!session || !activeConversation) {
+      if (!activeConversation) setMessages([]);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      const { data, error } = await supabase.from("messages")
+        .select("id,role,content").eq("conversation_id", activeConversation)
+        .order("created_at", { ascending: true });
+      if (cancelled) return;
+      if (error) setNotice("Couldn't open that chat.");
+      else setMessages((data ?? []).map((m) => ({
+        id: m.id, role: m.role === "assistant" ? "rus" : "user", text: m.content
+      })));
+    })();
+    return () => { cancelled = true; };
+  }, [activeConversation, session]);
+
+  async function signIn() {
+    setBusy(true); setNotice("");
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: REDIRECT_URI, skipBrowserRedirect: true }
+    });
+    if (error || !data.url) {
+      setNotice(error?.message ?? "Google sign-in couldn't start."); setBusy(false); return;
+    }
+    const result = await WebBrowser.openAuthSessionAsync(data.url, REDIRECT_URI);
+    if (result.type === "success") {
+      const returned = new URL(result.url);
+      const code = returned.searchParams.get("code");
+      const authError = returned.searchParams.get("error_description");
+      if (authError) setNotice(authError);
+      else if (code) {
+        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+        if (exchangeError) setNotice(exchangeError.message);
+      } else setNotice("Google didn't return an authorization code.");
+    } else if (result.type === "cancel" || result.type === "dismiss") {
+      setNotice("Sign-in was cancelled.");
+    }
+    setBusy(false);
   }
 
-  function sendMessage() {
+  async function signOut() {
+    setBusy(true);
+    const { error } = await supabase.auth.signOut();
+    if (error) setNotice(error.message);
+    setDrawerOpen(false); setBusy(false);
+  }
+
+  function newConversation() {
+    setActiveConversation(null); setMessages([]); setPrompt(""); setNotice(""); setDrawerOpen(false);
+  }
+
+  async function sendMessage() {
     const text = prompt.trim();
-    if (!text) return;
-    setMessages((current) => [
-      ...current,
-      { id: Date.now(), role: "user", text },
-    ]);
+    if (!text || busy) return;
+    if (!session) {
+      setNotice("Sign in with Google to save chats to your account.");
+      setDrawerOpen(true);
+      return;
+    }
+    setBusy(true); setNotice("");
+    let conversationId = activeConversation;
+    if (!conversationId) {
+      const { data, error } = await supabase.from("conversations")
+        .insert({ user_id: session.user.id, title: text.slice(0, 48) || "New chat" })
+        .select("id,title,updated_at").single();
+      if (error || !data) { setNotice("Couldn't create your chat."); setBusy(false); return; }
+      conversationId = data.id;
+      setActiveConversation(data.id);
+      setConversations((current) => [data, ...current]);
+    }
+    const { data: saved, error: saveError } = await supabase.from("messages")
+      .insert({ conversation_id: conversationId, role: "user", content: text })
+      .select("id,role,content").single();
+    if (saveError || !saved) { setNotice("Couldn't save your message."); setBusy(false); return; }
+    setMessages((current) => [...current, { id: saved.id, role: "user", text: saved.content }]);
     setPrompt("");
-    // The AI backend will be connected in a later milestone.
+    const updatedAt = new Date().toISOString();
+    const title = text.slice(0, 48) || "New chat";
+    await supabase.from("conversations").update({ title, updated_at: updatedAt }).eq("id", conversationId);
+    setConversations((current) => current.map((c) => c.id === conversationId ? { ...c, title, updated_at: updatedAt } : c));
+    setNotice("Message saved. RUS's response engine still needs to be connected.");
+    setBusy(false);
+  }
+
+  async function deleteConversation(id: string) {
+    const { error } = await supabase.from("conversations").delete().eq("id", id);
+    if (error) { setNotice("Couldn't delete that chat."); return; }
+    setConversations((current) => current.filter((c) => c.id !== id));
+    if (activeConversation === id) newConversation();
   }
 
   return (
     <View style={styles.root}>
       <StatusBar barStyle="light-content" backgroundColor="#000000" />
       <View style={styles.topBar}>
-        <Pressable style={styles.topButton} onPress={() => setDrawerOpen(true)}>
-          <Image source={RUS_ICON} style={styles.brandIcon} />
-        </Pressable>
-        <Pressable style={styles.topButton} onPress={newConversation}>
-          <Text style={styles.topIcon}>＋</Text>
-        </Pressable>
+        <Pressable style={styles.topButton} onPress={() => setDrawerOpen(true)}><Image source={RUS_ICON} style={styles.brandIcon} /></Pressable>
+        <Pressable style={styles.topButton} onPress={newConversation}><Text style={styles.topIcon}>＋</Text></Pressable>
         <View style={styles.topSpacer} />
-        <Pressable style={styles.topButton} onPress={() => setDrawerOpen(true)}>
-          <Text style={styles.topIcon}>⋮</Text>
-        </Pressable>
+        {session ? <Pressable style={styles.accountButton} onPress={() => setDrawerOpen(true)}><Text style={styles.accountInitial}>{(session.user.email ?? "R")[0].toUpperCase()}</Text></Pressable> :
+          <Pressable style={styles.signInTop} onPress={signIn} disabled={busy}><Text style={styles.signInTopText}>Sign in</Text></Pressable>}
       </View>
-
-      <KeyboardAvoidingView
-        style={styles.content}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={0}
-      >
-        <ScrollView
-          ref={messagesRef}
-          style={styles.messages}
-          contentContainerStyle={messages.length ? styles.messageList : styles.welcome}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
-          onContentSizeChange={() => messagesRef.current?.scrollToEnd({ animated: true })}
-        >
-          {messages.length === 0 ? (
-            <View style={styles.welcomeContent}>
-              <Image source={RUS_ICON} style={styles.mascot} />
-              <Text style={styles.greeting}>Hey there. What should we build today?</Text>
-              <Text style={styles.subtitle}>I'm RUS. Ready when you are.</Text>
-            </View>
-          ) : (
-            messages.map((message) => (
-              <View
-                key={message.id}
-                style={[
-                  styles.messageBubble,
-                  message.role === "user" ? styles.userBubble : styles.rusBubble,
-                ]}
-              >
-                <Text style={styles.messageText}>{message.text}</Text>
-              </View>
-            ))
-          )}
+      <KeyboardAvoidingView style={styles.content} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+        <ScrollView ref={messagesRef} style={styles.messages} contentContainerStyle={messages.length ? styles.messageList : styles.welcome}
+          keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+          onContentSizeChange={() => messagesRef.current?.scrollToEnd({ animated: true })}>
+          {messages.length === 0 ? <View style={styles.welcomeContent}>
+            <Image source={RUS_ICON} style={styles.mascot} />
+            <Text style={styles.greeting}>Hey there. What should we build today?</Text>
+            <Text style={styles.subtitle}>I'm RUS. Ready when you are.</Text>
+          </View> : messages.map((m) => <View key={m.id} style={[styles.messageBubble, m.role === "user" ? styles.userBubble : styles.rusBubble]}>
+            <Text style={styles.messageText}>{m.text}</Text>
+          </View>)}
         </ScrollView>
-
         <View style={styles.composerWrap}>
-          <View style={styles.composerMeta}>
-            <Text style={styles.metaText}>▣  This Device</Text>
-            <Text style={styles.metaText}>RUS Base  ▾</Text>
-          </View>
+          <View style={styles.composerMeta}><Text style={styles.metaText}>{session ? "◉  Chats synced" : "▣  This Device"}</Text><Text style={styles.metaText}>RUS Base  ▾</Text></View>
           <View style={styles.composer}>
-            <TextInput
-              value={prompt}
-              onChangeText={setPrompt}
-              placeholder="Message RUS..."
-              placeholderTextColor="#777780"
-              style={styles.input}
-              multiline
-              blurOnSubmit={false}
-              maxLength={6000}
-              returnKeyType="default"
-            />
+            <TextInput value={prompt} onChangeText={setPrompt} placeholder="Message RUS..." placeholderTextColor="#777780" style={styles.input}
+              multiline blurOnSubmit={false} maxLength={6000} returnKeyType="default" />
             <View style={styles.composerActions}>
-              <Pressable style={styles.actionButton} onPress={() => {}}>
-                <Text style={styles.actionIcon}>＋</Text>
-              </Pressable>
-              <Text style={styles.composerHint}>RUS is learning</Text>
-              <View style={styles.actionSpacer} />
-              <Pressable
-                style={[styles.sendButton, !prompt.trim() && styles.sendDisabled]}
-                onPress={sendMessage}
-                disabled={!prompt.trim()}
-              >
-                <Text style={styles.sendIcon}>↑</Text>
-              </Pressable>
+              <Pressable style={styles.actionButton} onPress={() => {}}><Text style={styles.actionIcon}>＋</Text></Pressable>
+              <Text style={styles.composerHint}>{busy ? "Connecting…" : "RUS is learning"}</Text><View style={styles.actionSpacer} />
+              <Pressable style={[styles.sendButton, (!prompt.trim() || busy) && styles.sendDisabled]} onPress={sendMessage} disabled={!prompt.trim() || busy}><Text style={styles.sendIcon}>↑</Text></Pressable>
             </View>
           </View>
+          {notice ? <Text style={styles.notice}>{notice}</Text> : null}
           <Text style={styles.disclaimer}>RUS preview · AI connection coming next</Text>
         </View>
       </KeyboardAvoidingView>
-
-      {drawerOpen && (
-        <View style={styles.drawerLayer}>
-          <Pressable style={styles.scrim} onPress={() => setDrawerOpen(false)} />
-          <View style={styles.drawer}>
-            <View style={styles.drawerBrand}>
-              <Image source={RUS_ICON} style={styles.drawerMascot} />
-              <Text style={styles.drawerTitle}>RUS</Text>
-              <Text style={styles.drawerVersion}>Personal AI · Preview</Text>
-            </View>
-            <Pressable style={styles.newConversation} onPress={newConversation}>
-              <Text style={styles.newConversationText}>＋   New Conversation</Text>
-            </Pressable>
-            <Pressable style={styles.drawerItem} onPress={() => setDrawerOpen(false)}>
-              <Text style={styles.drawerItemText}>◷   Conversation History</Text>
-            </Pressable>
-            <Pressable style={styles.drawerItem} onPress={() => setDrawerOpen(false)}>
-              <Text style={styles.drawerItemText}>✧   Tools & Plugins</Text>
-            </Pressable>
-            <View style={styles.drawerBottom}>
-              <Text style={styles.statusLabel}>SYSTEM STATUS</Text>
-              <Text style={styles.statusValue}>●  Idle</Text>
-              <Pressable style={styles.drawerItem} onPress={() => setDrawerOpen(false)}>
-                <Text style={styles.drawerItemText}>⚙   Settings</Text>
+      {drawerOpen && <View style={styles.drawerLayer}>
+        <Pressable style={styles.scrim} onPress={() => setDrawerOpen(false)} />
+        <View style={styles.drawer}>
+          <View style={styles.drawerBrand}><Image source={RUS_ICON} style={styles.drawerMascot} /><Text style={styles.drawerTitle}>RUS</Text><Text style={styles.drawerVersion}>Personal AI · Preview</Text></View>
+          {session ? <View style={styles.profileCard}>
+            <Text style={styles.profileName}>{session.user.user_metadata?.full_name ?? "Signed in"}</Text>
+            <Text style={styles.profileEmail}>{session.user.email}</Text>
+            <Pressable style={styles.signOutButton} onPress={signOut} disabled={busy}><Text style={styles.signOutText}>Sign out</Text></Pressable>
+          </View> : <Pressable style={styles.googleButton} onPress={signIn} disabled={busy}>
+            {busy ? <ActivityIndicator color="#111115" /> : <Text style={styles.googleButtonText}>G   Continue with Google</Text>}
+          </Pressable>}
+          <Pressable style={styles.newConversation} onPress={newConversation}><Text style={styles.newConversationText}>＋   New Conversation</Text></Pressable>
+          <Text style={styles.historyLabel}>SAVED CONVERSATIONS</Text>
+          <ScrollView style={styles.historyList}>
+            {conversations.map((c) => <View key={c.id} style={styles.historyRow}>
+              <Pressable style={styles.historyOpen} onPress={() => { setActiveConversation(c.id); setDrawerOpen(false); }}>
+                <Text numberOfLines={1} style={styles.historyTitle}>{c.title}</Text>
               </Pressable>
-            </View>
+              <Pressable style={styles.historyDelete} onPress={() => deleteConversation(c.id)}><Text style={styles.historyDeleteText}>×</Text></Pressable>
+            </View>)}
+            {session && conversations.length === 0 ? <Text style={styles.emptyHistory}>Your saved chats will appear here.</Text> : null}
+            {!session ? <Text style={styles.emptyHistory}>Sign in to sync chats across devices.</Text> : null}
+          </ScrollView>
+          <View style={styles.drawerBottom}><Text style={styles.statusLabel}>SYSTEM STATUS</Text><Text style={styles.statusValue}>●  Ready</Text>
+            <Pressable style={styles.drawerItem} onPress={() => setDrawerOpen(false)}><Text style={styles.drawerItemText}>⚙   Settings</Text></Pressable>
           </View>
         </View>
-      )}
+      </View>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#000000" },
-  topBar: {
-    height: 58,
-    paddingHorizontal: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    borderBottomWidth: 1,
-    borderBottomColor: "#111114",
-  },
-  topButton: { width: 48, height: 46, alignItems: "center", justifyContent: "center" },
-  brandIcon: { width: 34, height: 34, resizeMode: "contain", borderRadius: 17 },
-  topIcon: { color: "#C5C5CC", fontSize: 27 },
-  topSpacer: { flex: 1 },
-  content: { flex: 1 },
-  messages: { flex: 1 },
-  welcome: { flexGrow: 1, justifyContent: "center", alignItems: "center", padding: 28 },
-  welcomeContent: { alignItems: "center", width: "100%", marginTop: -20 },
-  mascot: { width: 150, height: 150, resizeMode: "contain", marginBottom: 28 },
-  greeting: { color: "#F4F4F6", fontSize: 25, lineHeight: 34, fontWeight: "400", textAlign: "center" },
-  subtitle: { color: "#777780", fontSize: 14, marginTop: 12 },
-  messageList: { padding: 18, paddingBottom: 28, gap: 14 },
-  messageBubble: { maxWidth: "88%", borderRadius: 20, padding: 14 },
-  userBubble: { alignSelf: "flex-end", backgroundColor: "#242428" },
-  rusBubble: { alignSelf: "flex-start", backgroundColor: "#101013" },
-  messageText: { color: "#F3F3F5", fontSize: 16, lineHeight: 23 },
-  composerWrap: { paddingHorizontal: 14, paddingBottom: 12, paddingTop: 8 },
-  composerMeta: { flexDirection: "row", gap: 18, paddingHorizontal: 12, paddingBottom: 10 },
-  metaText: { color: "#8E8E98", fontSize: 13 },
-  composer: { minHeight: 118, borderWidth: 1, borderColor: "#34343B", borderRadius: 25, backgroundColor: "#111115", paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 },
-  input: { color: "#F5F5F7", fontSize: 16, minHeight: 38, maxHeight: 110, textAlignVertical: "top" },
-  composerActions: { flexDirection: "row", alignItems: "center", marginTop: 8 },
-  actionButton: { width: 34, height: 34, alignItems: "center", justifyContent: "center" },
-  actionIcon: { color: "#D7D7DE", fontSize: 25 },
-  composerHint: { color: "#8E8E98", fontSize: 12, marginLeft: 7 },
-  actionSpacer: { flex: 1 },
-  sendButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: "#E7E7EB", alignItems: "center", justifyContent: "center" },
-  sendDisabled: { backgroundColor: "#34343B" },
-  sendIcon: { color: "#111115", fontSize: 24, fontWeight: "600", marginTop: -2 },
-  disclaimer: { color: "#55555D", fontSize: 10, textAlign: "center", marginTop: 9 },
-  drawerLayer: { ...StyleSheet.absoluteFillObject, flexDirection: "row" },
-  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.62)" },
-  drawer: { width: "84%", maxWidth: 340, height: "100%", backgroundColor: "#09090B", paddingHorizontal: 18, paddingTop: 58, paddingBottom: 18, borderRightWidth: 1, borderRightColor: "#242429" },
-  drawerBrand: { alignItems: "flex-start", marginBottom: 28 },
-  drawerMascot: { width: 70, height: 70, resizeMode: "contain", marginBottom: 8 },
-  drawerTitle: { color: "#F4F4F6", fontSize: 22, fontWeight: "600" },
-  drawerVersion: { color: "#777780", fontSize: 12, marginTop: 3 },
-  newConversation: { height: 54, justifyContent: "center", paddingHorizontal: 16, backgroundColor: "#202024", borderColor: "#36363D", borderWidth: 1, borderRadius: 15, marginBottom: 14 },
-  newConversationText: { color: "#F2F2F4", fontSize: 16 },
-  drawerItem: { paddingVertical: 17, paddingHorizontal: 8 },
-  drawerItemText: { color: "#D3D3D9", fontSize: 16 },
-  drawerBottom: { marginTop: "auto" },
-  statusLabel: { color: "#696971", fontSize: 10, letterSpacing: 1.4, marginBottom: 10 },
-  statusValue: { color: "#A8A8B0", fontSize: 14, marginBottom: 16 },
+  root:{flex:1,backgroundColor:"#000"},topBar:{height:58,paddingHorizontal:12,flexDirection:"row",alignItems:"center",borderBottomWidth:1,borderBottomColor:"#111114"},
+  topButton:{width:48,height:46,alignItems:"center",justifyContent:"center"},brandIcon:{width:34,height:34,resizeMode:"contain",borderRadius:17},topIcon:{color:"#C5C5CC",fontSize:27},topSpacer:{flex:1},
+  accountButton:{width:34,height:34,borderRadius:17,backgroundColor:"#283653",alignItems:"center",justifyContent:"center"},accountInitial:{color:"#E4ECFF",fontWeight:"700"},
+  signInTop:{paddingHorizontal:14,paddingVertical:8,borderRadius:18,backgroundColor:"#E7E7EB"},signInTopText:{color:"#111115",fontSize:12,fontWeight:"700"},
+  content:{flex:1},messages:{flex:1},welcome:{flexGrow:1,justifyContent:"center",alignItems:"center",padding:28},welcomeContent:{alignItems:"center",width:"100%",marginTop:-20},
+  mascot:{width:150,height:150,resizeMode:"contain",marginBottom:28},greeting:{color:"#F4F4F6",fontSize:25,lineHeight:34,textAlign:"center"},subtitle:{color:"#777780",fontSize:14,marginTop:12},
+  messageList:{padding:18,paddingBottom:28,gap:14},messageBubble:{maxWidth:"88%",borderRadius:20,padding:14},userBubble:{alignSelf:"flex-end",backgroundColor:"#242428"},rusBubble:{alignSelf:"flex-start",backgroundColor:"#101013"},
+  messageText:{color:"#F3F3F5",fontSize:16,lineHeight:23},composerWrap:{paddingHorizontal:14,paddingBottom:12,paddingTop:8},composerMeta:{flexDirection:"row",gap:18,paddingHorizontal:12,paddingBottom:10},
+  metaText:{color:"#8E8E98",fontSize:13},composer:{minHeight:118,borderWidth:1,borderColor:"#34343B",borderRadius:25,backgroundColor:"#111115",paddingHorizontal:16,paddingTop:14,paddingBottom:10},
+  input:{color:"#F5F5F7",fontSize:16,minHeight:38,maxHeight:110,textAlignVertical:"top"},composerActions:{flexDirection:"row",alignItems:"center",marginTop:8},
+  actionButton:{width:34,height:34,alignItems:"center",justifyContent:"center"},actionIcon:{color:"#D7D7DE",fontSize:25},composerHint:{color:"#8E8E98",fontSize:12,marginLeft:7},actionSpacer:{flex:1},
+  sendButton:{width:38,height:38,borderRadius:19,backgroundColor:"#E7E7EB",alignItems:"center",justifyContent:"center"},sendDisabled:{backgroundColor:"#34343B"},sendIcon:{color:"#111115",fontSize:24,fontWeight:"600",marginTop:-2},
+  disclaimer:{color:"#55555D",fontSize:10,textAlign:"center",marginTop:9},notice:{color:"#E4BD83",fontSize:11,lineHeight:16,textAlign:"center",marginTop:8,paddingHorizontal:10},
+  drawerLayer:{...StyleSheet.absoluteFillObject,flexDirection:"row"},scrim:{...StyleSheet.absoluteFillObject,backgroundColor:"rgba(0,0,0,0.62)"},
+  drawer:{width:"84%",maxWidth:340,height:"100%",backgroundColor:"#09090B",paddingHorizontal:18,paddingTop:58,paddingBottom:18,borderRightWidth:1,borderRightColor:"#242429"},
+  drawerBrand:{alignItems:"flex-start",marginBottom:22},drawerMascot:{width:70,height:70,resizeMode:"contain",marginBottom:8},drawerTitle:{color:"#F4F4F6",fontSize:22,fontWeight:"600"},drawerVersion:{color:"#777780",fontSize:12,marginTop:3},
+  profileCard:{padding:13,borderRadius:13,borderWidth:1,borderColor:"#303039",backgroundColor:"#141419",marginBottom:14},profileName:{color:"#F2F2F4",fontSize:14,fontWeight:"600"},profileEmail:{color:"#888892",fontSize:11,marginTop:4},
+  signOutButton:{marginTop:12,alignSelf:"flex-start",paddingVertical:7,paddingHorizontal:12,borderRadius:8,backgroundColor:"#292930"},signOutText:{color:"#E2E2E8",fontSize:12},
+  googleButton:{height:48,alignItems:"center",justifyContent:"center",backgroundColor:"#E7E7EB",borderRadius:12,marginBottom:14},googleButtonText:{color:"#111115",fontSize:14,fontWeight:"700"},
+  newConversation:{height:50,justifyContent:"center",paddingHorizontal:16,backgroundColor:"#202024",borderColor:"#36363D",borderWidth:1,borderRadius:15,marginBottom:16},newConversationText:{color:"#F2F2F4",fontSize:15},
+  historyLabel:{color:"#696971",fontSize:10,letterSpacing:1.3,marginBottom:8},historyList:{flex:1},historyRow:{flexDirection:"row",alignItems:"center",borderRadius:8,backgroundColor:"#111115",marginBottom:5},
+  historyOpen:{flex:1,paddingVertical:12,paddingHorizontal:10},historyTitle:{color:"#D3D3D9",fontSize:13},historyDelete:{paddingHorizontal:12,paddingVertical:7},historyDeleteText:{color:"#888892",fontSize:20},
+  emptyHistory:{color:"#777780",fontSize:12,lineHeight:18,paddingVertical:10},drawerBottom:{marginTop:"auto"},statusLabel:{color:"#696971",fontSize:10,letterSpacing:1.4,marginBottom:10},
+  statusValue:{color:"#A8A8B0",fontSize:14,marginBottom:10},drawerItem:{paddingVertical:14,paddingHorizontal:8},drawerItemText:{color:"#D3D3D9",fontSize:15}
 });
