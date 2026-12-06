@@ -92,6 +92,10 @@ def main():
         saved_tokenizer = ByteBPETokenizer.load(tokenizer_path)
         assert checkpoint["format_version"] == 3
         assert checkpoint["step"] in (1, 2)
+        assert checkpoint["parameter_count"] == sum(
+            value.numel() for value in checkpoint["model"].values()
+        )
+        assert checkpoint["architecture"] == "RUS Base decoder-only Transformer"
         assert checkpoint["validation_windows"] > 0
         assert checkpoint["training_documents"] > 0
         assert checkpoint["validation_documents"] > 0
