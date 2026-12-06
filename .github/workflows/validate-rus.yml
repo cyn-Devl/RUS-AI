@@ -63,5 +63,7 @@ jobs:
         run: python -m rus_model.tier_test
       - name: Validate held-out capability benchmark
         run: python -m rus_model.benchmark_test
+      - name: Test filtered OASST1 importer
+        run: python -m rus_model.import_oasst1_test
       - name: Validate documented training data
         run: python -m rus_model.prepare_data --min-bytes 10000
