@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       steps:
-        description: Training steps (keep the first run small)
+        description: Training steps (start small; CPU runner)
         required: true
-        default: "100"
+        default: "250"
 
 permissions:
   contents: read
@@ -28,10 +28,14 @@ jobs:
         run: python -m rus_model.prepare_data --min-bytes 10000
       - name: Train small baseline
         run: python -m rus_model.train --steps "${{ inputs.steps }}" --batch-size 4 --context 128 --output checkpoints/rus-small.pt
-      - name: Upload model checkpoint
+      - name: Generate a sample from the trained checkpoint
+        run: python -m rus_model.generate --checkpoint checkpoints/rus-small.pt --prompt "Hello, I am RUS. I can help you" --tokens 300 --temperature 0.8 > rus-sample.txt
+      - name: Upload model and generation sample
         uses: actions/upload-artifact@v4
         with:
-          name: rus-small-checkpoint
-          path: checkpoints/rus-small.pt
+          name: rus-training-results
+          path: |
+            checkpoints/rus-small.pt
+            rus-sample.txt
           if-no-files-found: error
           retention-days: 7
