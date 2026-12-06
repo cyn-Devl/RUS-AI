@@ -1,0 +1,36 @@
+name: Test RUS model code
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "rus_model/**"
+      - "data/**"
+      - "requirements-model.txt"
+      - ".github/workflows/test-rus.yml"
+  pull_request:
+    paths:
+      - "rus_model/**"
+      - "data/**"
+      - "requirements-model.txt"
+      - ".github/workflows/test-rus.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install model dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements-model.txt
+      - name: Test tokenizer and model
+        run: python -m rus_model.smoke_test
+      - name: Validate documented training data
+        run: python -m rus_model.prepare_data --min-bytes 10000
