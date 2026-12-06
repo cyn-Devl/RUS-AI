@@ -31,6 +31,10 @@ jobs:
   build:
     name: Build RUS Android APK
     runs-on: ubuntu-latest
+    env:
+      EXPO_PUBLIC_RUS_MODEL_URL: ${{ vars.RUS_MODEL_URL }}
+      EXPO_PUBLIC_RUS_TOKENIZER_URL: ${{ vars.RUS_TOKENIZER_URL }}
+      EXPO_PUBLIC_RUS_MANIFEST_URL: ${{ vars.RUS_MANIFEST_URL }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
