@@ -34,25 +34,29 @@ def main():
 
     tokenizer = ByteBPETokenizer.train(train_text.encode("utf-8"), vocab_size=300)
     train_windows = make_document_windows(
-        train_text.split("\\n\\n"), tokenizer, context=32
+        train_text.split("\n\n"), tokenizer, context=32
     )
     assert train_windows.ndim == 2 and train_windows.shape[1] == 33
     assert len(train_windows) > 2
     # Adjacent windows within one example overlap by 17 tokens.
     assert torch.equal(train_windows[0, 16:], train_windows[1, :17])
 
-    # A short example boundary must never be bridged by a training window.
+    # No window may contain tokens from two different examples.
+    left_document = "".join(chr(0x400 + index) for index in range(100))
+    right_document = "".join(chr(0x500 + index) for index in range(100))
+    left_ids = set(tokenizer.encode(left_document))
+    right_ids = set(tokenizer.encode(right_document))
+    left_only = left_ids - right_ids
+    right_only = right_ids - left_ids
+    assert left_only and right_only
     boundary_windows = make_document_windows(
-        ["A" * 20, "B" * 20], tokenizer, context=32
+        [left_document, right_document], tokenizer, context=32
     )
-    assert len(boundary_windows) == 0
-    longer_boundary_windows = make_document_windows(
-        ["A" * 80, "B" * 80], tokenizer, context=32
-    )
-    assert len(longer_boundary_windows) > 0
+    assert len(boundary_windows) > 0
     assert not any(
-        set(row.tolist()) == {ord("A"), ord("B")}
-        for row in longer_boundary_windows
+        any(token in left_only for token in row.tolist())
+        and any(token in right_only for token in row.tolist())
+        for row in boundary_windows
     )
 
     with tempfile.TemporaryDirectory() as directory:
