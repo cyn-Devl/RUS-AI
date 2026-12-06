@@ -10,6 +10,11 @@
       "package": "com.cyndevl.rus",
       "versionCode": 1,
       "edgeToEdgeEnabled": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "kgp0n2zov3iqwic8xucto"
+      }
     }
   }
 }
