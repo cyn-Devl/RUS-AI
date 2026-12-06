@@ -2,6 +2,15 @@ name: Build RUS Android APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "App.tsx"
+      - "app.json"
+      - "package.json"
+      - "src/**"
+      - ".github/workflows/build-android.yml"
   push:
     branches:
       - main
@@ -12,6 +21,7 @@ on:
       - "app.json"
       - "package.json"
       - "package-lock.json"
+      - "src/**"
       - ".github/workflows/build-android.yml"
 
 permissions:
