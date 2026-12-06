@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "RUS",
+    "slug": "rus-ai",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#000000",
+    "android": {
+      "package": "com.cyndevl.rus",
+      "versionCode": 1,
+      "edgeToEdgeEnabled": true
+    }
+  }
+}
