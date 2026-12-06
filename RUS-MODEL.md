@@ -14,7 +14,7 @@ RUS is an independently trained language-model project. Its model weights start 
 - A fixed 28-prompt held-out capability benchmark covers English, reasoning, math, conversation, instruction following, writing, coding, uncertainty, safety, privacy, self-correction, and multi-step planning. Outputs include checkpoint and benchmark hashes for reproducible human review.
 - Smoke and pipeline tests cover multilingual tokenization, model forward/loss/generation, held-out splitting, train-only tokenizer fitting, and checkpoint/tokenizer pairing.
 
-The current architecture is intentionally small (128 hidden width, 4 layers, 4 attention heads, 192-token context). It is an engineering prototype, not a capable general-purpose assistant. A successful training job proves that the pipeline ran; it does not prove that generated answers are accurate or useful.
+The RUS Base prototype architecture has been expanded to 192 hidden width, 6 Transformer layers, 6 attention heads, and a 512-token context (up from 128 / 4 / 4 / 192). This increases representational capacity and context length, but it does not create knowledge by itself: the current corpus is still far too small for a capable general-purpose assistant. A successful training job proves that the pipeline ran; it does not prove that generated answers are accurate or useful.
 
 ## Training material
 
@@ -86,12 +86,12 @@ The machine-readable target profiles live in `rus_model/tiers.json`. They descri
 
 | Model | Intended plan | Target width / layers | Context target |
 |---|---|---:|---:|
-| RUS Base | Free | 128 / 4 | 192 |
+| RUS Base | Free | 192 / 6 | 512 |
 | RUSaric | Pro | 256 / 6 | 512 |
 | RusSA | Ultra | 384 / 8 | 1,024 |
 | BrusRuss | Top tier | 512 / 12 | 2,048 |
 
-These are **architecture targets, not available models**. Only RUS Base has an experimental prototype architecture today. The other profiles must not be advertised as working AI models until their weights are trained, evaluated, exported, and tested on supported Android devices.
+These are **architecture targets, not available models**. RUS Base has an expanded experimental architecture, but no capable release checkpoint has been trained or evaluated yet. The other profiles must not be advertised as working AI models until their weights are trained, evaluated, exported, and tested on supported Android devices.
 
 A larger network is not automatically more knowledgeable. Each tier needs enough high-quality, permitted training data, compute, evaluation, and memory/latency testing. The same benchmark prompts should be used for every tier so capability and speed comparisons are meaningful. Subscription access must be verified securely outside the Android client; hiding a model selector is not access control.
 
