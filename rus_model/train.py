@@ -28,12 +28,20 @@ def split_documents(raw: bytes, seed: int, validation_fraction: float):
     return "\n\n".join(training_sections), "\n\n".join(validation_sections)
 
 
-def make_windows(token_ids, context):
+def make_windows(token_ids, context, stride=None):
+    """Create overlapping next-token windows without discarding the corpus tail."""
     width = context + 1
-    usable = (len(token_ids) // width) * width
-    if usable == 0:
+    if stride is None:
+        stride = max(1, context // 2)
+    if stride < 1 or stride > width:
+        raise ValueError(f"stride must be between 1 and {width}.")
+    if len(token_ids) < width:
         return torch.empty((0, width), dtype=torch.long)
-    return torch.tensor(token_ids[:usable], dtype=torch.long).view(-1, width)
+    windows = [
+        token_ids[start:start + width]
+        for start in range(0, len(token_ids) - width + 1, stride)
+    ]
+    return torch.tensor(windows, dtype=torch.long)
 
 
 def main():
@@ -42,6 +50,7 @@ def main():
     parser.add_argument("--steps", type=int, default=500)
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--context", type=int, default=192)
+    parser.add_argument("--stride", type=int, default=None, help="Token step between windows; defaults to half the context for overlap.")
     parser.add_argument("--vocab-size", type=int, default=512)
     parser.add_argument("--width", type=int, default=128)
     parser.add_argument("--layers", type=int, default=4)
@@ -59,6 +68,8 @@ def main():
 
     if args.steps < 1 or args.batch_size < 1 or args.context < 8:
         raise SystemExit("steps and batch-size must be positive; context must be at least 8.")
+    if args.stride is not None and not 1 <= args.stride <= args.context + 1:
+        raise SystemExit("stride must be between 1 and context + 1.")
     if args.width % args.heads:
         raise SystemExit("width must be divisible by heads.")
     if not 0.05 <= args.validation_fraction <= 0.3:
@@ -82,8 +93,8 @@ def main():
     tokenizer = ByteBPETokenizer.train(train_raw, args.vocab_size)
     train_ids = tokenizer.encode_bytes(train_raw)
     val_ids = tokenizer.encode_bytes(val_raw)
-    train_windows = make_windows(train_ids, args.context)
-    val_windows = make_windows(val_ids, args.context)
+    train_windows = make_windows(train_ids, args.context, args.stride)
+    val_windows = make_windows(val_ids, args.context, args.stride)
 
     if len(train_windows) < args.batch_size:
         raise SystemExit(
@@ -115,7 +126,8 @@ def main():
     print(f"Parameters: {sum(p.numel() for p in model.parameters()):,}")
     print(
         f"Tokenizer: {tokenizer.vocab_size} tokens | "
-        f"train windows: {len(train_windows):,} | validation windows: {len(val_windows):,}"
+        f"train windows: {len(train_windows):,} | validation windows: {len(val_windows):,} | "
+        f"stride: {args.stride or max(1, args.context // 2)}"
     )
     print(
         f"Sections: {len(train_text.splitlines())} training lines / "
