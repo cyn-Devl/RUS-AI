@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
   "status": "architecture_plan_not_trained",
-  "note": "These are target configurations only. They are not trained checkpoints and must not be exposed as working paid models until independently trained, evaluated, packaged, and tested.",
+  "note": "RUS Base is the current experimental architecture target. Other tiers remain plans only; none are trained or available as product models.",
   "tiers": [
     {
       "id": "rus-base",
       "name": "RUS Base",
       "plan": "Free",
       "price_usd_monthly": 0,
-      "width": 128,
-      "layers": 4,
-      "heads": 4,
-      "context": 192,
+      "width": 192,
+      "layers": 6,
+      "heads": 6,
+      "context": 512,
       "vocab_size": 512,
       "dropout": 0.1,
       "status": "prototype"
