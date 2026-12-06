@@ -32,5 +32,7 @@ jobs:
         run: python -m pip install --upgrade pip && python -m pip install -r requirements-model.txt
       - name: Test tokenizer and model
         run: python -m rus_model.smoke_test
+      - name: Test complete training pipeline
+        run: python -m rus_model.pipeline_test
       - name: Validate documented training data
         run: python -m rus_model.prepare_data --min-bytes 10000
