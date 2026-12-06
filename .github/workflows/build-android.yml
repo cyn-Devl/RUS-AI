@@ -5,16 +5,21 @@ on:
   push:
     branches:
       - main
+    tags:
+      - "v*"
     paths:
       - "App.tsx"
       - "app.json"
       - "package.json"
-      - "eas.json"
+      - "package-lock.json"
       - ".github/workflows/build-android.yml"
+
+permissions:
+  contents: write
 
 jobs:
   build:
-    name: Diagnose and build RUS Android
+    name: Build RUS Android APK
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -25,42 +30,36 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install dependencies
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install JavaScript dependencies
         run: npm install
 
-      - name: Resolve the real EAS project UUID from the failed build
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: |
-          curl --fail --silent --show-error \
-            -H "Authorization: Bearer $EXPO_TOKEN" \
-            "https://api.expo.dev/v2/builds/8542642c-63e4-40ae-a399-50aa3f26f268" \
-            | tee rus-build-api.json
-          APP_ID="$(jq -r '.data.appId // .appId // empty' rus-build-api.json)"
-          if ! [[ "$APP_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]; then
-            echo "Could not resolve a valid EAS project UUID from build metadata."
-            exit 1
-          fi
-          jq --arg id "$APP_ID" '.expo.extra.eas.projectId = $id' app.json > app.json.tmp
-          mv app.json.tmp app.json
-          echo "Resolved valid EAS project UUID and updated app config for this build."
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --no-install --non-interactive
 
-      - name: Inspect failed production build
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      - name: Build installable Android APK
         run: |
-          npx eas-cli@latest build:view 8542642c-63e4-40ae-a399-50aa3f26f268 --json | tee eas-build-view.json
+          chmod +x android/gradlew
+          cd android
+          ./gradlew assembleDebug --no-daemon
 
-      - name: Save build diagnostics
+      - name: Upload APK as workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: rus-failed-build-diagnostics
-          path: |
-            rus-build-api.json
-            eas-build-view.json
-          if-no-files-found: warn
+          name: RUS-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
 
-      - name: Build Android APK
-        run: npx eas-cli@latest build --platform android --profile preview --non-interactive
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      - name: Publish APK to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+          name: RUS ${{ github.ref_name }}
+          generate_release_notes: true
