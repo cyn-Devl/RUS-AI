@@ -1,0 +1,68 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+
+:root{font-family:"DM Sans",sans-serif;color:#f2f4fa;background:#080a10;font-synthesis:none;text-rendering:optimizeLegibility}
+*{box-sizing:border-box}
+body{margin:0;min-width:320px;min-height:100vh;background:radial-gradient(ellipse at 50% -25%,#17213a 0%,#0b0e17 42%,#080a10 78%)}
+button,textarea{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+.center-screen{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;position:relative}
+.login-card,.setup-card{width:min(100%,430px);padding:42px 34px 34px;border:1px solid #252c3b;border-radius:24px;background:linear-gradient(145deg,rgba(20,25,38,.96),rgba(11,14,22,.97));box-shadow:0 30px 100px #0008;text-align:center}
+.brand-mark{width:92px;height:92px;border:1px solid #343d51;border-radius:26px;background:#101725;margin:0 auto 25px;display:grid;place-items:center;box-shadow:0 0 45px #5d83ff20}
+.brand-mark img,.mascot{width:72px;height:72px;object-fit:contain}
+.eyebrow{font-size:10px;letter-spacing:2.5px;color:#8795b3;font-weight:700}
+h1{font-family:"Space Grotesk",sans-serif;font-size:38px;letter-spacing:-1.7px;margin:10px 0 12px}
+h1 span{color:#9ab8ff}
+.subcopy,.setup-card p{color:#9ba5b9;line-height:1.7;font-size:14px;margin:0 auto 27px;max-width:320px}
+.google-button{height:52px;width:100%;display:flex;align-items:center;justify-content:center;gap:12px;border:1px solid #dce1ea;border-radius:12px;background:#f5f6f8;color:#151922;font-weight:700;transition:transform .15s,background .15s}
+.google-button:hover{transform:translateY(-1px);background:white}
+.google-button svg{width:20px;height:20px}
+.fine-print,.muted{font-size:11px;color:#758097;line-height:1.6}
+.bottom-note{position:absolute;bottom:25px;color:#586176;font-size:11px;letter-spacing:1px}
+.setup-card .mascot{margin-bottom:15px}
+.setup-card h1{font-size:32px}
+.setup-card .muted{display:block;margin-top:20px}
+.notice{font-size:12px;color:#ffcc8a;line-height:1.6}
+.workspace{height:100dvh;min-height:560px;display:grid;grid-template-columns:280px minmax(0,1fr);background:#090b11}
+.sidebar{border-right:1px solid #202634;background:#0c0f17;display:flex;flex-direction:column;padding:20px 14px 14px;min-height:0}
+.sidebar-brand{height:45px;display:flex;align-items:center;gap:10px;padding:0 10px;font-family:"Space Grotesk";font-weight:700;font-size:20px;letter-spacing:1px}
+.sidebar-brand img{width:32px;height:32px;object-fit:contain}
+.version{font:700 9px "DM Sans";letter-spacing:1.5px;color:#7888a9;border:1px solid #2b3549;border-radius:5px;padding:4px 6px}
+.new-chat{margin:24px 2px 28px;padding:12px 14px;border:1px solid #2d3850;border-radius:10px;background:#151d2c;color:#c9d8ff;text-align:left;font-weight:600}
+.new-chat span{margin-left:8px}
+.section-label{font-size:9px;font-weight:700;letter-spacing:1.8px;color:#626d83;padding:0 10px}
+.chat-list{overflow:auto;flex:1}
+.chat-row{display:flex;align-items:center;gap:4px;margin:3px 0;border-radius:8px}
+.chat-row.selected,.chat-row:hover{background:#171e2c}
+.chat-open{min-width:0;flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;background:transparent;color:#b8c0d1;padding:10px;font-size:12px}
+.chat-delete{border:0;background:transparent;color:#69758c;font-size:18px;padding:5px 9px}
+.empty-list{font-size:11px;color:#68748a;padding:0 10px;line-height:1.6}
+.account{border-top:1px solid #222a38;padding:15px 5px 3px;display:flex;align-items:center;gap:10px}
+.avatar{width:34px;height:34px;border-radius:50%;background:#253452;color:#c5d7ff;display:grid;place-items:center;font-weight:700;font-size:13px}
+.account-copy{display:flex;flex-direction:column;min-width:0;flex:1;gap:3px}
+.account-copy strong{font-size:11px}
+.account-copy span{font-size:10px;color:#748098;overflow:hidden;text-overflow:ellipsis}
+.signout{border:0;background:transparent;color:#8b98b0;font-size:18px}
+.chat-area{display:flex;flex-direction:column;min-width:0;min-height:0}
+.topbar{height:62px;flex-shrink:0;border-bottom:1px solid #202634;display:flex;align-items:center;justify-content:space-between;padding:0 28px;color:#c3cad8;font-size:12px}
+.connection{color:#8794a9;font-size:10px;display:flex;align-items:center;gap:7px}
+.connection i{width:6px;height:6px;background:#63d6a0;border-radius:50%;box-shadow:0 0 9px #63d6a0}
+.messages{flex:1;overflow:auto;padding:32px 22px}
+.welcome{height:100%;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.welcome img{width:88px;height:88px;object-fit:contain;margin-bottom:14px;filter:drop-shadow(0 0 25px #7095ff25)}
+.welcome h1{font-size:clamp(26px,4vw,38px)}
+.welcome>p:last-child{color:#8994a9;font-size:13px}
+.message{max-width:760px;margin:0 auto 25px;padding:16px 19px;border:1px solid #222b3b;border-radius:14px;background:#111722}
+.message.user{background:#141b29;border-color:#2b3850}
+.message-label{font-size:9px;font-weight:700;letter-spacing:1.8px;color:#8da7df;margin-bottom:8px}
+.message p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;color:#e0e5ef;line-height:1.7;font-size:14px}
+.composer-wrap{width:min(100%,820px);margin:0 auto;padding:0 22px 20px}
+.inline-notice{margin:0 0 9px}
+.composer{display:flex;align-items:flex-end;gap:10px;padding:11px 12px 11px 17px;border:1px solid #30394b;border-radius:17px;background:#111722;box-shadow:0 12px 35px #0004}
+.composer textarea{flex:1;resize:none;max-height:160px;min-height:28px;border:0;outline:0;background:transparent;color:#f2f4fa;padding:5px 0;font-size:14px}
+.composer textarea::placeholder{color:#6f7b91}
+.composer button{width:34px;height:34px;border:0;border-radius:10px;background:#a9c2ff;color:#0c1425;font-size:22px;font-weight:700}
+.composer-footnote{text-align:center;color:#59657a;font-size:10px;margin:10px 0 0}
+.loader{width:24px;height:24px;border:2px solid #27334a;border-top-color:#9ab8ff;border-radius:50%;animation:spin .8s linear infinite;margin-bottom:12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:700px){.workspace{grid-template-columns:1fr}.sidebar{height:auto;max-height:42vh;border-right:0;border-bottom:1px solid #202634;padding:10px 12px}.sidebar-brand{height:36px}.new-chat{margin:10px 0}.section-label{margin:4px 0}.chat-list{max-height:100px}.account{padding-top:9px}.topbar{height:52px;padding:0 15px}.messages{padding:18px 12px}.composer-wrap{padding:0 12px 12px}.login-card,.setup-card{padding:34px 23px}}
