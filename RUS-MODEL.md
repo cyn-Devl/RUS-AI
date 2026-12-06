@@ -55,7 +55,7 @@ Training writes:
 - `checkpoints/rus-small.pt` — the best held-out validation checkpoint.
 - `checkpoints/tokenizer.json` — the tokenizer that must stay paired with that checkpoint.
 
-The trainer splits blank-line-delimited conversation/example blocks before fitting the tokenizer, keeps validation blocks out of gradient updates, builds fixed-length windows within each block (never across unrelated examples), warms up the learning rate, and decays it gradually. The validation loss is useful for comparing experiments, but it is not a direct score for helpfulness or factual accuracy.
+The trainer splits blank-line-delimited conversation/example blocks before fitting the tokenizer, keeps validation blocks out of gradient updates, and builds windows within each block (never across unrelated examples). It automatically chooses the longest window supported by at least one training and one validation example, while keeping the model's configured context at up to 512 tokens; the actual training window length is recorded in each checkpoint. It then warms up the learning rate and decays it gradually. The validation loss is useful for comparing experiments, but it is not a direct score for helpfulness or factual accuracy.
 
 ## Evaluate a checkpoint
 
