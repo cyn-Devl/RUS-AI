@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   Image,
   KeyboardAvoidingView,
@@ -20,6 +20,7 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
+  const messagesRef = useRef<ScrollView>(null);
 
   function newConversation() {
     setMessages([]);
@@ -56,12 +57,16 @@ export default function App() {
 
       <KeyboardAvoidingView
         style={styles.content}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={0}
       >
         <ScrollView
+          ref={messagesRef}
           style={styles.messages}
           contentContainerStyle={messages.length ? styles.messageList : styles.welcome}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+          onContentSizeChange={() => messagesRef.current?.scrollToEnd({ animated: true })}
         >
           {messages.length === 0 ? (
             <View style={styles.welcomeContent}>
@@ -97,6 +102,7 @@ export default function App() {
               placeholderTextColor="#777780"
               style={styles.input}
               multiline
+              blurOnSubmit={false}
               maxLength={6000}
               returnKeyType="default"
             />
