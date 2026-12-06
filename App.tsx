@@ -107,45 +107,67 @@ export default function App() {
   async function sendMessage() {
     const text = prompt.trim();
     if (!text || busy) return;
+    setBusy(true);
+    setNotice("");
+
+    const userMessage: Message = { id: "user-" + Date.now(), role: "user", text };
+    const history = [...messages, userMessage];
+    setMessages(history);
+    setPrompt("");
+
+    // Guest mode works without an account. Only signed-in users sync to Supabase.
     if (!session) {
-      setNotice("Sign in with Google to save chats to your account.");
-      setDrawerOpen(true);
+      const reply = getPreviewReply(text, history);
+      setMessages((current) => [...current, { id: "rus-" + (Date.now() + 1), role: "rus", text: reply }]);
+      setNotice("This chat is on this device only. Sign in if you want cloud-saved conversations.");
+      setBusy(false);
       return;
     }
-    setBusy(true); setNotice("");
+
     let conversationId = activeConversation;
     if (!conversationId) {
       const { data, error } = await supabase.from("conversations")
         .insert({ user_id: session.user.id, title: text.slice(0, 48) || "New chat" })
         .select("id,title,updated_at").single();
-      if (error || !data) { setNotice("Couldn't create your chat."); setBusy(false); return; }
+      if (error || !data) {
+        const reply = getPreviewReply(text, history);
+        setMessages((current) => [...current, { id: "rus-" + (Date.now() + 1), role: "rus", text: reply }]);
+        setNotice("RUS replied, but cloud chat creation failed. This message is only on this device.");
+        setBusy(false);
+        return;
+      }
       conversationId = data.id;
       setActiveConversation(data.id);
       setConversations((current) => [data, ...current]);
     }
+
     const { data: saved, error: saveError } = await supabase.from("messages")
       .insert({ conversation_id: conversationId, role: "user", content: text })
       .select("id,role,content").single();
-    if (saveError || !saved) { setNotice("Couldn't save your message."); setBusy(false); return; }
-    setMessages((current) => [...current, { id: saved.id, role: "user", text: saved.content }]);
-    setPrompt("");
+    if (saveError || !saved) {
+      const reply = getPreviewReply(text, history);
+      setMessages((current) => [...current, { id: "rus-" + (Date.now() + 1), role: "rus", text: reply }]);
+      setNotice("RUS replied, but your message couldn't be synced to the cloud.");
+      setBusy(false);
+      return;
+    }
+
+    setMessages((current) => current.map((item) => item.id === userMessage.id
+      ? { id: saved.id, role: "user", text: saved.content } : item));
     const updatedAt = new Date().toISOString();
     const title = text.slice(0, 48) || "New chat";
     await supabase.from("conversations").update({ title, updated_at: updatedAt }).eq("id", conversationId);
     setConversations((current) => current.map((c) => c.id === conversationId ? { ...c, title, updated_at: updatedAt } : c));
-    const reply = getPreviewReply(text, [...messages, { id: "pending-user", role: "user", text }]);
+
+    const reply = getPreviewReply(text, history);
     const { data: assistantSaved, error: assistantError } = await supabase.from("messages")
       .insert({ conversation_id: conversationId, role: "assistant", content: reply })
       .select("id,role,content").single();
-
     if (assistantError || !assistantSaved) {
-      setMessages((current) => [...current, { id: "rus-" + Date.now(), role: "rus", text: reply }]);
+      setMessages((current) => [...current, { id: "rus-" + (Date.now() + 1), role: "rus", text: reply }]);
       setNotice("RUS replied, but the reply couldn't be synced to your saved chat.");
     } else {
-      setMessages((current) => [...current, {
-        id: assistantSaved.id, role: "rus", text: assistantSaved.content
-      }]);
-      setNotice("");
+      setMessages((current) => [...current, { id: assistantSaved.id, role: "rus", text: assistantSaved.content }]);
     }
     setBusy(false);
   }
