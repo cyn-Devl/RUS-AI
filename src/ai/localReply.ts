@@ -27,8 +27,12 @@ function calculate(expression: string): number | null {
       if (tokens![index++] !== ")") throw new Error("Missing closing parenthesis");
       return value;
     }
-    const value = Number(token);
+    let value = Number(token);
     if (!Number.isFinite(value)) throw new Error("Invalid number");
+    if (tokens![index] === "^") {
+      index++;
+      value = value ** factor();
+    }
     return value;
   }
   function product(): number {
@@ -63,6 +67,13 @@ function formatNumber(value: number): string {
 }
 
 function findMath(text: string): { expression: string; answer: number } | null {
+  const squareRoot = text.match(/(?:what is |calculate )?(?:the )?square root of (\\d+(?:\\.\\d+)?)/i);
+  if (squareRoot) {
+    const value = Number(squareRoot[1]);
+    return Number.isFinite(value) && value >= 0
+      ? { expression: "√" + squareRoot[1], answer: Math.sqrt(value) }
+      : null;
+  }
   const percent = text.match(/(?:what is |calculate )?(\d+(?:\.\d+)?)\s*%\s*of\s*(\d+(?:\.\d+)?)/i);
   if (percent) {
     const answer = Number(percent[1]) / 100 * Number(percent[2]);
