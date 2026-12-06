@@ -10,6 +10,7 @@ from unittest.mock import patch
 import torch
 
 from rus_model.train import main as train_main, make_windows, split_documents
+from rus_model.export_onnx import main as export_onnx_main
 from rus_model.tokenizer import ByteBPETokenizer
 
 
@@ -63,7 +64,23 @@ def main():
         assert checkpoint["validation_windows"] > 0
         assert saved_tokenizer.vocab_size == checkpoint["config"]["vocab_size"]
 
-    print("RUS pipeline tests passed: deterministic held-out split, train-only tokenizer, windows, training, checkpoint, and tokenizer pairing.")
+        onnx_path = root / "rus-test.onnx"
+        manifest_path = root / "rus-test.json"
+        export_args = [
+            "export_onnx",
+            "--checkpoint", str(checkpoint_path),
+            "--tokenizer", str(tokenizer_path),
+            "--output", str(onnx_path),
+            "--manifest", str(manifest_path),
+        ]
+        with patch.object(sys, "argv", export_args), contextlib.redirect_stdout(io.StringIO()):
+            export_onnx_main()
+        assert onnx_path.is_file() and onnx_path.stat().st_size > 0
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        assert manifest["vocab_size"] == saved_tokenizer.vocab_size
+        assert manifest["verified_max_absolute_error"] < 1e-3
+
+    print("RUS pipeline tests passed: deterministic held-out split, train-only tokenizer, windows, training, checkpoint, tokenizer pairing, and ONNX parity.")
 
 
 if __name__ == "__main__":
