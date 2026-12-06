@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { getPreviewReply } from "./localReply.ts";
 
 test("answers arithmetic embedded in a greeting", () => {
-  assert.equal(getPreviewReply("Hello RUS, what is 8598 + 3939?"), "Hey! 8598 + 3939 = 13,537.");
+  assert.equal(getPreviewReply("Hello RUS, what is 8598 + 3939?"), "Hey! 8598 + 3939 = 12,537.");
 });
 
 test("answers percentage questions", () => {
