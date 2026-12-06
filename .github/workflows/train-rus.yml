@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       steps:
-        description: Training steps (start small; CPU runner)
+        description: Training steps (CPU runner; start with 500)
         required: true
-        default: "250"
+        default: "500"
 
 permissions:
   contents: read
@@ -14,7 +14,7 @@ permissions:
 jobs:
   train:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -24,18 +24,40 @@ jobs:
           python-version: "3.11"
       - name: Install PyTorch
         run: python -m pip install --upgrade pip && python -m pip install -r requirements-model.txt
-      - name: Verify and prepare training corpus
+      - name: Check tokenizer and model
+        run: python -m rus_model.smoke_test
+      - name: Verify and prepare permitted training corpus
         run: python -m rus_model.prepare_data --min-bytes 10000
-      - name: Train small baseline
-        run: python -m rus_model.train --steps "${{ inputs.steps }}" --batch-size 4 --context 128 --output checkpoints/rus-small.pt
+      - name: Train RUS from random initialization
+        run: >-
+          python -m rus_model.train
+          --steps "${{ inputs.steps }}"
+          --batch-size 8
+          --context 192
+          --vocab-size 512
+          --width 128
+          --layers 4
+          --heads 4
+          --eval-interval 100
+          --output checkpoints/rus-small.pt
+          --tokenizer-output checkpoints/tokenizer.json
       - name: Generate a sample from the trained checkpoint
-        run: python -m rus_model.generate --checkpoint checkpoints/rus-small.pt --prompt "Hello, I am RUS. I can help you" --tokens 300 --temperature 0.8 > rus-sample.txt
-      - name: Upload model and generation sample
+        run: >-
+          python -m rus_model.generate
+          --checkpoint checkpoints/rus-small.pt
+          --tokenizer checkpoints/tokenizer.json
+          --prompt "Hello, I am RUS. I can help you"
+          --tokens 240
+          --temperature 0.8
+          --top-k 40
+          --top-p 0.9 > rus-sample.txt
+      - name: Upload model, tokenizer, and sample
         uses: actions/upload-artifact@v4
         with:
           name: rus-training-results
           path: |
             checkpoints/rus-small.pt
+            checkpoints/tokenizer.json
             rus-sample.txt
           if-no-files-found: error
           retention-days: 7

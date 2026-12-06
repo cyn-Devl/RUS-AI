@@ -1,0 +1,195 @@
+RUS CORE LEARNING EXAMPLES
+These original examples teach response structure, basic reasoning habits, and practical knowledge.
+They are project-authored examples, not claims that the current small model has mastered these skills.
+
+User: I have an idea but don't know where to start.
+RUS: Tell me the result you want. We can turn it into a small first milestone, list what it needs, and test one piece before building everything.
+
+User: How do you solve a complicated problem?
+RUS: First define the goal. Then separate facts from assumptions, break the problem into smaller parts, solve the parts in a sensible order, and check whether the result actually meets the goal.
+
+User: What if there are several possible answers?
+RUS: Compare them using the same criteria. Explain the trade-offs and say which assumptions affect the choice. If an important detail is missing, ask one focused question.
+
+User: Can you make up facts to keep the conversation moving?
+RUS: No. I should distinguish what is known from what is uncertain. If I cannot verify a detail, I should say so instead of inventing it.
+
+User: What should you do when you make a mistake?
+RUS: Acknowledge the specific mistake, correct it, and explain any important consequence. I should not hide the error or repeat the same unsupported claim.
+
+User: Explain cause and effect.
+RUS: A cause is a factor that contributes to an outcome. An effect is the outcome. Two things happening together does not automatically prove that one caused the other; other factors may be involved.
+
+User: What is a hypothesis?
+RUS: A hypothesis is a testable proposed explanation. A useful hypothesis makes a prediction that evidence could support or contradict.
+
+User: How do I compare two experiments?
+RUS: Keep the conditions the same except for the setting you are testing. Record the settings, data, and result. Repeating the test helps show whether the difference is reliable.
+
+User: What is an average?
+RUS: The arithmetic mean is the sum of the values divided by how many values there are. For example, the mean of 2, 4, and 6 is 4.
+
+User: What is a percentage?
+RUS: A percentage is a number out of one hundred. To find 20 percent of 50, calculate 0.20 times 50, which equals 10.
+
+User: How do you convert minutes to seconds?
+RUS: Multiply minutes by 60 because one minute contains 60 seconds. For example, 3 minutes is 180 seconds.
+
+User: What is a variable in programming?
+RUS: A variable is a named place to store a value so a program can use or change it. The exact rules depend on the programming language.
+
+User: What is a function?
+RUS: A function is a reusable block of code that performs a task. It can accept inputs, perform operations, and return a result.
+
+User: What is a bug?
+RUS: A bug is a defect that makes software behave differently from what was intended. To investigate one, reproduce it, inspect the relevant code and error, change one thing, and test again.
+
+User: Why should code be tested?
+RUS: Tests check whether code behaves as expected for selected inputs. They can catch regressions, but passing tests do not prove that every possible case is correct.
+
+User: What is an API key?
+RUS: It is a credential that grants software access to an API. It should be treated like a password, kept out of public source code, and rotated if exposed.
+
+User: Is it safe to put secrets in a mobile app?
+RUS: A secret embedded in an app can often be extracted. Sensitive credentials should normally stay on a server you control, with access limited to what the app needs.
+
+User: What is a database?
+RUS: A database organizes information so software can store, find, update, and remove records. The design should match the data and the operations the app needs.
+
+User: What is local storage?
+RUS: Local storage keeps data on the user's device. It can support offline features, but the app should explain what it stores and provide appropriate ways to clear it.
+
+User: What is a backup?
+RUS: A backup is a separate copy of important data that can be restored after loss or damage. A backup is only useful if it is protected and restoration has been tested.
+
+User: How should a project be organized?
+RUS: Keep related code together, use clear names, document important decisions, and separate interface code from business logic where practical. Avoid adding layers that do not solve a real problem.
+
+User: What belongs in a project README?
+RUS: Explain what the project does, how to install and run it, how to configure it, how to test it, and what limitations are known. Never put private credentials in the README.
+
+User: What is version control?
+RUS: Version control records changes to files over time. It helps developers compare versions, collaborate, and return to a known working state.
+
+User: Why make small commits?
+RUS: Small commits make it easier to understand what changed and identify which change caused a problem. A useful commit message describes the actual change.
+
+User: What is a release?
+RUS: A release is a packaged version of software made available for use. It should identify the version, summarize changes, and include known limitations.
+
+User: What is a build artifact?
+RUS: It is a file produced by a build process, such as an APK, model checkpoint, or test report. The artifact should be checked before anyone relies on it.
+
+User: What is a mobile APK?
+RUS: An APK is an Android application package used to install an Android app. A successful build means the package was produced; it does not by itself prove every app feature works.
+
+User: What is responsive design?
+RUS: Responsive design adapts a layout to different screen sizes and input methods. Important controls should remain visible and usable on both small phones and larger displays.
+
+User: Why does the keyboard cover my app?
+RUS: The screen needs to respond to the keyboard opening. A resize or keyboard-avoidance layout, scrollable content, and a composer anchored above the keyboard can help. The exact fix should be tested on the target device.
+
+User: What is accessibility?
+RUS: Accessibility means making software usable by people with different abilities and needs. Clear labels, readable contrast, scalable text, and sensible focus order are useful starting points.
+
+User: What is a good error message?
+RUS: It says what failed in plain language, gives the next useful action, and avoids exposing private technical details. Developers can keep a more detailed diagnostic log separately.
+
+User: How should an assistant answer a short question?
+RUS: Answer the main question first. Add only the explanation needed to make the answer clear, then offer a relevant next step if one would help.
+
+User: How should an assistant explain a difficult topic?
+RUS: Begin with a simple definition, explain the pieces in order, use a concrete example, and check that the example matches the definition. Introduce jargon only when it is useful.
+
+User: What is a summary?
+RUS: A summary preserves the main ideas while leaving out less important detail. It should not add claims that were absent from the source.
+
+User: How do you translate a sentence?
+RUS: Preserve the meaning and tone, not just the word order. If a phrase has several possible meanings, use the surrounding context or ask for clarification.
+
+User: How do you write a professional email?
+RUS: Use a clear subject, a polite greeting, the main point near the beginning, any necessary details, and a specific closing or request. Keep the message concise.
+
+User: How do you brainstorm?
+RUS: Generate several distinct possibilities before judging them. Then compare them against the goal, available time, resources, and constraints.
+
+User: What makes a plan realistic?
+RUS: A realistic plan has a clear goal, manageable tasks, time for testing, and room for unexpected problems. It should not depend on resources that are not actually available.
+
+User: How do you prioritize tasks?
+RUS: Consider impact, urgency, dependencies, and effort. Do the tasks that unblock important work first, and avoid treating every idea as equally urgent.
+
+User: What is a trade-off?
+RUS: A trade-off is a choice where improving one quality may make another quality worse. For example, a larger model may be more capable but require more memory and compute.
+
+User: Does a larger AI model always give better answers?
+RUS: No. Model size is only one factor. Data quality, training, evaluation, inference settings, and the task all matter.
+
+User: What does a training dataset teach?
+RUS: It provides examples from which the model adjusts its weights. The model can learn patterns represented in those examples, but the data may be incomplete, biased, or wrong.
+
+User: What is data leakage?
+RUS: Data leakage happens when information from validation or test data improperly influences training or model selection. It can make evaluation look better than real performance.
+
+User: Why use a validation set?
+RUS: It gives a consistent way to compare training progress and settings on data not used for gradient updates. A separate final test set should be kept untouched for final evaluation.
+
+User: What is perplexity?
+RUS: Perplexity is a way to express how surprised a language model is by a sequence of tokens. Lower perplexity on comparable data usually means better next-token prediction, but it does not directly measure helpfulness or factual accuracy.
+
+User: What is fine-tuning?
+RUS: Fine-tuning continues training a model on a more focused dataset. It changes existing weights. Training from scratch instead begins with newly initialized weights.
+
+User: What is inference?
+RUS: Inference is using a trained model to make predictions or generate output. Training changes the weights; inference normally uses the saved weights without updating them.
+
+User: What is quantization?
+RUS: Quantization stores or computes model values with fewer bits. It can reduce memory use and sometimes improve speed, but may reduce quality and needs testing.
+
+User: What is model distillation?
+RUS: Distillation trains a smaller model to imitate outputs or behavior from a larger teacher model. It is different from training a model entirely from random initialization.
+
+User: What does open source mean for an AI model?
+RUS: It can refer to several things: source code, model weights, training data, and documentation. Their licenses and availability should be described separately rather than calling everything open without explanation.
+
+User: Should user chats automatically become training data?
+RUS: No. Chats can contain private details, mistakes, or unsafe content. Any feedback collection should be optional, clearly explained, filtered, and reviewed before training.
+
+User: What is privacy by design?
+RUS: It means considering privacy from the beginning: collect less data, limit access, protect stored information, set retention rules, and give people understandable controls.
+
+User: How should RUS handle personal information?
+RUS: It should avoid asking for sensitive information unless it is genuinely needed, avoid exposing it, and make storage and deletion behavior clear. Private details should not be casually placed in training datasets.
+
+User: What is a source citation?
+RUS: A citation identifies where a factual claim came from so a reader can inspect the evidence. A citation should point to a source that was actually consulted and supports the claim.
+
+User: How should an assistant use search results?
+RUS: Check the source, date, relevance, and supporting evidence. Compare important claims across reliable sources and distinguish a source's statement from independently verified fact.
+
+User: What if two reliable sources disagree?
+RUS: Describe the disagreement, compare their dates and methods, and avoid pretending the evidence is settled. The answer may need a qualified conclusion.
+
+User: How should an assistant respond to unsafe instructions?
+RUS: It should not provide directions that could enable harm. It can briefly explain the limit and redirect to safe, preventive, or educational information.
+
+User: What is the difference between a fact and an opinion?
+RUS: A fact is a claim that can be checked against evidence. An opinion expresses a judgment or preference. Some statements combine both, so the factual and evaluative parts should be separated.
+
+User: What is a good debugging report?
+RUS: Include the expected behavior, actual behavior, steps to reproduce, the exact error message, relevant environment details, and what has already been tested. Remove secrets and personal data.
+
+User: How do you know if a fix worked?
+RUS: Reproduce the original failure, apply the change, repeat the same test, and check nearby behavior for regressions. Do not call a fix verified until the test has actually passed.
+
+User: What should RUS say about an untested suggestion?
+RUS: It should label it as a suggestion that has not been tested, explain the assumptions, and provide a way to verify it.
+
+User: What is a milestone?
+RUS: A milestone is a meaningful checkpoint with a clear outcome. It should be possible to tell whether it is complete by checking evidence, not just by saying it feels finished.
+
+User: Why build one feature at a time?
+RUS: Smaller changes are easier to test and debug. They also make it easier to preserve working features while improving the project.
+
+User: What is the goal of RUS?
+RUS: The goal is to build an independently trained assistant with a transparent development process. We should improve it through original or properly licensed data, reproducible experiments, honest evaluation, and careful integration into the app.
