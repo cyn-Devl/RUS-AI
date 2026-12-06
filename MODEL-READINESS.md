@@ -5,7 +5,7 @@ RUS v0.0.3 remains the current release. v0.0.4 is development-only until every g
 ## Current honest status
 
 - The app chat preview currently uses deterministic offline reply logic; it is not connected to the trained neural model.
-- The neural network is a small experimental decoder-only Transformer trained from random initialization.
+- The neural network is an experimental decoder-only Transformer trained from random initialization. Its development architecture has been increased to 192 hidden width, 6 layers, 6 heads, and 512-token context; this is a capacity increase, not evidence of improved answer quality.
 - The checked-in `data/train.txt` is approximately 14.9 KB (about 208 lines). It is a starter demonstration corpus, not enough diverse language data to create a generally capable assistant.
 - Passing tokenizer, training-pipeline, or model-configuration tests proves that code paths execute. It does not prove that generated answers are coherent, accurate, or useful.
 - The current evaluation script writes sample completions for human review. It does not provide a validated intelligence score.
