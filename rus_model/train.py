@@ -1,12 +1,39 @@
+"""Train a compact RUS decoder-only Transformer from random initialization."""
 import argparse
+import hashlib
 import math
 import random
+import re
 from pathlib import Path
 
 import torch
 
 from rus_model.model import RUSModel
 from rus_model.tokenizer import ByteBPETokenizer
+
+
+def split_documents(raw: bytes, seed: int, validation_fraction: float):
+    """Split blank-line-delimited source sections before tokenizer training."""
+    text = raw.decode("utf-8")
+    sections = [part.strip() for part in re.split(r"\n\s*\n", text) if part.strip()]
+    if len(sections) < 10:
+        raise SystemExit(
+            f"Need at least 10 non-empty text sections for a useful held-out split; found {len(sections)}."
+        )
+    rng = random.Random(seed)
+    rng.shuffle(sections)
+    validation_count = max(1, round(len(sections) * validation_fraction))
+    validation_sections = sections[:validation_count]
+    training_sections = sections[validation_count:]
+    return "\n\n".join(training_sections), "\n\n".join(validation_sections)
+
+
+def make_windows(token_ids, context):
+    width = context + 1
+    usable = (len(token_ids) // width) * width
+    if usable == 0:
+        return torch.empty((0, width), dtype=torch.long)
+    return torch.tensor(token_ids[:usable], dtype=torch.long).view(-1, width)
 
 
 def main():
@@ -19,10 +46,13 @@ def main():
     parser.add_argument("--width", type=int, default=128)
     parser.add_argument("--layers", type=int, default=4)
     parser.add_argument("--heads", type=int, default=4)
+    parser.add_argument("--dropout", type=float, default=0.1)
     parser.add_argument("--learning-rate", type=float, default=3e-4)
+    parser.add_argument("--min-learning-rate-ratio", type=float, default=0.1)
+    parser.add_argument("--warmup-steps", type=int, default=50)
+    parser.add_argument("--validation-fraction", type=float, default=0.1)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--eval-interval", type=int, default=100)
-    parser.add_argument("--eval-batches", type=int, default=8)
     parser.add_argument("--output", default="checkpoints/rus-small.pt")
     parser.add_argument("--tokenizer-output", default="checkpoints/tokenizer.json")
     args = parser.parse_args()
@@ -31,6 +61,12 @@ def main():
         raise SystemExit("steps and batch-size must be positive; context must be at least 8.")
     if args.width % args.heads:
         raise SystemExit("width must be divisible by heads.")
+    if not 0.05 <= args.validation_fraction <= 0.3:
+        raise SystemExit("validation-fraction must be between 0.05 and 0.30.")
+    if not 0.0 <= args.dropout < 1.0:
+        raise SystemExit("dropout must be in [0, 1).")
+    if not 0.0 < args.min_learning_rate_ratio <= 1.0:
+        raise SystemExit("min-learning-rate-ratio must be in (0, 1].")
 
     random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -38,18 +74,27 @@ def main():
         torch.cuda.manual_seed_all(args.seed)
 
     raw = Path(args.data).read_bytes()
-    split = int(len(raw) * 0.9)
-    train_raw, val_raw = raw[:split], raw[split:]
-    if len(train_raw) < args.context + 2:
-        raise SystemExit("Training corpus is too small for the selected context.")
+    train_text, val_text = split_documents(raw, args.seed, args.validation_fraction)
+    train_raw = train_text.encode("utf-8")
+    val_raw = val_text.encode("utf-8")
 
+    # The tokenizer sees training text only; held-out sections stay unseen.
     tokenizer = ByteBPETokenizer.train(train_raw, args.vocab_size)
-    train_data = torch.tensor(tokenizer.encode_bytes(train_raw), dtype=torch.long)
-    val_data = torch.tensor(tokenizer.encode_bytes(val_raw), dtype=torch.long)
-    if len(train_data) < args.context + 2:
-        raise SystemExit("Tokenized training corpus is too small.")
-    if len(val_data) < args.context + 2:
-        val_data = train_data
+    train_ids = tokenizer.encode_bytes(train_raw)
+    val_ids = tokenizer.encode_bytes(val_raw)
+    train_windows = make_windows(train_ids, args.context)
+    val_windows = make_windows(val_ids, args.context)
+
+    if len(train_windows) < args.batch_size:
+        raise SystemExit(
+            f"Only {len(train_windows)} training windows are available; "
+            "add more approved text or reduce context/batch-size."
+        )
+    if len(val_windows) < 1:
+        raise SystemExit(
+            "The held-out validation sections are too short for one context window. "
+            "Add more approved text or reduce context."
+        )
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     config = {
@@ -58,34 +103,56 @@ def main():
         "layers": args.layers,
         "heads": args.heads,
         "context": args.context,
+        "dropout": args.dropout,
     }
     model = RUSModel(**config).to(device)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate, weight_decay=0.01)
+    optimizer = torch.optim.AdamW(
+        model.parameters(), lr=args.learning_rate, weight_decay=0.1, betas=(0.9, 0.95)
+    )
+    warmup_steps = min(args.warmup_steps, max(1, args.steps // 5))
+    minimum_lr = args.learning_rate * args.min_learning_rate_ratio
     print(f"Training from random initialization on {device}")
     print(f"Parameters: {sum(p.numel() for p in model.parameters()):,}")
-    print(f"Tokenizer: {tokenizer.vocab_size} tokens | train: {len(train_data):,} | validation: {len(val_data):,}")
+    print(
+        f"Tokenizer: {tokenizer.vocab_size} tokens | "
+        f"train windows: {len(train_windows):,} | validation windows: {len(val_windows):,}"
+    )
+    print(
+        f"Sections: {len(train_text.splitlines())} training lines / "
+        f"{len(val_text.splitlines())} validation lines | warmup: {warmup_steps} steps"
+    )
 
     def get_batch(source):
-        starts = torch.randint(0, len(source) - args.context - 1, (args.batch_size,))
-        x = torch.stack([source[i:i + args.context] for i in starts]).to(device)
-        y = torch.stack([source[i + 1:i + args.context + 1] for i in starts]).to(device)
-        return x, y
+        indices = torch.randint(0, source.size(0), (args.batch_size,))
+        batch = source[indices].to(device)
+        return batch[:, :-1], batch[:, 1:]
 
     @torch.no_grad()
-    def evaluate():
+    def evaluate(source):
         model.eval()
         losses = []
-        for _ in range(args.eval_batches):
-            x, y = get_batch(val_data)
-            _, loss = model(x, y)
-            losses.append(loss.item())
+        for start in range(0, source.size(0), args.batch_size):
+            batch = source[start:start + args.batch_size].to(device)
+            _, loss = model(batch[:, :-1], batch[:, 1:])
+            losses.append((loss.item(), batch.size(0)))
         model.train()
-        return sum(losses) / len(losses)
+        return sum(loss * count for loss, count in losses) / sum(count for _, count in losses)
 
     best_val = math.inf
+    best_step = 0
     for step in range(1, args.steps + 1):
         model.train()
-        x, y = get_batch(train_data)
+        if step <= warmup_steps:
+            learning_rate = args.learning_rate * step / warmup_steps
+        else:
+            progress = (step - warmup_steps) / max(1, args.steps - warmup_steps)
+            learning_rate = minimum_lr + 0.5 * (args.learning_rate - minimum_lr) * (
+                1.0 + math.cos(math.pi * progress)
+            )
+        for group in optimizer.param_groups:
+            group["lr"] = learning_rate
+
+        x, y = get_batch(train_windows)
         _, loss = model(x, y)
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
@@ -93,24 +160,38 @@ def main():
         optimizer.step()
 
         if step == 1 or step % args.eval_interval == 0 or step == args.steps:
-            val_loss = evaluate()
-            print(f"step {step}/{args.steps} | train {loss.item():.4f} | validation {val_loss:.4f}")
+            val_loss = evaluate(val_windows)
+            print(
+                f"step {step}/{args.steps} | train {loss.item():.4f} | "
+                f"validation {val_loss:.4f} | lr {learning_rate:.6g}"
+            )
             if val_loss < best_val:
                 best_val = val_loss
+                best_step = step
                 output = Path(args.output)
                 output.parent.mkdir(parents=True, exist_ok=True)
-                cpu_state = {key: value.detach().cpu() for key, value in model.state_dict().items()}
-                torch.save({
-                    "model": cpu_state,
-                    "config": config,
-                    "step": step,
-                    "validation_loss": best_val,
-                    "seed": args.seed,
-                }, output)
+                cpu_state = {
+                    key: value.detach().cpu()
+                    for key, value in model.state_dict().items()
+                }
+                torch.save(
+                    {
+                        "format_version": 2,
+                        "model": cpu_state,
+                        "config": config,
+                        "step": step,
+                        "validation_loss": best_val,
+                        "seed": args.seed,
+                        "training_windows": len(train_windows),
+                        "validation_windows": len(val_windows),
+                        "corpus_sha256": hashlib.sha256(raw).hexdigest(),
+                    },
+                    output,
+                )
                 tokenizer.save(args.tokenizer_output)
                 print(f"Saved best checkpoint at step {step}")
 
-    print(f"Best validation loss: {best_val:.4f}")
+    print(f"Best validation loss: {best_val:.4f} at step {best_step}")
     print(f"Checkpoint: {args.output}")
     print(f"Tokenizer: {args.tokenizer_output}")
 
