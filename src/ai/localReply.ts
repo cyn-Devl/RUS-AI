@@ -22,13 +22,14 @@ function calculate(expression: string): number | null {
     const token = tokens![index++];
     if (token === "+") return factor();
     if (token === "-") return -factor();
+    let value: number;
     if (token === "(") {
-      const value = sum();
+      value = sum();
       if (tokens![index++] !== ")") throw new Error("Missing closing parenthesis");
-      return value;
+    } else {
+      value = Number(token);
+      if (!Number.isFinite(value)) throw new Error("Invalid number");
     }
-    let value = Number(token);
-    if (!Number.isFinite(value)) throw new Error("Invalid number");
     if (tokens![index] === "^") {
       index++;
       value = value ** factor();
@@ -81,7 +82,7 @@ function findMath(text: string): { expression: string; answer: number } | null {
   }
   const patterns = [
     /(?:what is|what's|calculate|solve|work out|how much is)\s+([\d,.\s()+*/%^\-]+?)(?=\s*(?:\?|$|please\b|and\b))/i,
-    /^([\d,.\s()+*/%\-]+?)(?:\s*=)?\s*\??$/
+    /^([\d,.\s()+*/%^\-]+?)(?:\s*=)?\s*\??$/
   ];
   for (const pattern of patterns) {
     const match = text.match(pattern);
