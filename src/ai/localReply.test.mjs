@@ -31,3 +31,25 @@ test("uses earlier turns for arithmetic follow-ups", () => {
 test("does not claim to know unsupported live weather", () => {
   assert.match(getPreviewReply("What's the weather outside?"), /can't check live weather/i);
 });
+
+test("converts time units", () => {
+  assert.equal(getPreviewReply("Convert 2 hours to minutes"), "2 hours = 120 minutes.");
+});
+
+test("can transform a previous arithmetic answer", () => {
+  const history = [
+    { role: "user", text: "What is 20 * 4?" },
+    { role: "rus", text: "20 * 4 = 80." },
+    { role: "user", text: "Double that" },
+  ];
+  assert.equal(getPreviewReply("Double that", history), "The previous answer was 80. 80 doubled = 160.");
+});
+
+test("can recall the previous user question", () => {
+  const history = [
+    { role: "user", text: "What is the capital of France?" },
+    { role: "rus", text: "I don't have that fact available in this offline build." },
+    { role: "user", text: "What did I ask?" },
+  ];
+  assert.equal(getPreviewReply("What did I ask?", history), "Your previous question was: “What is the capital of France?”.");
+});
