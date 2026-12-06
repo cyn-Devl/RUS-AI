@@ -49,6 +49,9 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm install
 
+      - name: Type-check TypeScript
+        run: npm run typecheck
+
       - name: Download RUS mascot asset
         run: |
           mkdir -p assets
