@@ -46,8 +46,8 @@ jobs:
           python -m rus_model.generate
           --checkpoint checkpoints/rus-small.pt
           --tokenizer checkpoints/tokenizer.json
-          --prompt "Hello, I am RUS. I can help you"
-          --tokens 240
+          --prompt "User: What can you help me with?\\nRUS:"
+          --tokens 180
           --temperature 0.8
           --top-k 40
           --top-p 0.9 > rus-sample.txt
