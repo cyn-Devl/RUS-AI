@@ -20,6 +20,13 @@ def main():
         loaded = ByteBPETokenizer.load(path)
         assert loaded.decode(loaded.encode(sample)) == sample
 
+    # Verify the actual default RUS Base architecture has grown beyond the
+    # original 883K-parameter prototype while remaining shape-compatible.
+    base_model = RUSModel()
+    base_parameters = sum(parameter.numel() for parameter in base_model.parameters())
+    assert base_model.context == 512
+    assert base_parameters > 2_500_000
+
     model = RUSModel(
         vocab_size=tokenizer.vocab_size,
         width=32,
@@ -34,7 +41,11 @@ def main():
     assert torch.isfinite(loss)
     generated = model.generate(x, max_new_tokens=4, top_k=10)
     assert generated.shape[1] == x.shape[1] + 4
-    print("RUS smoke tests passed: multilingual BPE round-trip, save/load, forward pass, loss, generation.")
+    print(
+        "RUS smoke tests passed: multilingual BPE round-trip, save/load, "
+        f"expanded Base architecture ({base_parameters:,} parameters), "
+        "forward pass, loss, and generation."
+    )
 
 
 if __name__ == "__main__":
