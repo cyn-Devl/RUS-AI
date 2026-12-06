@@ -52,6 +52,13 @@ jobs:
           --temperature 0.7
           --top-k 30
           --top-p 0.9 > rus-sample.txt
+      - name: Export ONNX model and verify runtime parity
+        run: >-
+          python -m rus_model.export_onnx
+          --checkpoint checkpoints/rus-small.pt
+          --tokenizer checkpoints/tokenizer.json
+          --output artifacts/rus-model.onnx
+          --manifest artifacts/rus-model.json
       - name: Run repeatable evaluation prompts
         run: >-
           python -m rus_model.evaluate
@@ -67,6 +74,8 @@ jobs:
           path: |
             checkpoints/rus-small.pt
             checkpoints/tokenizer.json
+            artifacts/rus-model.onnx
+            artifacts/rus-model.json
             rus-sample.txt
             evaluation/rus-evaluation.txt
           if-no-files-found: error
