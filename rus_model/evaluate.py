@@ -86,6 +86,7 @@ def main():
                 "benchmark_sha256": benchmark_hash,
                 "checkpoint_step": checkpoint.get("step"),
                 "parameter_count": checkpoint.get("parameter_count"),
+                "training_sequence_length": checkpoint.get("training_sequence_length"),
                 "architecture": checkpoint.get("architecture", "RUS decoder-only Transformer"),
                 "validation_loss": checkpoint.get("validation_loss"),
                 "seed": args.seed + index,
