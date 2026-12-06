@@ -83,6 +83,19 @@ function findMath(text: string): { expression: string; answer: number } | null {
 }
 
 const UNIT_TABLE: Record<string, { family: string; factor: number; label: string }> = {
+  sec: { family: "time", factor: 1, label: "seconds" },
+  second: { family: "time", factor: 1, label: "seconds" },
+  seconds: { family: "time", factor: 1, label: "seconds" },
+  min: { family: "time", factor: 60, label: "minutes" },
+  minute: { family: "time", factor: 60, label: "minutes" },
+  minutes: { family: "time", factor: 60, label: "minutes" },
+  hr: { family: "time", factor: 3600, label: "hours" },
+  hour: { family: "time", factor: 3600, label: "hours" },
+  hours: { family: "time", factor: 3600, label: "hours" },
+  day: { family: "time", factor: 86400, label: "days" },
+  days: { family: "time", factor: 86400, label: "days" },
+  week: { family: "time", factor: 604800, label: "weeks" },
+  weeks: { family: "time", factor: 604800, label: "weeks" },
   mm: { family: "length", factor: 0.001, label: "millimeters" },
   millimeter: { family: "length", factor: 0.001, label: "millimeters" },
   millimeters: { family: "length", factor: 0.001, label: "millimeters" },
@@ -186,6 +199,30 @@ export function getPreviewReply(message: string, history: ChatTurn[] = []): stri
     return combined.join(" ");
   }
 
+  const priorMath = previousMath(history.slice(0, -1));
+  if (priorMath) {
+    const operation = text.match(/^(?:please )?(double|halve|half|square) (?:that|it|the answer)\\??$/)
+      || text.match(/^(?:please )?(add|subtract|multiply|divide) (?:that|it|the answer) (?:by )?(-?\\d+(?:\\.\\d+)?)\\??$/);
+    if (operation) {
+      const verb = operation[1];
+      const amount = operation[2] ? Number(operation[2]) : null;
+      let result: number;
+      let description: string;
+      if (verb === "double") { result = priorMath.answer * 2; description = "doubled"; }
+      else if (verb === "half" || verb === "halve") { result = priorMath.answer / 2; description = "halved"; }
+      else if (verb === "square") { result = priorMath.answer ** 2; description = "squared"; }
+      else if (amount !== null && verb === "add") { result = priorMath.answer + amount; description = "plus " + formatNumber(amount); }
+      else if (amount !== null && verb === "subtract") { result = priorMath.answer - amount; description = "minus " + formatNumber(amount); }
+      else if (amount !== null && verb === "multiply") { result = priorMath.answer * amount; description = "multiplied by " + formatNumber(amount); }
+      else if (amount !== null && verb === "divide" && amount !== 0) { result = priorMath.answer / amount; description = "divided by " + formatNumber(amount); }
+      else { result = NaN; description = ""; }
+      if (Number.isFinite(result)) return "The previous answer was " + formatNumber(priorMath.answer) + ". " + formatNumber(priorMath.answer) + " " + description + " = " + formatNumber(result) + ".";
+    }
+  }
+  if (/\\b(what did i ask|what was my question|repeat my last question)\\??$/.test(text)) {
+    const previousQuestion = [...history.slice(0, -1)].reverse().find((turn) => turn.role === "user");
+    if (previousQuestion) return "Your previous question was: “" + previousQuestion.text.trim().slice(0, 240) + "”.";
+  }
   if (/\b(what was the answer|repeat that answer|what did you get|and the answer|what about that)\??$/.test(text)) {
     const prior = previousMath(history.slice(0, -1));
     if (prior) return "The answer to " + prior.expression + " was " + formatNumber(prior.answer) + ".";
