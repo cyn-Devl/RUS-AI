@@ -2,6 +2,7 @@
   "expo": {
     "name": "RUS",
     "slug": "rus-ai",
+    "scheme": "rusai",
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
@@ -9,13 +10,19 @@
     "icon": "./assets/rus-crab.png",
     "android": {
       "package": "com.cyndevl.rus",
-      "versionCode": 2,
+      "versionCode": 3,
       "edgeToEdgeEnabled": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/rus-crab.png",
         "backgroundColor": "#080808"
       },
-      "softwareKeyboardLayoutMode": "resize"
+      "softwareKeyboardLayoutMode": "resize",
+      "intentFilters": [{
+        "action": "VIEW",
+        "autoVerify": false,
+        "data": [{ "scheme": "rusai", "host": "auth", "pathPrefix": "/callback" }],
+        "category": ["BROWSABLE", "DEFAULT"]
+      }]
     }
   }
 }
