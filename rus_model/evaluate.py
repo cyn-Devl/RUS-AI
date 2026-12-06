@@ -43,6 +43,9 @@ def main():
     checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=True)
     tokenizer = ByteBPETokenizer.load(tokenizer_path)
     config = checkpoint["config"]
+    recorded_tokenizer_hash = checkpoint.get("tokenizer_sha256")
+    if recorded_tokenizer_hash and recorded_tokenizer_hash != hashlib.sha256(tokenizer_path.read_bytes()).hexdigest():
+        raise SystemExit("Tokenizer file hash does not match the checkpoint metadata.")
     if tokenizer.vocab_size != config["vocab_size"]:
         raise SystemExit("Tokenizer and checkpoint vocabulary sizes do not match.")
 
@@ -76,6 +79,10 @@ def main():
                 "human_score_0_to_4": None,
                 "reviewer_notes": "",
                 "checkpoint_sha256": checkpoint_hash,
+                "tokenizer_sha256": hashlib.sha256(tokenizer_path.read_bytes()).hexdigest(),
+                "training_split_sha256": checkpoint.get("training_split_sha256"),
+                "validation_split_sha256": checkpoint.get("validation_split_sha256"),
+                "source_manifest_sha256": checkpoint.get("source_manifest_sha256"),
                 "benchmark_sha256": benchmark_hash,
                 "checkpoint_step": checkpoint.get("step"),
                 "validation_loss": checkpoint.get("validation_loss"),
