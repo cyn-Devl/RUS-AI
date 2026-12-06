@@ -1,28 +1,12 @@
 name: Build RUS Android APK
 
+# APK generation is intentionally held until the v0.0.4 release gate is met.
+# Pull requests run lightweight validation in validate-rus.yml instead.
 on:
   workflow_dispatch:
-  pull_request:
-    branches:
-      - main
-    paths:
-      - "App.tsx"
-      - "app.json"
-      - "package.json"
-      - "src/**"
-      - ".github/workflows/build-android.yml"
   push:
-    branches:
-      - main
     tags:
-      - "v*"
-    paths:
-      - "App.tsx"
-      - "app.json"
-      - "package.json"
-      - "package-lock.json"
-      - "src/**"
-      - ".github/workflows/build-android.yml"
+      - "v0.0.4"
 
 permissions:
   contents: write
@@ -34,33 +18,28 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
       - name: Install JavaScript dependencies
-        run: npm install
-
+        run: npm ci
       - name: Type-check TypeScript
         run: npm run typecheck
-
+      - name: Test offline RUS conversation replies
+        run: npm run test:local-replies
       - name: Download RUS mascot asset
         run: |
           mkdir -p assets
           curl --fail --location --retry 3 "https://cdn.phototourl.com/anon/2026-12-06-673a4170-1b5e-47c3-bc13-a7163cd95300.png" --output assets/rus-crab.png
           file assets/rus-crab.png
-
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install --non-interactive
-
       - name: Build installable Android release APK
         run: |
           chmod +x android/gradlew
@@ -69,22 +48,19 @@ jobs:
           cd ..
           test -s android/app/build/outputs/apk/release/app-release.apk
           unzip -l android/app/build/outputs/apk/release/app-release.apk | grep -E 'assets/index.android.bundle|assets/.*bundle'
-
       - name: Name APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk RusAi-V0.0.3-release.apk
-
+        run: cp android/app/build/outputs/apk/release/app-release.apk RusAi-V0.0.4-release.apk
       - name: Upload APK as workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RusAi-V0.0.3-release
-          path: RusAi-V0.0.3-release.apk
+          name: RusAi-V0.0.4-release
+          path: RusAi-V0.0.4-release.apk
           if-no-files-found: error
           retention-days: 30
-
       - name: Publish APK to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: RusAi-V0.0.3-release.apk
+          files: RusAi-V0.0.4-release.apk
           name: RUS ${{ github.ref_name }}
           generate_release_notes: true
