@@ -49,8 +49,8 @@ class TransformerBlock(nn.Module):
 
 
 class RUSModel(nn.Module):
-    def __init__(self, vocab_size=512, width=128, layers=4, heads=4,
-                 context=192, dropout=0.1):
+    def __init__(self, vocab_size=512, width=192, layers=6, heads=6,
+                 context=512, dropout=0.1):
         super().__init__()
         self.context = context
         self.vocab_size = vocab_size
