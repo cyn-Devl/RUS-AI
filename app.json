@@ -6,10 +6,15 @@
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#000000",
+    "icon": "./assets/rus-crab.png",
     "android": {
       "package": "com.cyndevl.rus",
-      "versionCode": 1,
-      "edgeToEdgeEnabled": true
+      "versionCode": 2,
+      "edgeToEdgeEnabled": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/rus-crab.png",
+        "backgroundColor": "#080808"
+      }
     }
   }
 }

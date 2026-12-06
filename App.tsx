@@ -12,8 +12,7 @@ import {
   View,
 } from "react-native";
 
-const RUS_ICON =
-  "https://cdn.phototourl.com/anon/2026-12-06-673a4170-1b5e-47c3-bc13-a7163cd95300.png";
+const RUS_ICON = require("./assets/rus-crab.png");
 
 type Message = { id: number; role: "user" | "rus"; text: string };
 
@@ -21,12 +20,10 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
-  const [conversationCount, setConversationCount] = useState(0);
 
   function newConversation() {
     setMessages([]);
     setPrompt("");
-    setConversationCount((count) => count + 1);
     setDrawerOpen(false);
   }
 
@@ -46,7 +43,7 @@ export default function App() {
       <StatusBar barStyle="light-content" backgroundColor="#000000" />
       <View style={styles.topBar}>
         <Pressable style={styles.topButton} onPress={() => setDrawerOpen(true)}>
-          <Text style={styles.brandMark}>R</Text>
+          <Image source={RUS_ICON} style={styles.brandIcon} />
         </Pressable>
         <Pressable style={styles.topButton} onPress={newConversation}>
           <Text style={styles.topIcon}>＋</Text>
@@ -68,7 +65,7 @@ export default function App() {
         >
           {messages.length === 0 ? (
             <View style={styles.welcomeContent}>
-              <Image source={{ uri: RUS_ICON }} style={styles.mascot} />
+              <Image source={RUS_ICON} style={styles.mascot} />
               <Text style={styles.greeting}>Hey there. What should we build today?</Text>
               <Text style={styles.subtitle}>I'm RUS. Ready when you are.</Text>
             </View>
@@ -127,7 +124,7 @@ export default function App() {
           <Pressable style={styles.scrim} onPress={() => setDrawerOpen(false)} />
           <View style={styles.drawer}>
             <View style={styles.drawerBrand}>
-              <Image source={{ uri: RUS_ICON }} style={styles.drawerMascot} />
+              <Image source={RUS_ICON} style={styles.drawerMascot} />
               <Text style={styles.drawerTitle}>RUS</Text>
               <Text style={styles.drawerVersion}>Personal AI · Preview</Text>
             </View>
@@ -164,27 +161,16 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#111114",
   },
-  topButton: {
-    width: 48,
-    height: 46,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  brandMark: { color: "#F1F1F4", fontSize: 25, fontWeight: "700" },
+  topButton: { width: 48, height: 46, alignItems: "center", justifyContent: "center" },
+  brandIcon: { width: 34, height: 34, resizeMode: "contain", borderRadius: 17 },
   topIcon: { color: "#C5C5CC", fontSize: 27 },
   topSpacer: { flex: 1 },
   content: { flex: 1 },
   messages: { flex: 1 },
   welcome: { flexGrow: 1, justifyContent: "center", alignItems: "center", padding: 28 },
   welcomeContent: { alignItems: "center", width: "100%", marginTop: -20 },
-  mascot: { width: 118, height: 118, resizeMode: "contain", marginBottom: 28 },
-  greeting: {
-    color: "#F4F4F6",
-    fontSize: 25,
-    lineHeight: 34,
-    fontWeight: "400",
-    textAlign: "center",
-  },
+  mascot: { width: 150, height: 150, resizeMode: "contain", marginBottom: 28 },
+  greeting: { color: "#F4F4F6", fontSize: 25, lineHeight: 34, fontWeight: "400", textAlign: "center" },
   subtitle: { color: "#777780", fontSize: 14, marginTop: 12 },
   messageList: { padding: 18, paddingBottom: 28, gap: 14 },
   messageBubble: { maxWidth: "88%", borderRadius: 20, padding: 14 },
@@ -194,60 +180,25 @@ const styles = StyleSheet.create({
   composerWrap: { paddingHorizontal: 14, paddingBottom: 12, paddingTop: 8 },
   composerMeta: { flexDirection: "row", gap: 18, paddingHorizontal: 12, paddingBottom: 10 },
   metaText: { color: "#8E8E98", fontSize: 13 },
-  composer: {
-    minHeight: 118,
-    borderWidth: 1,
-    borderColor: "#34343B",
-    borderRadius: 25,
-    backgroundColor: "#111115",
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 10,
-  },
+  composer: { minHeight: 118, borderWidth: 1, borderColor: "#34343B", borderRadius: 25, backgroundColor: "#111115", paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 },
   input: { color: "#F5F5F7", fontSize: 16, minHeight: 38, maxHeight: 110, textAlignVertical: "top" },
   composerActions: { flexDirection: "row", alignItems: "center", marginTop: 8 },
   actionButton: { width: 34, height: 34, alignItems: "center", justifyContent: "center" },
   actionIcon: { color: "#D7D7DE", fontSize: 25 },
   composerHint: { color: "#8E8E98", fontSize: 12, marginLeft: 7 },
   actionSpacer: { flex: 1 },
-  sendButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#E7E7EB",
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  sendButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: "#E7E7EB", alignItems: "center", justifyContent: "center" },
   sendDisabled: { backgroundColor: "#34343B" },
   sendIcon: { color: "#111115", fontSize: 24, fontWeight: "600", marginTop: -2 },
   disclaimer: { color: "#55555D", fontSize: 10, textAlign: "center", marginTop: 9 },
   drawerLayer: { ...StyleSheet.absoluteFillObject, flexDirection: "row" },
   scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.62)" },
-  drawer: {
-    width: "84%",
-    maxWidth: 340,
-    height: "100%",
-    backgroundColor: "#09090B",
-    paddingHorizontal: 18,
-    paddingTop: 58,
-    paddingBottom: 18,
-    borderRightWidth: 1,
-    borderRightColor: "#242429",
-  },
+  drawer: { width: "84%", maxWidth: 340, height: "100%", backgroundColor: "#09090B", paddingHorizontal: 18, paddingTop: 58, paddingBottom: 18, borderRightWidth: 1, borderRightColor: "#242429" },
   drawerBrand: { alignItems: "flex-start", marginBottom: 28 },
-  drawerMascot: { width: 58, height: 58, resizeMode: "contain", marginBottom: 8 },
+  drawerMascot: { width: 70, height: 70, resizeMode: "contain", marginBottom: 8 },
   drawerTitle: { color: "#F4F4F6", fontSize: 22, fontWeight: "600" },
   drawerVersion: { color: "#777780", fontSize: 12, marginTop: 3 },
-  newConversation: {
-    height: 54,
-    justifyContent: "center",
-    paddingHorizontal: 16,
-    backgroundColor: "#202024",
-    borderColor: "#36363D",
-    borderWidth: 1,
-    borderRadius: 15,
-    marginBottom: 14,
-  },
+  newConversation: { height: 54, justifyContent: "center", paddingHorizontal: 16, backgroundColor: "#202024", borderColor: "#36363D", borderWidth: 1, borderRadius: 15, marginBottom: 14 },
   newConversationText: { color: "#F2F2F4", fontSize: 16 },
   drawerItem: { paddingVertical: 17, paddingHorizontal: 8 },
   drawerItemText: { color: "#D3D3D9", fontSize: 16 },
