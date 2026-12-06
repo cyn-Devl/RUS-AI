@@ -4,6 +4,16 @@ This folder contains a small decoder-only Transformer implemented with PyTorch. 
 
 This is a research prototype, not yet a useful conversational assistant. It learns next-byte prediction from a text corpus. A small model trained on a small corpus will produce limited and often incoherent output.
 
+## Prepare training data
+
+Put permitted UTF-8 `.txt` files in `data/raw/`. Document each file in `data/sources.csv`, using `data/sources.csv.example` as a template. The preparation script skips files without a complete permission record and removes exact duplicate files.
+
+```bash
+python -m rus_model.prepare_data
+```
+
+Review `data/train.txt` before training. Only use your own writing, public-domain text, or material whose license explicitly permits this use. Publicly accessible does not automatically mean reusable.
+
 ## Setup
 
 Use Python 3.10+ in an environment with PyTorch installed:
@@ -11,8 +21,6 @@ Use Python 3.10+ in an environment with PyTorch installed:
 ```bash
 python -m pip install -r requirements-model.txt
 ```
-
-Put an appropriately licensed UTF-8 corpus at `data/train.txt`. See `data/README.md` before adding data.
 
 ## Train
 
