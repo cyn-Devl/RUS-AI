@@ -14,7 +14,8 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/rus-crab.png",
         "backgroundColor": "#080808"
-      }
+      },
+      "softwareKeyboardLayoutMode": "resize"
     }
   }
 }
