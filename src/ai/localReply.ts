@@ -213,8 +213,8 @@ export function getPreviewReply(message: string, history: ChatTurn[] = []): stri
 
   const priorMath = previousMath(history.slice(0, -1));
   if (priorMath) {
-    const operation = text.match(/^(?:please )?(double|halve|half|square) (?:that|it|the answer)\\??$/)
-      || text.match(/^(?:please )?(add|subtract|multiply|divide) (?:that|it|the answer) (?:by )?(-?\\d+(?:\\.\\d+)?)\\??$/);
+    const operation = text.match(/^(?:please )?(double|halve|half|square) (?:that|it|the answer)\??$/)
+      || text.match(/^(?:please )?(add|subtract|multiply|divide) (?:that|it|the answer) (?:by )?(-?\d+(?:\.\d+)?)\??$/);
     if (operation) {
       const verb = operation[1];
       const amount = operation[2] ? Number(operation[2]) : null;
@@ -231,7 +231,7 @@ export function getPreviewReply(message: string, history: ChatTurn[] = []): stri
       if (Number.isFinite(result)) return "The previous answer was " + formatNumber(priorMath.answer) + ". " + formatNumber(priorMath.answer) + " " + description + " = " + formatNumber(result) + ".";
     }
   }
-  if (/\\b(what did i ask|what was my question|repeat my last question)\\??$/.test(text)) {
+  if (/\b(what did i ask|what was my question|repeat my last question)\??$/.test(text)) {
     const previousQuestion = [...history.slice(0, -1)].reverse().find((turn) => turn.role === "user");
     if (previousQuestion) return "Your previous question was: “" + previousQuestion.text.trim().slice(0, 240) + "”.";
   }
