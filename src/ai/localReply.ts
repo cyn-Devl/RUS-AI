@@ -14,8 +14,8 @@ function clean(value: string): string {
 
 function calculate(expression: string): number | null {
   const source = expression.replace(/,/g, "").trim();
-  if (!source || !/^[\d\s.+*/()%\-]+$/.test(source)) return null;
-  const tokens = source.match(/\d+(?:\.\d+)?|[()+\-*/%]/g);
+  if (!source || !/^[\d\s.+*/()%\-^]+$/.test(source)) return null;
+  const tokens = source.match(/\d+(?:\.\d+)?|[()+\-*/%^]/g);
   if (!tokens || tokens.join("") !== source.replace(/\s+/g, "")) return null;
   let index = 0;
   function factor(): number {
@@ -67,7 +67,7 @@ function formatNumber(value: number): string {
 }
 
 function findMath(text: string): { expression: string; answer: number } | null {
-  const squareRoot = text.match(/(?:what is |calculate )?(?:the )?square root of (\\d+(?:\\.\\d+)?)/i);
+  const squareRoot = text.match(/(?:what is |calculate )?(?:the )?square root of (\d+(?:\.\d+)?)/i);
   if (squareRoot) {
     const value = Number(squareRoot[1]);
     return Number.isFinite(value) && value >= 0
@@ -80,7 +80,7 @@ function findMath(text: string): { expression: string; answer: number } | null {
     return Number.isFinite(answer) ? { expression: percent[1] + "% of " + percent[2], answer } : null;
   }
   const patterns = [
-    /(?:what is|what's|calculate|solve|work out|how much is)\s+([\d,.\s()+*/%\-]+?)(?=\s*(?:\?|$|please\b|and\b))/i,
+    /(?:what is|what's|calculate|solve|work out|how much is)\s+([\d,.\s()+*/%^\-]+?)(?=\s*(?:\?|$|please\b|and\b))/i,
     /^([\d,.\s()+*/%\-]+?)(?:\s*=)?\s*\??$/
   ];
   for (const pattern of patterns) {
