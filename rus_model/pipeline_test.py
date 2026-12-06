@@ -61,10 +61,17 @@ def main():
 
         checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
         saved_tokenizer = ByteBPETokenizer.load(tokenizer_path)
-        assert checkpoint["format_version"] == 2
+        assert checkpoint["format_version"] == 3
         assert checkpoint["step"] in (1, 2)
         assert checkpoint["validation_windows"] > 0
         assert saved_tokenizer.vocab_size == checkpoint["config"]["vocab_size"]
+        assert checkpoint["training_split_sha256"]
+        assert checkpoint["validation_split_sha256"]
+        assert checkpoint["tokenizer_sha256"]
+        assert checkpoint["corpus_sha256"]
+        assert checkpoint["training_bytes"] > 0 and checkpoint["validation_bytes"] > 0
+        import hashlib
+        assert checkpoint["tokenizer_sha256"] == hashlib.sha256(tokenizer_path.read_bytes()).hexdigest()
 
         onnx_path = root / "rus-test.onnx"
         manifest_path = root / "rus-test.json"
