@@ -1,0 +1,37 @@
+name: Train RUS prototype
+
+on:
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: Training steps (keep the first run small)
+        required: true
+        default: "100"
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install PyTorch
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements-model.txt
+      - name: Verify and prepare training corpus
+        run: python -m rus_model.prepare_data --min-bytes 10000
+      - name: Train small baseline
+        run: python -m rus_model.train --steps "${{ inputs.steps }}" --batch-size 4 --context 128 --output checkpoints/rus-small.pt
+      - name: Upload model checkpoint
+        uses: actions/upload-artifact@v4
+        with:
+          name: rus-small-checkpoint
+          path: checkpoints/rus-small.pt
+          if-no-files-found: error
+          retention-days: 7
