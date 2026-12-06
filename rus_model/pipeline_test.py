@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import torch
 
+from rus_model.model import RUSModel
 from rus_model.train import (
     main as train_main,
     make_document_windows,
@@ -93,7 +94,8 @@ def main():
         assert checkpoint["format_version"] == 3
         assert checkpoint["step"] in (1, 2)
         assert checkpoint["parameter_count"] == sum(
-            value.numel() for value in checkpoint["model"].values()
+            parameter.numel()
+            for parameter in RUSModel(**checkpoint["config"]).parameters()
         )
         assert checkpoint["architecture"] == "RUS Base decoder-only Transformer"
         assert checkpoint["validation_windows"] > 0
