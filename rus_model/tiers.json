@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "status": "architecture_plan_not_trained",
+  "note": "These are target configurations only. They are not trained checkpoints and must not be exposed as working paid models until independently trained, evaluated, packaged, and tested.",
+  "tiers": [
+    {
+      "id": "rus-base",
+      "name": "RUS Base",
+      "plan": "Free",
+      "price_usd_monthly": 0,
+      "width": 128,
+      "layers": 4,
+      "heads": 4,
+      "context": 192,
+      "vocab_size": 512,
+      "dropout": 0.1,
+      "status": "prototype"
+    },
+    {
+      "id": "rusaric",
+      "name": "RUSaric",
+      "plan": "Pro",
+      "price_usd_monthly": 5,
+      "width": 256,
+      "layers": 6,
+      "heads": 8,
+      "context": 512,
+      "vocab_size": 2048,
+      "dropout": 0.1,
+      "status": "planned"
+    },
+    {
+      "id": "russa",
+      "name": "RusSA",
+      "plan": "Ultra",
+      "price_usd_monthly": 20,
+      "width": 384,
+      "layers": 8,
+      "heads": 8,
+      "context": 1024,
+      "vocab_size": 4096,
+      "dropout": 0.1,
+      "status": "planned"
+    },
+    {
+      "id": "brusruss",
+      "name": "BrusRuss",
+      "plan": "Top tier",
+      "price_usd_monthly": 50,
+      "width": 512,
+      "layers": 12,
+      "heads": 8,
+      "context": 2048,
+      "vocab_size": 8192,
+      "dropout": 0.1,
+      "status": "planned"
+    }
+  ],
+  "release_requirements": [
+    "Train each tier from independently initialized RUS weights; do not label an untrained config as a model.",
+    "Use a reviewed, permitted, diverse corpus with a held-out validation split.",
+    "Run the same benchmark suite and publish quality, latency, memory, and context results.",
+    "Package a matching tokenizer and model manifest with cryptographic hashes.",
+    "Test inference on supported Android devices without crashing app startup.",
+    "Keep subscription entitlements separate from model inference and never trust a client-only tier flag."
+  ]
+}
