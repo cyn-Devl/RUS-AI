@@ -9,10 +9,10 @@ export function getPreviewReply(message: string): string {
   const normalized = message
     .toLocaleLowerCase()
     .trim()
-    .replace(/[^a-z0-9\\s']/g, " ")
-    .replace(/\\s+/g, " ");
+    .replace(/[^a-z0-9\s']/g, " ")
+    .replace(/\s+/g, " ");
 
-  const greeting = /^(hi|hello|hey|hiya|howdy|good morning|good afternoon|good evening)(\\s+(rus|there))?$/.test(normalized);
+  const greeting = /^(hi|hello|hey|hiya|howdy|good morning|good afternoon|good evening)(\s+(rus|there))?$/.test(normalized);
   if (greeting) {
     return "Hey! I'm RUS. I'm here and ready to chat. My own language model is still being connected, so this is a basic offline preview reply for now.";
   }
@@ -25,11 +25,11 @@ export function getPreviewReply(message: string): string {
     return "See you later! I'll be here when you come back.";
   }
 
-  if (/^(who are you|what are you|what is rus)\\??$/.test(normalized)) {
+  if (/^(who are you|what are you|what is rus)\??$/.test(normalized)) {
     return "I'm RUS, a personal AI project being built around its own language model. The full model isn't connected in this app build yet.";
   }
 
-  if (/^(help|what can you do)\\??$/.test(normalized)) {
+  if (/^(help|what can you do)\??$/.test(normalized)) {
     return "I can receive and save your messages, and handle a few basic offline replies. My trained language model still needs to be connected before I can answer general questions properly.";
   }
 
