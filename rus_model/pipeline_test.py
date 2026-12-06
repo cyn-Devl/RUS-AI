@@ -71,6 +71,32 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         data_path = root / "train.txt"
+        data_path.write_bytes(raw)
+
+        # A custom stride can be valid against the requested model context but
+        # invalid after the trainer adapts its actual window to short examples.
+        stride_args = [
+            "train",
+            "--data", str(data_path),
+            "--steps", "1",
+            "--batch-size", "1",
+            "--context", "512",
+            "--stride", "512",
+            "--vocab-size", "300",
+            "--width", "32",
+            "--layers", "1",
+            "--heads", "4",
+            "--output", str(root / "should-not-exist.pt"),
+            "--tokenizer-output", str(root / "should-not-exist.json"),
+        ]
+        with patch.object(sys, "argv", stride_args), contextlib.redirect_stdout(io.StringIO()):
+            try:
+                train_main()
+            except SystemExit as error:
+                assert "stride must be at most" in str(error)
+            else:
+                raise AssertionError("trainer accepted a stride larger than its adaptive context")
+
         checkpoint_path = root / "rus-test.pt"
         tokenizer_path = root / "tokenizer.json"
         data_path.write_bytes(raw)
