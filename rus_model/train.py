@@ -132,6 +132,11 @@ def main():
     training_sequence_length = resolve_window_context(
         train_documents, val_documents, tokenizer, args.context
     )
+    if args.stride is not None and args.stride > training_sequence_length + 1:
+        raise SystemExit(
+            f"stride must be at most {training_sequence_length + 1} for the "
+            f"available training sequence length ({training_sequence_length})."
+        )
     train_windows = make_document_windows(
         train_documents, tokenizer, training_sequence_length, args.stride
     )
