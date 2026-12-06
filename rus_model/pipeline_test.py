@@ -13,6 +13,7 @@ from rus_model.model import RUSModel
 from rus_model.train import (
     main as train_main,
     make_document_windows,
+    resolve_window_context,
     split_documents,
 )
 from rus_model.export_onnx import main as export_onnx_main
@@ -33,6 +34,9 @@ def main():
     assert train_sections | val_sections == set(sections)
 
     tokenizer = ByteBPETokenizer.train(train_text.encode("utf-8"), vocab_size=300)
+    assert resolve_window_context(
+        train_text.split("\n\n"), val_text.split("\n\n"), tokenizer, 512
+    ) <= 512
     train_windows = make_document_windows(
         train_text.split("\n\n"), tokenizer, context=16
     )
@@ -98,6 +102,7 @@ def main():
             for parameter in RUSModel(**checkpoint["config"]).parameters()
         )
         assert checkpoint["architecture"] == "RUS Base decoder-only Transformer"
+        assert 8 <= checkpoint["training_sequence_length"] <= checkpoint["config"]["context"]
         assert checkpoint["validation_windows"] > 0
         assert checkpoint["training_documents"] > 0
         assert checkpoint["validation_documents"] > 0
