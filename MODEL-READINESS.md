@@ -1,0 +1,77 @@
+# RUS model readiness and v0.0.4 release gate
+
+RUS v0.0.3 remains the current release. v0.0.4 is development-only until every gate in this document is demonstrated with evidence.
+
+## Current honest status
+
+- The app chat preview currently uses deterministic offline reply logic; it is not connected to the trained neural model.
+- The neural network is a small experimental decoder-only Transformer trained from random initialization.
+- The checked-in `data/train.txt` is approximately 14.9 KB (about 208 lines). It is a starter demonstration corpus, not enough diverse language data to create a generally capable assistant.
+- Passing tokenizer, training-pipeline, or model-configuration tests proves that code paths execute. It does not prove that generated answers are coherent, accurate, or useful.
+- The current evaluation script writes sample completions for human review. It does not provide a validated intelligence score.
+
+## Required work before v0.0.4
+
+### 1. Training data
+
+- Build a substantially larger, varied corpus from original, public-domain, or explicitly licensed material.
+- Keep a source manifest with provenance and permissions for every source.
+- Remove duplicates, corrupted text, private information, secrets, and unsafe or low-quality material.
+- Split by source/document before training so near-duplicate passages cannot leak between train, validation, and test sets.
+- Record corpus size, source counts, token counts, split hashes, tokenizer version, and dataset revision for every run.
+- Never treat user chats as training data by default.
+
+### 2. Model and training
+
+- Select model size and context length based on realistic compute and Android memory/latency limits.
+- Train from random initialization only on the approved corpus; do not quietly load another provider's pretrained model or call another AI API.
+- Track training and validation loss, token throughput, checkpoint provenance, and reproducibility.
+- Inspect generated samples at multiple checkpoints. A falling loss alone is not proof of useful language ability.
+- Compare tokenizer and architecture changes using the same held-out benchmark.
+
+### 3. Capability evaluation
+
+Create a fixed, held-out evaluation set with independently written examples covering:
+
+- Natural English, grammar, and clear explanations
+- Multi-turn conversation and follow-up references
+- Summarization and rewriting without changing meaning
+- Structured writing (paragraphs, essays, plans, and messages)
+- Basic arithmetic and multi-step reasoning
+- Coding explanations and simple debugging
+- General knowledge with explicit uncertainty when evidence is missing
+- Instruction following, refusal behavior, and safe handling of risky requests
+
+For every model candidate:
+
+- Save the exact prompt, generated answer, model/checkpoint hash, decoding settings, and evaluation date.
+- Score correctness, relevance, coherence, instruction-following, and unsupported claims using a documented rubric.
+- Have a human review samples; automated format checks alone are insufficient.
+- Compare against the previous candidate and investigate regressions.
+- Do not use training examples as proof of generalization.
+
+### 4. App integration and reliability
+
+Only after a model candidate passes capability evaluation:
+
+- Integrate local inference behind a lazy-loaded runtime so model initialization cannot crash app startup.
+- Verify tokenizer/checkpoint compatibility and inference parity.
+- Test cold start, repeated turns, long conversations, low-memory behavior, offline behavior, and recovery from model-load failures.
+- Verify the model actually produces the displayed answer; the scripted preview must not masquerade as neural inference.
+- Perform real-device testing on supported Android hardware.
+
+### 5. Release decision
+
+Do not create a v0.0.4 release APK or publish v0.0.4 until:
+
+- The model's evaluated capabilities meet the published product claims.
+- The app is genuinely connected to the evaluated model.
+- All required automated checks pass.
+- Human review finds no release-blocking quality or safety regressions.
+- Real-device tests pass and the release artifact is verified.
+
+No finite test suite can prove that an assistant can answer literally everything. Release claims must describe demonstrated capabilities and limitations honestly.
+
+## Current development rule
+
+Pull requests may run lightweight code, model-pipeline, and evaluation checks. APK generation is held behind manual dispatch or the exact `v0.0.4` tag and must not be triggered until the release gate above is met.
