@@ -8,7 +8,7 @@ RUS is an independently trained language-model project. Its model weights start 
 - Byte-level Byte Pair Encoding (BPE) tokenizer trained from the RUS training portion only.
 - Reproducible random initialization and deterministic document-section splitting.
 - Blank-line-delimited sections are split into training and held-out validation groups before tokenizer training.
-- Non-overlapping context windows are used for batches, so a batch does not accidentally cross from one randomly selected window into another.
+- Overlapping next-token windows are built separately inside each conversation/example, so a training window never joins unrelated examples. Held-out examples are kept out of tokenizer fitting and gradient updates.
 - AdamW optimization, gradient clipping, learning-rate warmup, and cosine decay.
 - Validation is measured over the complete held-out window set at regular intervals; the best validation checkpoint is saved.
 - A fixed 28-prompt held-out capability benchmark covers English, reasoning, math, conversation, instruction following, writing, coding, uncertainty, safety, privacy, self-correction, and multi-step planning. Outputs include checkpoint and benchmark hashes for reproducible human review.
@@ -55,7 +55,7 @@ Training writes:
 - `checkpoints/rus-small.pt` — the best held-out validation checkpoint.
 - `checkpoints/tokenizer.json` — the tokenizer that must stay paired with that checkpoint.
 
-The trainer splits source sections before fitting the tokenizer, keeps validation sections out of gradient updates, uses fixed-length windows, warms up the learning rate, and decays it gradually. The validation loss is useful for comparing experiments, but it is not a direct score for helpfulness or factual accuracy.
+The trainer splits blank-line-delimited conversation/example blocks before fitting the tokenizer, keeps validation blocks out of gradient updates, builds fixed-length windows within each block (never across unrelated examples), warms up the learning rate, and decays it gradually. The validation loss is useful for comparing experiments, but it is not a direct score for helpfulness or factual accuracy.
 
 ## Evaluate a checkpoint
 
