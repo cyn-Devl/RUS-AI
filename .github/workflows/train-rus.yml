@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       steps:
-        description: Training steps (CPU runner; start with 500)
+        description: Training steps (CPU runner; default 1000)
         required: true
-        default: "500"
+        default: "1000"
 
 permissions:
   contents: read
@@ -39,19 +39,28 @@ jobs:
           --layers 4
           --heads 4
           --eval-interval 100
+          --warmup-steps 75
           --output checkpoints/rus-small.pt
           --tokenizer-output checkpoints/tokenizer.json
-      - name: Generate a sample from the trained checkpoint
+      - name: Generate a clean sample from the trained checkpoint
         run: >-
           python -m rus_model.generate
           --checkpoint checkpoints/rus-small.pt
           --tokenizer checkpoints/tokenizer.json
-          --prompt "User: What can you help me with?\\nRUS:"
+          --prompt 
           --tokens 180
-          --temperature 0.8
-          --top-k 40
+          --temperature 0.7
+          --top-k 30
           --top-p 0.9 > rus-sample.txt
-      - name: Upload model, tokenizer, and sample
+      - name: Run repeatable evaluation prompts
+        run: >-
+          python -m rus_model.evaluate
+          --checkpoint checkpoints/rus-small.pt
+          --tokenizer checkpoints/tokenizer.json
+          --output evaluation/rus-evaluation.txt
+          --tokens 100
+          --seed 2026
+      - name: Upload model, tokenizer, and evaluation
         uses: actions/upload-artifact@v4
         with:
           name: rus-training-results
@@ -59,5 +68,30 @@ jobs:
             checkpoints/rus-small.pt
             checkpoints/tokenizer.json
             rus-sample.txt
+            evaluation/rus-evaluation.txt
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
+User: What can you help me with?\nRUS:'
+          --tokens 180
+          --temperature 0.7
+          --top-k 30
+          --top-p 0.9 > rus-sample.txt
+      - name: Run repeatable evaluation prompts
+        run: >-
+          python -m rus_model.evaluate
+          --checkpoint checkpoints/rus-small.pt
+          --tokenizer checkpoints/tokenizer.json
+          --output evaluation/rus-evaluation.txt
+          --tokens 100
+          --seed 2026
+      - name: Upload model, tokenizer, and evaluation
+        uses: actions/upload-artifact@v4
+        with:
+          name: rus-training-results
+          path: |
+            checkpoints/rus-small.pt
+            checkpoints/tokenizer.json
+            rus-sample.txt
+            evaluation/rus-evaluation.txt
+          if-no-files-found: error
+          retention-days: 14
