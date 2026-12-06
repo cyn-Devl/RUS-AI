@@ -67,12 +67,12 @@ def main():
     parser.add_argument("--manifest", default="data/sources.csv", help="Optional source manifest to fingerprint in the checkpoint.")
     parser.add_argument("--steps", type=int, default=500)
     parser.add_argument("--batch-size", type=int, default=8)
-    parser.add_argument("--context", type=int, default=192)
+    parser.add_argument("--context", type=int, default=512)
     parser.add_argument("--stride", type=int, default=None, help="Token step between windows; defaults to half the context for overlap.")
     parser.add_argument("--vocab-size", type=int, default=512)
-    parser.add_argument("--width", type=int, default=128)
-    parser.add_argument("--layers", type=int, default=4)
-    parser.add_argument("--heads", type=int, default=4)
+    parser.add_argument("--width", type=int, default=192)
+    parser.add_argument("--layers", type=int, default=6)
+    parser.add_argument("--heads", type=int, default=6)
     parser.add_argument("--dropout", type=float, default=0.1)
     parser.add_argument("--learning-rate", type=float, default=3e-4)
     parser.add_argument("--min-learning-rate-ratio", type=float, default=0.1)
@@ -88,6 +88,8 @@ def main():
         raise SystemExit("steps and batch-size must be positive; context must be at least 8.")
     if args.stride is not None and not 1 <= args.stride <= args.context + 1:
         raise SystemExit("stride must be between 1 and context + 1.")
+    if args.width < 16 or args.layers < 1 or args.heads < 1:
+        raise SystemExit("width must be at least 16; layers and heads must be positive.")
     if args.width % args.heads:
         raise SystemExit("width must be divisible by heads.")
     if not 0.05 <= args.validation_fraction <= 0.3:
