@@ -12,7 +12,6 @@ import torch
 from rus_model.train import (
     main as train_main,
     make_document_windows,
-    make_windows,
     split_documents,
 )
 from rus_model.export_onnx import main as export_onnx_main
@@ -38,8 +37,13 @@ def main():
     )
     assert train_windows.ndim == 2 and train_windows.shape[1] == 17
     assert len(train_windows) > 2
-    # Adjacent windows within one example overlap by 9 tokens.
-    assert torch.equal(train_windows[0, 8:], train_windows[1, :9])
+    # Adjacent windows inside one sufficiently long example overlap by 9 tokens.
+    long_document = " ".join(f"unique_token_{index}" for index in range(100))
+    overlap_windows = make_document_windows(
+        [long_document], tokenizer, context=16
+    )
+    assert len(overlap_windows) > 1
+    assert torch.equal(overlap_windows[0, 8:], overlap_windows[1, :9])
 
     # No window may contain tokens from two different examples.
     left_document = "".join(chr(0x400 + index) for index in range(100))
