@@ -12,10 +12,15 @@ from rus_model.model import RUSModel
 from rus_model.tokenizer import ByteBPETokenizer
 
 
-def split_documents(raw: bytes, seed: int, validation_fraction: float):
-    """Split blank-line-delimited source sections before tokenizer training."""
+def extract_documents(raw: bytes):
+    """Read independent blank-line-delimited examples without joining their boundaries."""
     text = raw.decode("utf-8")
-    sections = [part.strip() for part in re.split(r"\n\s*\n", text) if part.strip()]
+    return [part.strip() for part in re.split(r"\n\s*\n", text) if part.strip()]
+
+
+def split_documents(raw: bytes, seed: int, validation_fraction: float):
+    """Split independent conversation/example blocks before tokenizer training."""
+    sections = extract_documents(raw)
     if len(sections) < 10:
         raise SystemExit(
             f"Need at least 10 non-empty text sections for a useful held-out split; found {len(sections)}."
@@ -29,7 +34,7 @@ def split_documents(raw: bytes, seed: int, validation_fraction: float):
 
 
 def make_windows(token_ids, context, stride=None):
-    """Create overlapping next-token windows without discarding the corpus tail."""
+    """Create overlapping next-token windows without discarding the sequence tail."""
     width = context + 1
     if stride is None:
         stride = max(1, context // 2)
@@ -42,6 +47,18 @@ def make_windows(token_ids, context, stride=None):
         for start in range(0, len(token_ids) - width + 1, stride)
     ]
     return torch.tensor(windows, dtype=torch.long)
+
+
+def make_document_windows(documents, tokenizer, context, stride=None):
+    """Build windows per conversation so training never joins unrelated examples."""
+    batches = [
+        make_windows(tokenizer.encode(document), context, stride)
+        for document in documents
+    ]
+    batches = [batch for batch in batches if len(batch)]
+    if not batches:
+        return torch.empty((0, context + 1), dtype=torch.long)
+    return torch.cat(batches, dim=0)
 
 
 def main():
@@ -87,15 +104,18 @@ def main():
 
     raw = Path(args.data).read_bytes()
     train_text, val_text = split_documents(raw, args.seed, args.validation_fraction)
+    train_documents = extract_documents(train_text.encode("utf-8"))
+    val_documents = extract_documents(val_text.encode("utf-8"))
     train_raw = train_text.encode("utf-8")
     val_raw = val_text.encode("utf-8")
 
-    # The tokenizer sees training text only; held-out sections stay unseen.
+    # Fit only on training examples. Window each example separately so no
+    # sequence can cross from one conversation into an unrelated conversation.
     tokenizer = ByteBPETokenizer.train(train_raw, args.vocab_size)
-    train_ids = tokenizer.encode_bytes(train_raw)
-    val_ids = tokenizer.encode_bytes(val_raw)
-    train_windows = make_windows(train_ids, args.context, args.stride)
-    val_windows = make_windows(val_ids, args.context, args.stride)
+    train_ids = [token_id for document in train_documents for token_id in tokenizer.encode(document)]
+    val_ids = [token_id for document in val_documents for token_id in tokenizer.encode(document)]
+    train_windows = make_document_windows(train_documents, tokenizer, args.context, args.stride)
+    val_windows = make_document_windows(val_documents, tokenizer, args.context, args.stride)
 
     if len(train_windows) < args.batch_size:
         raise SystemExit(
@@ -131,8 +151,8 @@ def main():
         f"stride: {args.stride or max(1, args.context // 2)}"
     )
     print(
-        f"Sections: {len(train_text.splitlines())} training lines / "
-        f"{len(val_text.splitlines())} validation lines | warmup: {warmup_steps} steps"
+        f"Examples: {len(train_documents):,} training / {len(val_documents):,} validation | "
+        f"warmup: {warmup_steps} steps"
     )
 
     def get_batch(source):
@@ -204,6 +224,8 @@ def main():
                         "seed": args.seed,
                         "training_windows": len(train_windows),
                         "validation_windows": len(val_windows),
+                        "training_documents": len(train_documents),
+                        "validation_documents": len(val_documents),
                         "corpus_sha256": hashlib.sha256(raw).hexdigest(),
                         "training_split_sha256": hashlib.sha256(train_raw).hexdigest(),
                         "validation_split_sha256": hashlib.sha256(val_raw).hexdigest(),
