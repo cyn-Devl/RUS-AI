@@ -3,11 +3,10 @@ import json
 from collections import Counter
 from pathlib import Path
 
-
 class ByteBPETokenizer:
     def __init__(self, vocab=None, merges=None):
-        self.vocab = vocab or [list([i]) for i in range(256)]
-        self.merges = merges or []
+        self.vocab = vocab if vocab is not None else [[i] for i in range(256)]
+        self.merges = merges if merges is not None else []
         self.ranks = {tuple(pair): rank for rank, pair in enumerate(self.merges)}
 
     @property
@@ -48,8 +47,8 @@ class ByteBPETokenizer:
             sequences = updated
         return cls(vocab, merges)
 
-    def encode(self, text: str):
-        tokens = list(text.encode("utf-8"))
+    def encode_bytes(self, raw: bytes):
+        tokens = list(raw)
         while len(tokens) > 1:
             best = None
             best_rank = len(self.merges) + 1
@@ -63,6 +62,9 @@ class ByteBPETokenizer:
             tokens[best:best + 2] = [256 + best_rank]
         return tokens
 
+    def encode(self, text: str):
+        return self.encode_bytes(text.encode("utf-8"))
+
     def decode(self, token_ids):
         raw = bytearray()
         for token_id in token_ids:
@@ -73,6 +75,7 @@ class ByteBPETokenizer:
         return raw.decode("utf-8", errors="replace")
 
     def save(self, path):
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
         Path(path).write_text(
             json.dumps({"version": 1, "vocab": self.vocab, "merges": self.merges},
                        ensure_ascii=False),

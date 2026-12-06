@@ -44,8 +44,8 @@ def main():
         raise SystemExit("Training corpus is too small for the selected context.")
 
     tokenizer = ByteBPETokenizer.train(train_raw, args.vocab_size)
-    train_data = torch.tensor(tokenizer.encode(train_raw.decode("utf-8", errors="replace")), dtype=torch.long)
-    val_data = torch.tensor(tokenizer.encode(val_raw.decode("utf-8", errors="replace")), dtype=torch.long)
+    train_data = torch.tensor(tokenizer.encode_bytes(train_raw), dtype=torch.long)
+    val_data = torch.tensor(tokenizer.encode_bytes(val_raw), dtype=torch.long)
     if len(train_data) < args.context + 2:
         raise SystemExit("Tokenized training corpus is too small.")
     if len(val_data) < args.context + 2:
@@ -99,8 +99,9 @@ def main():
                 best_val = val_loss
                 output = Path(args.output)
                 output.parent.mkdir(parents=True, exist_ok=True)
+                cpu_state = {key: value.detach().cpu() for key, value in model.state_dict().items()}
                 torch.save({
-                    "model": model.state_dict(),
+                    "model": cpu_state,
                     "config": config,
                     "step": step,
                     "validation_loss": best_val,

@@ -1,41 +1,21 @@
-# RUS
+# RUS AI
 
-RUS is a custom AI assistant for Android, for AI development tools.
+RUS is an Android assistant project with a custom language model being developed from random initialization.
 
-## Current status
+## Project status
 
-The first Expo / React Native app scaffold is in place. It includes:
-- A black minimalist chat home screen
-- RUS mascot image
-- A slide-out navigation drawer
-- New conversation interaction
-- A message composer and local message display
-- A placeholder model selector
+- Android app: Expo / React Native preview.
+- Language model: small PyTorch decoder-only Transformer prototype.
+- Tokenizer: byte-level BPE trained on the approved project corpus.
+- Training: manual GitHub Actions workflow.
+- External AI model APIs: not used for the core model.
 
-The chat is currently a UI preview. It does not call an AI model yet.
+The app's chat interface is currently a UI preview and is not yet connected to the trained model. A successful model-training run is not the same as a production-ready assistant.
 
-## Stack
+## Train RUS
 
-- React Native + Expo + TypeScript
-- Python API planned for the AI backend
-- PyTorch planned for model experiments and training
+Open Actions, select Train RUS prototype, and choose Run workflow. Start with the default 500 steps. The workflow runs a smoke test, prepares documented training data, trains from random weights, generates a sample, and uploads the checkpoint, tokenizer, and sample as the rus-training-results artifact.
 
-## Run locally
+See RUS-MODEL.md for data rules, commands, limitations, and the roadmap.
 
-1. Install Node.js and npm.
-2. Run `npm install`.
-3. Run `npx expo start`.
-4. Open the project with Expo Go, or configure an Android development build.
-
-## Roadmap
-
-1. Android UI foundation
-2. Animated RUS mascot and interaction states
-3. Conversation persistence
-4. Python AI API and internet-connected tools
-5. Small custom language-model training experiments
-6. Model evaluation, memory, and app integration
-
-## Important
-
-The current UI is a prototype. No API keys or secrets belong in the mobile app. AI provider credentials must stay on the backend.
+Only use original writing, public-domain material, or material with a license that permits the intended use. Never add private conversations, personal records, or secrets to the training corpus.

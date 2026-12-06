@@ -1,46 +1,55 @@
-# RUS model — first experiment
+# RUS language model
 
-This folder contains a small decoder-only Transformer implemented with PyTorch. Its weights are initialized randomly. It does not download or call a pretrained model, hosted AI service, or third-party model API.
+RUS is being developed as an independently trained language model. The model code starts from random weights and does not download pretrained weights or call another AI provider's model API.
 
-This is a research prototype, not yet a useful conversational assistant. It learns next-byte prediction from a text corpus. A small model trained on a small corpus will produce limited and often incoherent output.
+## Current model pipeline
 
-## Prepare training data
+- Decoder-only Transformer with causal self-attention.
+- Byte-level Byte Pair Encoding (BPE) tokenizer trained from the approved RUS corpus.
+- Reproducible initialization using a fixed random seed.
+- Separate training and validation portions.
+- Gradient clipping and AdamW optimization.
+- Periodic validation loss measurement; the best validation checkpoint is saved.
+- Top-k, nucleus (top-p), temperature, and repetition-aware sampling.
+- Smoke tests for multilingual tokenizer round-tripping, tokenizer save/load, model forward pass, loss, and generation.
 
-Put permitted UTF-8 `.txt` files in `data/raw/`. Document each file in `data/sources.csv`, using `data/sources.csv.example` as a template. The preparation script skips files without a complete permission record and removes exact duplicate files.
+The current architecture is intentionally small (128 hidden width, 4 layers, 4 attention heads). It is an engineering prototype, not a capable general-purpose assistant. A successful training job proves that the pipeline ran; it does not prove that generated answers are accurate or useful.
 
-```bash
-python -m rus_model.prepare_data
-```
+## Data rules
 
-Review `data/train.txt` before training. Only use your own writing, public-domain text, or material whose license explicitly permits this use. Publicly accessible does not automatically mean reusable.
+Put UTF-8 text files in data/raw/. Every file must have a matching row in data/sources.csv with its source, license or permission basis, and permission_confirmed=yes.
 
-## Setup
+Use original writing, public-domain material, or material whose exact license permits the intended use. Publicly viewable does not automatically mean reusable. Do not include private conversations, personal records, credentials, or sensitive information. Review the data before training.
 
-Use Python 3.10+ in an environment with PyTorch installed:
+Prepare the corpus with:
 
-```bash
-python -m pip install -r requirements-model.txt
-```
+    python -m rus_model.prepare_data
 
-## Train
+## Install and test
 
-```bash
-python -m rus_model.train --steps 5000
-```
+    python -m pip install -r requirements-model.txt
+    python -m rus_model.smoke_test
 
-The default model uses a 128-wide hidden size, 4 Transformer blocks, 4 attention heads, a 256-byte vocabulary, and a 256-token context. Training saves `checkpoints/rus-small.pt`.
+## Train from scratch
 
-## Generate
+    python -m rus_model.train --steps 500
 
-```bash
-python -m rus_model.generate --prompt "Hello, I am RUS."
-```
+Training writes:
+- checkpoints/rus-small.pt — best validation checkpoint.
+- checkpoints/tokenizer.json — tokenizer that must stay paired with that checkpoint.
+
+Generate a sample with:
+
+    python -m rus_model.generate --prompt "User: What is a neural network?\nRUS:"
+
+The manual GitHub Actions workflow runs the smoke test, prepares the permitted corpus, trains on a CPU runner, generates a sample, and uploads the checkpoint, tokenizer, and sample as one artifact. The artifact expires after seven days, so save any version you want to keep.
 
 ## Roadmap
 
-- Build a tokenizer suited to natural language.
-- Prepare a documented, legally usable training corpus.
-- Run controlled training experiments and evaluate outputs.
-- Improve the model and training pipeline before connecting it to the Android app.
+1. Expand and review original or properly licensed data.
+2. Run repeatable experiments and compare validation loss and sample quality.
+3. Add a separate held-out evaluation set and task-specific tests.
+4. Improve the model architecture and context length only when the data and compute justify it.
+5. Build a secure inference runtime and connect it to the Android interface after model quality is sufficient.
 
-The Android app remains separate from model training. No cloud provider or paid GPU service is required by these starter files.
+The Android chat screen is currently a UI preview; it is not yet connected to this PyTorch model. The trained checkpoint is not an APK and cannot run in the app by itself. A separate on-device inference integration is still required.
