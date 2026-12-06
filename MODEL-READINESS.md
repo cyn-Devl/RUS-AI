@@ -25,7 +25,7 @@ RUS v0.0.3 remains the current release. v0.0.4 is development-only until every g
 
 - Select model size and context length based on realistic compute and Android memory/latency limits.
 - Train from random initialization only on the approved corpus; do not quietly load another provider's pretrained model or call another AI API.
-- Track training and validation loss, token throughput, checkpoint provenance, and reproducibility.
+- Track training and validation loss, actual training sequence length, parameter count, checkpoint provenance, and reproducibility.
 - Inspect generated samples at multiple checkpoints. A falling loss alone is not proof of useful language ability.
 - Compare tokenizer and architecture changes using the same held-out benchmark.
 
