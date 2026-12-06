@@ -78,3 +78,28 @@ The manual GitHub Actions training workflow runs tests, prepares the permitted c
 5. Build a secure on-device inference runtime and connect it to the Android interface after model quality is sufficient.
 
 The Android chat screen is currently a UI preview; it is not yet connected to this PyTorch model. The trained checkpoint is not an APK and cannot run in the app by itself. A separate on-device inference integration is still required.
+
+
+## Model family plan
+
+The machine-readable target profiles live in `rus_model/tiers.json`. They describe four separately trained RUS-family models:
+
+| Model | Intended plan | Target width / layers | Context target |
+|---|---|---:|---:|
+| RUS Base | Free | 128 / 4 | 192 |
+| RUSaric | Pro | 256 / 6 | 512 |
+| RusSA | Ultra | 384 / 8 | 1,024 |
+| BrusRuss | Top tier | 512 / 12 | 2,048 |
+
+These are **architecture targets, not available models**. Only RUS Base has an experimental prototype architecture today. The other profiles must not be advertised as working AI models until their weights are trained, evaluated, exported, and tested on supported Android devices.
+
+A larger network is not automatically more knowledgeable. Each tier needs enough high-quality, permitted training data, compute, evaluation, and memory/latency testing. The same benchmark prompts should be used for every tier so capability and speed comparisons are meaningful. Subscription access must be verified securely outside the Android client; hiding a model selector is not access control.
+
+## Immediate capability priorities
+
+1. Grow the corpus with original or properly licensed examples across conversation, factual explanation, mathematics, coding, writing, multilingual use, and uncertainty handling.
+2. Move from raw next-token examples toward carefully formatted multi-turn assistant conversations while retaining held-out source sections.
+3. Add automated data-quality checks for duplicates, malformed turns, empty answers, and train/validation leakage.
+4. Evaluate answers for relevance, correctness, instruction following, repetition, and calibration—not validation loss alone.
+5. Only increase model size after the corpus and available training compute justify it.
+6. Reintroduce Android inference behind a lazy, failure-safe runtime boundary. A missing or incompatible native model must never prevent the chat app from launching.

@@ -31,6 +31,8 @@ def main():
     train_windows = make_windows(tokenizer.encode(train_text), context=32)
     assert train_windows.ndim == 2 and train_windows.shape[1] == 33
     assert len(train_windows) > 2
+    # Adjacent windows overlap by 17 tokens at the default half-context stride.
+    assert torch.equal(train_windows[0, 16:], train_windows[1, :17])
 
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)

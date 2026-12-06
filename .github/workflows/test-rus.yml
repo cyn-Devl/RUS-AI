@@ -34,5 +34,7 @@ jobs:
         run: python -m rus_model.smoke_test
       - name: Test complete training pipeline
         run: python -m rus_model.pipeline_test
+      - name: Validate model family tier profiles
+        run: python -m rus_model.tier_test
       - name: Validate documented training data
         run: python -m rus_model.prepare_data --min-bytes 10000
