@@ -44,7 +44,9 @@ jobs:
       - name: Test complete training pipeline
         run: python -m rus_model.pipeline_test
       - name: Test neural multi-turn chat
-        run: python -m rus_model.chat_test
+        run: |
+          python -m rus_model.chat_test
+          python -m rus_model.evaluate_test
       - name: Validate model family tier profiles
         run: python -m rus_model.tier_test
       - name: Validate held-out benchmark
