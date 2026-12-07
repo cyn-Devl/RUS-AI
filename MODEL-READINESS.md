@@ -8,7 +8,8 @@ RUS v0.0.3 remains the current release. v0.0.4 is development-only until every g
 - The neural network is an experimental decoder-only Transformer trained from random initialization. Its development architecture has been increased to 256 hidden width, 8 layers, 8 heads, 1,024-token context, and 6,842,880 parameters; this is a capacity increase, not evidence of improved answer quality.
 - The checked-in original raw corpus is about 97 KB. The manual training workflow now imports a filtered English subset of the Apache-2.0 OpenAssistant OASST1 dataset before corpus preparation. Each training run records final corpus bytes, training/validation tokens, document counts, and hashes. The filtered dataset still requires human review, and its presence does not establish general assistant capability.
 - Passing tokenizer, training-pipeline, or model-configuration tests proves that code paths execute. It does not prove that generated answers are coherent, accurate, or useful.
-- The evaluation script writes 60 held-out benchmark completions for human review, including algebra, biology, chemistry, physics, Earth science, history, civics, social studies, economics, and JAG-style career readiness. A new generated-output sanity gate rejects empty, extremely short, highly repetitive, or obviously malformed text before the training workflow uploads model artifacts. This is only a minimum readability filter; it cannot judge whether an answer is correct or genuinely coherent. It does not provide a validated intelligence score.
+- The evaluation script writes 60 held-out benchmark completions for human review, including algebra, biology, chemistry, physics, Earth science, history, civics, social studies, economics, and JAG-style career readiness.
+- The output gate rejects empty, extremely short, highly repetitive, or malformed text. It also checks selected unambiguous benchmark answers for required facts (such as arithmetic results, science vocabulary, and government branches). These checks catch specific failures; they do not grade every answer, prove broad reasoning, or replace human review.
 
 ## Required work before v0.0.4
 
@@ -50,7 +51,7 @@ For every model candidate:
 
 - Save the exact prompt, generated answer, model/checkpoint hash, decoding settings, and evaluation date.
 - Score correctness, relevance, coherence, instruction-following, and unsupported claims using a documented rubric.
-- Have a human review samples; automated format checks alone are insufficient.
+- Have a human review samples; automated format and selected fact checks alone are insufficient.
 - Compare against the previous candidate and investigate regressions.
 - Do not use training examples as proof of generalization.
 
