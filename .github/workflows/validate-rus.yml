@@ -74,5 +74,7 @@ jobs:
         run: python -m rus_model.import_oasst1_test
       - name: Test training corpus preparation
         run: python -m rus_model.prepare_data_test
+      - name: Test generated-output readability gate
+        run: python -m rus_model.quality_gate_test
       - name: Validate documented training data
         run: python -m rus_model.prepare_data --min-bytes 10000
