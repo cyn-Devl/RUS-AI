@@ -48,8 +48,7 @@ def main():
 
     paths = conversation_paths([root, answer, followup, second], 2)
     assert len(paths) == 1
-    assert paths[0].startswith("User: How do I organize a small project?
-RUS: Start by defining")
+    assert paths[0].startswith("User: How do I organize a small project?\nRUS: Start by defining")
     assert "User: How do I test that milestone?" in paths[0]
     assert "RUS: Choose a simple success condition" in paths[0]
     assert paths[0].count("User:") == 2 and paths[0].count("RUS:") == 2
