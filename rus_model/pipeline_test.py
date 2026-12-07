@@ -58,6 +58,7 @@ def main():
     )
     assert len(overlap_windows) > 1
     assert torch.equal(overlap_windows[0, 8:], overlap_windows[1, :9])
+    assert torch.equal(overlap_windows[-1, -1], torch.tensor(tokenizer.encode(long_document)[-1]))
 
     # No window may contain tokens from two different examples.
     left_document = "".join(chr(0x400 + index) for index in range(100))
