@@ -1,4 +1,10 @@
-from rus_model.audit_corpus import audit_text
+import contextlib
+import io
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
+
+from rus_model.audit_corpus import audit_text, main
 
 
 def main():
@@ -23,6 +29,28 @@ def main():
     assert dirty["nul_character_count"] == 1
     assert dirty["replacement_character_count"] == 1
     assert dirty["documents_without_assistant_response"] == 0
+
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        corpus_path = root / "corpus.txt"
+        report_path = root / "report.json"
+        corpus_path.write_text(text, encoding="utf-8")
+        args = [
+            "audit_corpus", "--input", str(corpus_path), "--output", str(report_path),
+            "--min-bytes", "1", "--min-documents", "3",
+            "--min-assistant-turns", "4", "--min-unique-words", "10",
+            "--max-duplicate-ratio", "0.30",
+        ]
+        with patch("sys.argv", args), contextlib.redirect_stdout(io.StringIO()):
+            main()
+        failing_args = args[:-1] + ["0.10"]
+        with patch("sys.argv", failing_args), contextlib.redirect_stdout(io.StringIO()):
+            try:
+                main()
+            except SystemExit as error:
+                assert "Corpus readiness gate failed" in str(error)
+            else:
+                raise AssertionError("duplicate-heavy corpus should fail readiness gate")
     print("RUS corpus-audit tests passed.")
 
 
