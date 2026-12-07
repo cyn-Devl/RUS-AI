@@ -81,6 +81,11 @@ def acceptable(message, min_review_count):
 
 
 def conversation_paths(messages, min_review_count):
+    """Return one longest reviewed assistant path per conversation tree.
+
+    Selecting one leaf path per root prevents repeated prefixes from being
+    emitted as separate examples that could leak across train/validation splits.
+    """
     by_id = {item["message_id"]: item for item in messages if item.get("message_id")}
     children = defaultdict(list)
     for item in by_id.values():
@@ -88,10 +93,11 @@ def conversation_paths(messages, min_review_count):
         if parent in by_id:
             children[parent].append(item["message_id"])
 
-    output = []
-    seen = set()
+    best_by_root = {}
     for item in by_id.values():
-        if item.get("role") != "assistant" or not acceptable(item, min_review_count):
+        if item.get("role") != "assistant" or children.get(item.get("message_id")):
+            continue
+        if not acceptable(item, min_review_count):
             continue
 
         chain = []
@@ -121,23 +127,19 @@ def conversation_paths(messages, min_review_count):
         ):
             continue
 
-        # Keep the most recent six turns so examples fit compact model contexts.
-        chain = chain[-12:]
-        if len(chain) % 2:
-            chain = chain[1:]
-        if not chain:
-            continue
         lines = []
-        for message in chain:
+        for message in chain[-12:]:
             role = "User" if message["role"] == "prompter" else "RUS"
             text = " ".join(message["text"].split())
             lines.append(f"{role}: {text}")
-        block = "\n".join(lines)
-        key = " ".join(block.casefold().split())
-        if key not in seen:
-            seen.add(key)
-            output.append(block)
-    return output
+        block = "\\n".join(lines)
+        root_id = chain[0]["message_id"]
+        previous = best_by_root.get(root_id)
+        if previous is None or len(block) > len(previous):
+            best_by_root[root_id] = block
+
+    # Each root tree becomes exactly one blank-line-delimited training example.
+    return [best_by_root[key] for key in sorted(best_by_root)]
 
 
 def main():
