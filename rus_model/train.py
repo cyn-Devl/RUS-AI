@@ -33,6 +33,21 @@ def split_documents(raw: bytes, seed: int, validation_fraction: float):
     return "\n\n".join(training_sections), "\n\n".join(validation_sections)
 
 
+def sample_tokenizer_training_bytes(documents, max_bytes):
+    """Sample bytes across many shuffled training documents for affordable BPE fitting."""
+    if max_bytes < 256:
+        raise ValueError("tokenizer sample limit must be at least 256 bytes")
+    selected = documents[:min(len(documents), 1000)]
+    if not selected:
+        raise ValueError("no training documents are available for tokenizer fitting")
+    budget_per_document = max(1, max_bytes // len(selected))
+    pieces = [document.encode("utf-8")[:budget_per_document] for document in selected]
+    sample = b"\n\n".join(piece for piece in pieces if piece)
+    if len(sample) > max_bytes:
+        sample = sample[:max_bytes]
+    return sample
+
+
 def make_windows(token_ids, context, stride=None):
     """Create overlapping next-token windows without discarding the sequence tail."""
     width = context + 1
@@ -87,7 +102,8 @@ def main():
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--context", type=int, default=1024)
     parser.add_argument("--stride", type=int, default=None, help="Token step between windows; defaults to half the context for overlap.")
-    parser.add_argument("--vocab-size", type=int, default=2048)
+    parser.add_argument("--vocab-size", type=int, default=1024)
+    parser.add_argument("--tokenizer-bytes", type=int, default=150000, help="Maximum diverse training bytes used to fit BPE merges.")
     parser.add_argument("--width", type=int, default=256)
     parser.add_argument("--layers", type=int, default=8)
     parser.add_argument("--heads", type=int, default=8)
@@ -131,7 +147,8 @@ def main():
 
     # Fit only on training examples. Window each example separately so no
     # sequence can cross from one conversation into an unrelated conversation.
-    tokenizer = ByteBPETokenizer.train(train_raw, args.vocab_size)
+    tokenizer_sample = sample_tokenizer_training_bytes(train_documents, args.tokenizer_bytes)
+    tokenizer = ByteBPETokenizer.train(tokenizer_sample, args.vocab_size)
     train_ids = [token_id for document in train_documents for token_id in tokenizer.encode(document)]
     val_ids = [token_id for document in val_documents for token_id in tokenizer.encode(document)]
     training_sequence_length = resolve_window_context(
@@ -255,6 +272,7 @@ def main():
                         "config": config,
                         "parameter_count": sum(parameter.numel() for parameter in model.parameters()),
                         "training_sequence_length": training_sequence_length,
+                        "tokenizer_training_bytes": len(tokenizer_sample),
                         "architecture": "RUS Base decoder-only Transformer",
                         "step": step,
                         "validation_loss": best_val,
