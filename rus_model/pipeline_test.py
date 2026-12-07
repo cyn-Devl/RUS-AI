@@ -34,7 +34,7 @@ def main():
     assert train_sections.isdisjoint(val_sections)
     assert train_sections | val_sections == set(sections)
 
-    tokenizer_sample = sample_tokenizer_training_bytes(train_text.split("\\n\\n"), 256)
+    tokenizer_sample = sample_tokenizer_training_bytes(train_text.split("\n\n"), 256)
     assert 256 >= len(tokenizer_sample) > 0
     tokenizer = ByteBPETokenizer.train(tokenizer_sample, vocab_size=300)
     assert resolve_window_context(
