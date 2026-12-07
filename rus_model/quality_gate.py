@@ -23,7 +23,7 @@ def assess(text, minimum_words=4):
         unique_ratio = len({word.casefold() for word in words}) / len(words)
         if unique_ratio < 0.35:
             return False, f"excessive word repetition (unique ratio {unique_ratio:.2f})"
-    if re.search(r"(.)\\1{5,}", value):
+    if re.search(r"(.)\1{5,}", value):
         return False, "suspicious repeated-character sequence"
     return True, "basic text sanity checks passed"
 
