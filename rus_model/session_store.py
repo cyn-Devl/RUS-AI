@@ -39,7 +39,7 @@ def save_history(path, history):
         payload.append({"role": role, "content": content})
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     temporary.replace(path)
