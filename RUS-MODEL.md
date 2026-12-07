@@ -79,7 +79,7 @@ The manual training workflow imports the approved OASST1 subset, prepares the co
 
 The Android chat screen is still a scripted preview and is not connected to the PyTorch model or ONNX export. The neural chat runner is a separate local Python interface, not an Android feature. A trained checkpoint is not an APK.
 
-## Model family plan
+## 4B research target\n\nThe proposed 3,995,186,720-parameter configuration and its compute/data requirements are documented in [RUS-4B-RESEARCH-PLAN.md](RUS-4B-RESEARCH-PLAN.md). It is a research target only, not a trained tier or a configuration that can run on the current Colab setup.\n\n## Model family plan
 
 The machine-readable target profiles live in `rus_model/tiers.json`. They describe four separately trained models:
 
