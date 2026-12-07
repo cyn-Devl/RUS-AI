@@ -51,6 +51,7 @@ jobs:
           test -s data/raw/oasst1_en_filtered.txt
           test "$(wc -c < data/raw/oasst1_en_filtered.txt)" -ge 50000
           python -m rus_model.prepare_data --min-bytes 150000
+          python -u -m rus_model.audit_corpus --input data/train.txt --output evaluation/corpus-audit.json --min-bytes 500000 --min-documents 500 --min-assistant-turns 1000 --min-unique-words 5000 --max-duplicate-ratio 0.10
       - name: Train RUS from random initialization
         run: >-
           python -u -m rus_model.train
@@ -82,13 +83,6 @@ jobs:
           --conversation "I am learning Python. I know variables and print statements."
           "Why should I learn conditionals?"
           --max-new-tokens 100 > rus-conversation.txt
-      - name: Export ONNX model and verify runtime parity
-        run: >-
-          python -m rus_model.export_onnx
-          --checkpoint checkpoints/rus-small.pt
-          --tokenizer checkpoints/tokenizer.json
-          --output artifacts/rus-model.onnx
-          --manifest artifacts/rus-model.json
       - name: Run repeatable evaluation prompts
         run: >-
           python -m rus_model.evaluate
@@ -99,6 +93,13 @@ jobs:
           --seed 2026
       - name: Reject obviously unreadable generated output
         run: python -m rus_model.quality_gate --sample rus-sample.txt --conversation rus-conversation.txt --benchmark evaluation/rus-benchmark.jsonl
+      - name: Export ONNX model and verify runtime parity
+        run: >-
+          python -m rus_model.export_onnx
+          --checkpoint checkpoints/rus-small.pt
+          --tokenizer checkpoints/tokenizer.json
+          --output artifacts/rus-model.onnx
+          --manifest artifacts/rus-model.json
       - name: Upload model, tokenizer, and evaluation
         uses: actions/upload-artifact@v4
         with:
@@ -111,5 +112,6 @@ jobs:
             rus-sample.txt
             rus-conversation.txt
             evaluation/rus-benchmark.jsonl
+            evaluation/corpus-audit.json
           if-no-files-found: error
           retention-days: 14
