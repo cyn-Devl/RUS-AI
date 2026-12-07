@@ -24,6 +24,14 @@ These are discovery leads, not blanket permission to download or train on every 
 
 Never assume that “free to read,” “available on the internet,” “open access,” or “downloadable” means permission to train or redistribute.
 
+### Specific English reference candidates checked
+
+- **WordNet 3.0 (Princeton):** the official license page says commercial use is permitted if the license notice and disclaimer are preserved on copies and distributions. Keep the complete LICENSE file with any imported data and have an adult/legal reviewer check the intended commercial distribution before release. Official terms: https://wordnet.princeton.edu/license-and-commercial-use
+- **Webster's Unabridged Dictionary, Project Gutenberg eBook 29765:** the catalog currently identifies this item as public domain in the USA. It is an older historical dictionary, not a modern usage authority; retain the Project Gutenberg rights notice and check territorial rights before redistribution outside the U.S. Catalog: https://www.gutenberg.org/ebooks/29765
+- **Wikimedia text:** do not add until the project has an attribution and share-alike compliance plan for the exact dump and revision.
+
+These are candidate sources, not yet downloaded, imported, or trained into RUS. The current repository's training corpus has not gained these datasets merely because they are listed here.
+
 ## Import and provenance rules
 
 - Put UTF-8 .txt material in data/raw/.
