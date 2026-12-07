@@ -102,6 +102,14 @@ export function getPreviewReply(message: string, history: ChatTurn[] = []): stri
   if (/\b(weather|forecast|temperature outside)\b/.test(text)) {
     return "I can't check live weather yet because this offline build has no weather connection. I don't want to guess—live information tools are on the roadmap.";
   }
+  if (/\b(what did i say|what have i said|what do you remember|remember what i said|recap this chat)\b/.test(text)) {
+    const earlier = history.filter((turn) => turn.role === "user").slice(0, -1).slice(-5);
+    if (earlier.length) {
+      return "Earlier in this conversation, you said: " + earlier.map((turn) => "“" + turn.text.trim().slice(0, 180) + "”").join("; ");
+    }
+    return "I don't see an earlier message from you in this conversation yet.";
+  }
+
   if (/\b(remember|remember this)\b/.test(text)) {
     return "I can refer back to messages saved in this conversation, including after you reopen it. I don't yet carry personal details automatically into separate conversations.";
   }
