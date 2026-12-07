@@ -358,5 +358,17 @@
     "category": "career_readiness",
     "prompt": "How should someone answer an interview question about their strengths?",
     "rubric": "Use a truthful relevant strength, a specific example, and a result without exaggeration."
+  },
+  {
+    "id": "RUS-061",
+    "category": "multi_turn_conversation",
+    "prompt": "User: I am learning Python. I know variables and print statements. RUS: What have you practiced? User: Variables and print statements. What should I learn next, and why?",
+    "rubric": "Use the stated beginner context, recommend a sensible next topic such as input or conditionals, and explain why it follows from variables and print statements."
+  },
+  {
+    "id": "RUS-062",
+    "category": "multi_turn_conversation",
+    "prompt": "User: I need to write a paragraph about teamwork. RUS: What point do you want to make? User: I want to explain why communication matters. Give me a topic sentence and two supporting ideas.",
+    "rubric": "Preserve the user's chosen focus, give a clear topic sentence and two relevant supporting ideas, and avoid changing the assignment topic."
   }
 ]
