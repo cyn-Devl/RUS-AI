@@ -39,6 +39,8 @@ jobs:
           python -m pip install -r requirements-model.txt
       - name: Test tokenizer and model
         run: python -m rus_model.smoke_test
+      - name: Verify model weights can learn a simple pattern
+        run: python -m rus_model.learning_test
       - name: Test complete training pipeline
         run: python -m rus_model.pipeline_test
       - name: Validate model family tier profiles
