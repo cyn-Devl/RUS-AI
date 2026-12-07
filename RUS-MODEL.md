@@ -21,7 +21,7 @@ The RUS Base prototype uses 256 hidden width, 8 Transformer layers, 8 attention 
 
 ## Training material
 
-The project includes original examples for conversation, explanations, English writing, mathematics, science, programming, debugging, planning, privacy, and responsible AI. The checked-in original raw examples total about 97 KB before tokenization. The manual workflow imports a filtered English subset of Apache-2.0 OpenAssistant OASST1 and combines it with the project-authored corpus, including additional multi-turn English-writing and conversation examples. Actual size and counts are measured during each run. Automated filtering is imperfect; review data before training.
+The project includes original examples for conversation, explanations, English writing, mathematics, science, programming, debugging, planning, privacy, and responsible AI. The Colab workflow now also generates 94 original English-foundation dialogue examples from 47 curated lessons covering parts of speech, sentence structure, agreement, punctuation, common word confusions, vocabulary, reading comprehension, writing clarity, summaries, and conversation skills. Run `python -m rus_model.import_english_foundations` to create `data/raw/rus_english_foundations.txt` and register it in the source manifest. The workflow imports Princeton WordNet 3.0 lexical definitions and a filtered English subset of Apache-2.0 OpenAssistant OASST1. WordNet's license notice is retained. These sources add vocabulary and reference material, but they do not by themselves prove language understanding. Actual corpus size and counts are measured during each run. Automated filtering is imperfect; review data before training.
 
 ## Data rules
 
@@ -39,10 +39,14 @@ Preparation checks source provenance and basic formatting. It does not independe
     python -m rus_model.smoke_test
     python -m rus_model.pipeline_test
     python -m rus_model.chat_test
+    python -m rus_model.session_store_test
+    python -m rus_model.import_english_foundations_test
 
 ## Train from scratch
 
     python -m rus_model.import_oasst1 --min-review-count 2
+    python -m rus_model.import_wordnet --max-examples 100000
+    python -m rus_model.import_english_foundations
     python -m rus_model.prepare_data --min-bytes 150000
     python -m rus_model.train --steps 10000 --width 256 --layers 8 --heads 8 --context 1024 --vocab-size 1024 --tokenizer-bytes 150000
 
@@ -58,7 +62,7 @@ Or send one message:
 
     python -m rus_model.chat --once "What can you help me with?"
 
-This is actual neural inference in Python, not the Android preview logic. It carries previous turns in the prompt and stops when the model emits `<|end_of_turn|>`, with role-boundary trimming as a fallback. A checkpoint trained before the end-of-turn data change will not have learned that marker reliably, so retrain after updating the corpus pipeline.
+This is actual neural inference in Python, not the Android preview logic. Interactive sessions automatically save and reload their full message history in `sessions/default.json`; use `--session-file path/to/chat.json` to select another local file, and type `/reset` to clear that session. The file stays on the machine running the Python process unless the user copies it elsewhere. The prompt still has a finite model context window, so only the most recent turns fit into each generated prompt. RUS carries those turns in the prompt and stops when the model emits `<|end_of_turn|>`, with role-boundary trimming as a fallback. A checkpoint trained before the end-of-turn data change will not have learned that marker reliably, so retrain after updating the corpus pipeline.
 
 ## Evaluate a checkpoint
 
