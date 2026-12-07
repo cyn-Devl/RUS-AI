@@ -6,6 +6,7 @@
  * rules and device utilities are not presented as neural generation.
  */
 type ChatTurn = { role: "user" | "rus"; text: string };
+type MemoryFact = { text: string };
 
 function clean(value: string): string {
   return value.toLocaleLowerCase().trim().replace(/\s+/g, " ");
@@ -57,7 +58,7 @@ function calculate(expression: string): number | null {
   }
 }
 
-export function getPreviewReply(message: string, history: ChatTurn[] = []): string {
+export function getPreviewReply(message: string, history: ChatTurn[] = [], memories: MemoryFact[] = []): string {
   const text = clean(message);
   const now = new Date();
 
@@ -102,6 +103,10 @@ export function getPreviewReply(message: string, history: ChatTurn[] = []): stri
   if (/\b(weather|forecast|temperature outside)\b/.test(text)) {
     return "I can't check live weather yet because this offline build has no weather connection. I don't want to guess—live information tools are on the roadmap.";
   }
+  if (/\b(what is my project|what am i building|what do you know about my project|what are my preferences)\b/.test(text) && memories.length) {
+    return "From the details you've explicitly asked me to remember: " + memories.map((fact) => fact.text).join("; ");
+  }
+
   if (/\b(what did i say|what have i said|what do you remember|remember what i said|recap this chat)\b/.test(text)) {
     const earlier = history.filter((turn) => turn.role === "user").slice(0, -1).slice(-5);
     if (earlier.length) {
