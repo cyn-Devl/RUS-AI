@@ -13,10 +13,10 @@ Build a useful English-speaking assistant first, then expand its knowledge respo
 
 ## Candidate source families to review
 
-These are discovery leads, not blanket permission to download or train on every item:
+These are source families with item-level checks. WordNet is now integrated as described below; the others remain discovery leads, not blanket permission to download or train on every item:
 
 - **Project Gutenberg:** public-domain books where the applicable country and edition permit the intended use. Check each item's rights notice; remove boilerplate and retain title/author/source metadata.
-- **WordNet:** lexical relationships and word senses. Check the current Princeton WordNet license and attribution requirements before use.
+- **Princeton WordNet 3.0:** a lexical database of English word senses and glosses. RUS now has an importer that downloads the database, generates definition-question examples, and writes the complete license notice. The importer is wired into the Colab and training workflows; it runs when training is started.
 - **Wikimedia projects (Wikipedia, Wiktionary, Wikibooks):** content is generally offered under Creative Commons terms that require attribution and may require share-alike distribution. Check the exact project, file, revision, and license; build a complete attribution/ShareAlike plan before importing.
 - **Library of Congress / government publications:** many U.S. federal government works are public domain, but third-party material and individual collections can have different rights. Verify item-level rights.
 - **Openly licensed educational repositories:** accept only datasets whose exact license allows machine-learning training and the planned redistribution. Record version, URL, license, and access date.
@@ -30,7 +30,7 @@ Never assume that “free to read,” “available on the internet,” “open a
 - **Webster's Unabridged Dictionary, Project Gutenberg eBook 29765:** the catalog currently identifies this item as public domain in the USA. It is an older historical dictionary, not a modern usage authority; retain the Project Gutenberg rights notice and check territorial rights before redistribution outside the U.S. Catalog: https://www.gutenberg.org/ebooks/29765
 - **Wikimedia text:** do not add until the project has an attribution and share-alike compliance plan for the exact dump and revision.
 
-These are candidate sources, not yet downloaded, imported, or trained into RUS. The current repository's training corpus has not gained these datasets merely because they are listed here.
+WordNet is now integrated through `rus_model.import_wordnet` and the Colab training notebook. The database is downloaded and transformed into `data/raw/wordnet_3_0_en.txt` when the user runs the notebook; it is not committed as a large binary dataset. The original multi-turn dialogue curriculum is committed as `data/raw/rus_everyday_english_dialogues.txt` and registered in the source manifest. Neither addition changes existing trained weights until a new training run completes.
 
 ## Import and provenance rules
 
