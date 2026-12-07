@@ -12,7 +12,9 @@ import torch
 from rus_model.model import RUSModel
 from rus_model.train import (
     main as train_main,
+    assistant_target_mask,
     make_document_windows,
+    make_document_windows_with_masks,
     resolve_window_context,
     sample_tokenizer_training_bytes,
     split_documents,
@@ -45,6 +47,21 @@ def main():
     )
     assert train_windows.ndim == 2 and train_windows.shape[1] == 17
     assert len(train_windows) > 2
+
+    dialogue = sections[0]
+    dialogue_ids = tokenizer.encode(dialogue)
+    dialogue_mask = assistant_target_mask(dialogue, tokenizer, dialogue_ids)
+    assert len(dialogue_mask) == len(dialogue_ids)
+    assert any(dialogue_mask) and not all(dialogue_mask)
+    response_windows, response_masks = make_document_windows_with_masks(
+        [dialogue], tokenizer, context=16
+    )
+    assert response_windows.shape == response_masks.shape
+    assert len(response_windows) > 0
+    assert torch.all(response_masks[:, 1:].sum(dim=1) > 0)
+    plain_mask = assistant_target_mask("Plain educational text.", tokenizer)
+    assert all(plain_mask)
+
     short_windows = make_document_windows(["Short example."], tokenizer, context=32)
     assert short_windows.shape == (1, 33)
     assert short_windows[0, -1].item() == 0
@@ -149,6 +166,9 @@ def main():
         assert checkpoint["tokenizer_sha256"]
         assert checkpoint["corpus_sha256"]
         assert checkpoint["training_bytes"] > 0 and checkpoint["validation_bytes"] > 0
+        assert checkpoint["training_target_tokens"] > 0
+        assert checkpoint["validation_target_tokens"] > 0
+        assert "assistant-response-only" in checkpoint["training_objective"]
         import hashlib
         assert checkpoint["tokenizer_sha256"] == hashlib.sha256(tokenizer_path.read_bytes()).hexdigest()
 
