@@ -7,17 +7,17 @@ RUS is an Android assistant project with a custom language model being developed
 - Android app: Expo / React Native chat preview.
 - Language model: experimental 6M+ parameter decoder-only Transformer; capability is not yet established.
 - Tokenizer: byte-level BPE trained only on the training split of the approved corpus.
-- Neural chat runner: a local Python multi-turn chat loop now uses the trained RUS checkpoint directly.
+- Neural chat runner: a local Python multi-turn chat loop uses the trained RUS checkpoint directly.
 - Android neural inference: not integrated yet.
 - External AI model APIs: not used for the core model.
 
-The Android chat screen still uses a scripted preview bridge; it does not yet call the neural network. The new `rus_model.chat` runner is the first direct conversation interface to the actual RUS checkpoint. It formats multi-turn history, generates the next assistant turn, and trims output at the next role boundary. It requires a compatible trained checkpoint and tokenizer. This does not mean the current model is already a capable assistant: generated conversations must pass human review, and Android integration remains a separate task.
+The Android chat screen still uses a scripted preview bridge; it does not yet call the neural network. The `rus_model.chat` runner is a direct conversation interface to a compatible RUS checkpoint. It formats multi-turn history, generates the next assistant turn, and stops at a trained end-of-turn marker or the next role boundary. This does not mean the current model is already a capable assistant: generated conversations must pass human review, and Android integration remains a separate task.
 
 See [MODEL-READINESS.md](MODEL-READINESS.md) for the v0.0.4 release gate.
 
 ## Train and chat with RUS
 
-Open Actions, select Train RUS prototype, choose the `rus/model-quality-gates` branch, and run the workflow. The default is 2,000 training steps. The workflow imports the filtered OpenAssistant corpus, prepares the approved corpus, trains from random initialization, runs the neural chat sample, verifies ONNX parity, runs the 48-prompt benchmark, and uploads the checkpoint, tokenizer, model export, sample, and evaluation report.
+Open Actions, select Train RUS prototype, choose the `rus/model-quality-gates` branch, and run the workflow. The default is 2,000 training steps. The workflow imports the filtered OpenAssistant corpus, prepares the approved corpus with assistant turn markers, trains from random initialization, runs the neural chat sample, verifies ONNX parity, runs the 48-prompt benchmark, and uploads the checkpoint, tokenizer, model export, sample, and evaluation report.
 
 After downloading the training artifact and placing the checkpoint and tokenizer in the expected paths, start a local conversation with:
 
