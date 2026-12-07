@@ -43,8 +43,11 @@ jobs:
           python -m rus_model.benchmark_test
           python -m rus_model.import_oasst1_test
           python -m rus_model.import_wordnet_test
+          python -m rus_model.import_english_foundations_test
           python -m rus_model.prepare_data_test
           python -m rus_model.quality_gate_test
+      - name: Generate original English foundations curriculum
+        run: python -m rus_model.import_english_foundations
       - name: Import Princeton WordNet English lexical definitions
         run: python -m rus_model.import_wordnet --max-examples 100000
       - name: Verify WordNet training data
