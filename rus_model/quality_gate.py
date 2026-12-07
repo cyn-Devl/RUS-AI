@@ -73,10 +73,17 @@ def assess(text, minimum_words=4, vocabulary=None, minimum_vocabulary_coverage=0
             return False, f"excessive word repetition (unique ratio {unique_ratio:.2f})"
     if re.search(r"(.)\1{5,}", value):
         return False, "suspicious repeated-character sequence"
-    return True, "basic text sanity checks passed"
+    if vocabulary is not None:
+        coverage = sum(word.casefold() in vocabulary for word in words) / max(1, len(words))
+        if coverage < minimum_vocabulary_coverage:
+            return False, (
+                f"too many words absent from the reviewed training vocabulary "
+                f"({coverage:.0%}; need {minimum_vocabulary_coverage:.0%})"
+            )
+    return True, "basic text and vocabulary checks passed"
 
 
-def assess_conversation(text):
+def assess_conversation(text, vocabulary=None):
     """Require at least two readable neural assistant turns in a transcript."""
     turns = re.findall(
         r"(?ms)^RUS:\s*(.*?)(?=^You:|^RUS:|\Z)",
