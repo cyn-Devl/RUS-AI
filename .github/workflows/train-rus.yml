@@ -71,6 +71,14 @@ jobs:
           --tokenizer checkpoints/tokenizer.json
           --once "What can you help me with?"
           --max-new-tokens 180 > rus-sample.txt
+      - name: Generate a real multi-turn neural conversation
+        run: >-
+          python -m rus_model.chat
+          --checkpoint checkpoints/rus-small.pt
+          --tokenizer checkpoints/tokenizer.json
+          --conversation "I am learning Python. I know variables and print statements."
+          "Why should I learn conditionals?"
+          --max-new-tokens 100 > rus-conversation.txt
       - name: Export ONNX model and verify runtime parity
         run: >-
           python -m rus_model.export_onnx
@@ -87,7 +95,7 @@ jobs:
           --tokens 140
           --seed 2026
       - name: Reject obviously unreadable generated output
-        run: python -m rus_model.quality_gate --sample rus-sample.txt --benchmark evaluation/rus-benchmark.jsonl
+        run: python -m rus_model.quality_gate --sample rus-sample.txt --conversation rus-conversation.txt --benchmark evaluation/rus-benchmark.jsonl
       - name: Upload model, tokenizer, and evaluation
         uses: actions/upload-artifact@v4
         with:
@@ -98,6 +106,7 @@ jobs:
             artifacts/rus-model.onnx
             artifacts/rus-model.json
             rus-sample.txt
+            rus-conversation.txt
             evaluation/rus-benchmark.jsonl
           if-no-files-found: error
           retention-days: 14
