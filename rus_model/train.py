@@ -40,8 +40,13 @@ def make_windows(token_ids, context, stride=None):
         stride = max(1, context // 2)
     if stride < 1 or stride > width:
         raise ValueError(f"stride must be between 1 and {width}.")
-    if len(token_ids) < width:
+    if len(token_ids) < 2:
         return torch.empty((0, width), dtype=torch.long)
+    if len(token_ids) < width:
+        # Right-pad short examples so they still contribute useful next-token
+        # targets. RUSModel ignores pad ID 0 in its loss.
+        padded = list(token_ids) + [0] * (width - len(token_ids))
+        return torch.tensor([padded], dtype=torch.long)
     windows = [
         token_ids[start:start + width]
         for start in range(0, len(token_ids) - width + 1, stride)
