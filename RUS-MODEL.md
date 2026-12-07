@@ -5,10 +5,10 @@ RUS is an independently trained language-model project. Its model weights start 
 ## Current model pipeline
 
 - Decoder-only Transformer with causal self-attention and tied input/output token embeddings.
-- Byte-level Byte Pair Encoding (BPE) tokenizer trained from the RUS training portion only.
+- Byte-level Byte Pair Encoding (BPE) tokenizer trained from a capped, diverse sample of the RUS training portion only (150,000 bytes by default), keeping tokenizer fitting practical on CPU runners.
 - Reproducible random initialization and deterministic document-section splitting.
 - Blank-line-delimited sections are split into training and held-out validation groups before tokenizer training.
-- Overlapping next-token windows are built separately inside each conversation/example, so a training window never joins unrelated examples. Held-out examples are kept out of tokenizer fitting and gradient updates.
+- Overlapping next-token windows are built separately inside each conversation/example, including the final tail window, so a training window never joins unrelated examples. Short examples are right-padded with reserved token ID 0 and padding targets are excluded from loss. Held-out examples are kept out of tokenizer fitting and gradient updates.
 - AdamW optimization, gradient clipping, learning-rate warmup, and cosine decay.
 - Validation is measured over the complete held-out window set at regular intervals; the best validation checkpoint is saved.
 - A fixed 48-prompt held-out capability benchmark covers English, reasoning, math, conversation, instruction following, writing, coding/debugging, science, multilingual translation, summarization, structured output, uncertainty, fact-checking, safety, privacy, self-correction, and multi-step planning. Outputs include checkpoint and benchmark hashes for reproducible human review.
