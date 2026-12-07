@@ -13,7 +13,12 @@ import torch
 
 from rus_model.model import RUSModel
 from rus_model.tokenizer import ByteBPETokenizer
-from rus_model.chat import extract_reply
+from rus_model.chat import build_prompt, extract_reply
+
+
+def build_evaluation_prompt(user_prompt):
+    """Format benchmark prompts exactly like the neural chat runtime."""
+    return build_prompt([("user", user_prompt)])
 
 
 def main():
@@ -60,7 +65,7 @@ def main():
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("w", encoding="utf-8") as handle:
         for index, item in enumerate(items):
-            prompt = item["prompt"]
+            prompt = build_evaluation_prompt(item["prompt"])
             random.seed(args.seed + index)
             torch.manual_seed(args.seed + index)
             encoded = torch.tensor([tokenizer.encode(prompt)], dtype=torch.long, device=device)
