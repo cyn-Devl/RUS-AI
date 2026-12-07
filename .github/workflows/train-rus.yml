@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       steps:
-        description: Training steps (CPU runner; default 2000)
+        description: Training steps (CPU runner; default 10000)
         required: true
-        default: "2000"
+        default: "10000"
 
 concurrency:
   group: rus-training-${{ github.ref }}
