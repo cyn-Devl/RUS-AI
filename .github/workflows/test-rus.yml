@@ -55,5 +55,7 @@ jobs:
         run: python -m rus_model.prepare_data_test
       - name: Test generated-output readability gate
         run: python -m rus_model.quality_gate_test
+      - name: Test training corpus audit
+        run: python -m rus_model.audit_corpus_test
       - name: Validate documented training data
         run: python -m rus_model.prepare_data --min-bytes 10000
