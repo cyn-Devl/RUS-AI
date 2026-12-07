@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "status": "architecture_plan_not_trained",
-  "note": "RUS Base is the current experimental architecture target. Other tiers remain plans only; none are trained or available as product models.",
+  "note": "RUS Base is the current experimental architecture target. Other tiers remain plans only; none are trained or available as product models. Larger profiles require proportionally more approved data and compute.",
   "tiers": [
     {
       "id": "rus-base",
       "name": "RUS Base",
       "plan": "Free",
       "price_usd_monthly": 0,
-      "width": 192,
-      "layers": 6,
-      "heads": 6,
-      "context": 512,
-      "vocab_size": 512,
+      "width": 256,
+      "layers": 8,
+      "heads": 8,
+      "context": 1024,
+      "vocab_size": 2048,
       "dropout": 0.1,
       "status": "prototype"
     },
@@ -21,11 +21,11 @@
       "name": "RUSaric",
       "plan": "Pro",
       "price_usd_monthly": 5,
-      "width": 256,
-      "layers": 8,
-      "heads": 8,
-      "context": 768,
-      "vocab_size": 2048,
+      "width": 320,
+      "layers": 10,
+      "heads": 10,
+      "context": 1536,
+      "vocab_size": 4096,
       "dropout": 0.1,
       "status": "planned"
     },
@@ -34,11 +34,11 @@
       "name": "RusSA",
       "plan": "Ultra",
       "price_usd_monthly": 20,
-      "width": 384,
-      "layers": 10,
+      "width": 448,
+      "layers": 12,
       "heads": 8,
-      "context": 1024,
-      "vocab_size": 4096,
+      "context": 2048,
+      "vocab_size": 8192,
       "dropout": 0.1,
       "status": "planned"
     },
@@ -47,11 +47,11 @@
       "name": "BrusRuss",
       "plan": "Top tier",
       "price_usd_monthly": 50,
-      "width": 512,
-      "layers": 12,
+      "width": 640,
+      "layers": 16,
       "heads": 8,
-      "context": 2048,
-      "vocab_size": 8192,
+      "context": 3072,
+      "vocab_size": 16384,
       "dropout": 0.1,
       "status": "planned"
     }
@@ -64,4 +64,4 @@
     "Test inference on supported Android devices without crashing app startup.",
     "Keep subscription entitlements separate from model inference and never trust a client-only tier flag."
   ]
-}
+}\n
