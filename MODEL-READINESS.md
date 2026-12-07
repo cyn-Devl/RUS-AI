@@ -8,7 +8,7 @@ RUS v0.0.3 remains the current release. v0.0.4 is development-only until every g
 - The neural network is an experimental decoder-only Transformer trained from random initialization. Its development architecture has been increased to 256 hidden width, 8 layers, 8 heads, 1,024-token context, and 6,842,880 parameters; this is a capacity increase, not evidence of improved answer quality.
 - The checked-in original raw corpus is about 97 KB. The manual training workflow now imports a filtered English subset of the Apache-2.0 OpenAssistant OASST1 dataset before corpus preparation. Each training run records final corpus bytes, training/validation tokens, document counts, and hashes. The filtered dataset still requires human review, and its presence does not establish general assistant capability.
 - Passing tokenizer, training-pipeline, or model-configuration tests proves that code paths execute. It does not prove that generated answers are coherent, accurate, or useful.
-- The evaluation script writes 48 held-out benchmark completions for human review. It does not provide a validated intelligence score.
+- The evaluation script writes 60 held-out benchmark completions for human review, including algebra, biology, chemistry, physics, Earth science, history, civics, social studies, economics, and JAG-style career readiness. It does not provide a validated intelligence score.
 
 ## Required work before v0.0.4
 
@@ -31,9 +31,13 @@ RUS v0.0.3 remains the current release. v0.0.4 is development-only until every g
 
 ### 3. Capability evaluation
 
-Maintain a fixed, held-out 48-prompt evaluation set with independently written examples covering:
+Maintain a fixed, held-out 60-prompt evaluation set with independently written examples covering:
 
 - Natural English, grammar, and clear explanations
+- Mathematics and algebra
+- Biology, chemistry, physics, and Earth science
+- History, civics, geography, social studies, and economics
+- JAG-style career and workplace readiness
 - Multi-turn conversation and follow-up references
 - Summarization and rewriting without changing meaning
 - Structured writing (paragraphs, essays, plans, and messages)
