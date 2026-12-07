@@ -47,11 +47,11 @@ def main():
     assert not acceptable(message("pii", None, "prompter", "An example question.", labels={"pii": {"value": 1.0}}), 2)
 
     paths = conversation_paths([root, answer, followup, second], 2)
-    assert len(paths) == 2
+    assert len(paths) == 1
     assert paths[0].startswith("User: How do I organize a small project?\nRUS: Start by defining")
-    assert "User: How do I test that milestone?" in paths[1]
-    assert "RUS: Choose a simple success condition" in paths[1]
-    print("OASST1 importer tests passed: quality filters, non-synthetic English turns, and multi-turn formatting.")
+    assert "User: How do I test that milestone?" in paths[0]
+    assert "RUS: Choose a simple success condition" in paths[0]
+    assert paths[0].count("User:") == 2 and paths[0].count("RUS:") == 2\n    print("OASST1 importer tests passed: quality filters, one longest path per conversation tree, and multi-turn formatting.")
 
 
 if __name__ == "__main__":
