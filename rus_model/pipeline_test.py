@@ -175,6 +175,30 @@ def main():
         import hashlib
         assert checkpoint["tokenizer_sha256"] == hashlib.sha256(tokenizer_path.read_bytes()).hexdigest()
 
+        # Resume must preserve the learned weights and exact tokenizer pairing.
+        resume_args = [
+            "train",
+            "--data", str(data_path),
+            "--steps", "3",
+            "--batch-size", "2",
+            "--context", "16",
+            "--vocab-size", "300",
+            "--width", "32",
+            "--layers", "1",
+            "--heads", "4",
+            "--warmup-steps", "1",
+            "--eval-interval", "1",
+            "--resume-checkpoint", str(checkpoint_path),
+            "--output", str(checkpoint_path),
+            "--tokenizer-output", str(tokenizer_path),
+        ]
+        with patch.object(sys, "argv", resume_args), contextlib.redirect_stdout(io.StringIO()):
+            train_main()
+        resumed = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
+        assert resumed["step"] == 3
+        assert resumed["resumed_from_step"] == 2
+        assert resumed["tokenizer_sha256"] == checkpoint["tokenizer_sha256"]
+
         # Exercise actual checkpoint loading and neural generation, then carry
         # the generated assistant turn into a follow-up request.
         neural_chat = RUSChat(checkpoint_path, tokenizer_path, device="cpu")
