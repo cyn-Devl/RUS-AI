@@ -80,6 +80,8 @@ def main():
                 "reviewer_notes": "",
                 "checkpoint_sha256": checkpoint_hash,
                 "tokenizer_sha256": hashlib.sha256(tokenizer_path.read_bytes()).hexdigest(),
+                "tokenizer_version": 2,
+                "pad_token_id": tokenizer.PAD_TOKEN_ID,
                 "training_split_sha256": checkpoint.get("training_split_sha256"),
                 "validation_split_sha256": checkpoint.get("validation_split_sha256"),
                 "source_manifest_sha256": checkpoint.get("source_manifest_sha256"),
