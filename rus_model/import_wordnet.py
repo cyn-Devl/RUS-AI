@@ -1,7 +1,7 @@
 """Import Princeton WordNet 3.0 lexical definitions into RUS training examples.
 
-The importer preserves the upstream license and writes provenance metadata.
-It does not download pretrained model weights or use an external model.
+The importer writes the WordNet license notice text bundled with this project.
+Review the official license before redistribution or commercial use.
 """
 import argparse
 import re
@@ -136,8 +136,8 @@ def main():
     license_path.parent.mkdir(parents=True, exist_ok=True)
     license_path.write_text(LICENSE_NOTICE + "\\n", encoding="utf-8")
     print(f"Imported {len(examples):,} WordNet lexical examples -> {output} ({output.stat().st_size:,} bytes)")
-    print(f"Copied complete upstream license -> {license_path}")
-    print("Preserve this complete license notice with all copies and distributions.")
+    print(f"Wrote the project-bundled WordNet license notice -> {license_path}")
+    print("Compare this notice with the official current license before redistribution or commercial use.")
     print("WordNet entries are lexical reference data; they do not replace conversation training.")
 
 
