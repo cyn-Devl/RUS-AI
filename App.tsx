@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { makeRedirectUri } from "expo-auth-session";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./src/lib/supabase";
 import { getPreviewReply } from "./src/ai/localReply";
+import { deleteGuestChat, readGuestChats, upsertGuestChat, type GuestConversation } from "./src/ai/chatMemory";
 
 WebBrowser.maybeCompleteAuthSession();
 const RUS_ICON = require("./assets/rus-crab.png");
@@ -50,12 +52,14 @@ export default function App() {
   }, [session]);
 
   useEffect(() => {
-    if (!session || !activeConversation) {
-      if (!activeConversation) setMessages([]);
-      return;
-    }
+    if (!activeConversation) { setMessages([]); return; }
     let cancelled = false;
     void (async () => {
+      if (!session) {
+        const chats = await readGuestChats(AsyncStorage);
+        if (!cancelled) setMessages(chats.find((chat) => chat.id === activeConversation)?.messages ?? []);
+        return;
+      }
       const { data, error } = await supabase.from("messages")
         .select("id,role,content").eq("conversation_id", activeConversation)
         .order("created_at", { ascending: true });
@@ -107,12 +111,35 @@ export default function App() {
   async function sendMessage() {
     const text = prompt.trim();
     if (!text || busy) return;
+    setBusy(true); setNotice("");
     if (!session) {
-      setNotice("Sign in with Google to save chats to your account.");
-      setDrawerOpen(true);
+      const conversationId = activeConversation ?? "guest-" + Date.now();
+      const existing = (await readGuestChats(AsyncStorage)).find((chat) => chat.id === conversationId);
+      const userMessage = { id: "user-" + Date.now(), role: "user" as const, text };
+      const history = [...(existing?.messages ?? messages), userMessage];
+      const reply = getPreviewReply(text, history);
+      const assistantMessage = { id: "rus-" + Date.now(), role: "rus" as const, text: reply };
+      const updatedAt = new Date().toISOString();
+      const chat: GuestConversation = {
+        id: conversationId,
+        title: existing?.title ?? text.slice(0, 48) || "New chat",
+        updated_at: updatedAt,
+        messages: [...history, assistantMessage]
+      };
+      try {
+        const chats = await upsertGuestChat(AsyncStorage, chat);
+        setConversations(chats.map(({ id, title, updated_at }) => ({ id, title, updated_at })));
+        setActiveConversation(conversationId);
+        setMessages(chat.messages);
+        setPrompt("");
+        setNotice("Saved on this device. Sign in to sync chats across devices.");
+      } catch {
+        setMessages((current) => [...current, userMessage, assistantMessage]);
+        setNotice("RUS replied, but this chat couldn't be saved on this device.");
+      }
+      setBusy(false);
       return;
     }
-    setBusy(true); setNotice("");
     let conversationId = activeConversation;
     if (!conversationId) {
       const { data, error } = await supabase.from("conversations")
@@ -151,6 +178,14 @@ export default function App() {
   }
 
   async function deleteConversation(id: string) {
+    if (!session) {
+      try {
+        const chats = await deleteGuestChat(AsyncStorage, id);
+        setConversations(chats.map(({ id: chatId, title, updated_at }) => ({ id: chatId, title, updated_at })));
+        if (activeConversation === id) newConversation();
+      } catch { setNotice("Couldn't delete that chat."); }
+      return;
+    }
     const { error } = await supabase.from("conversations").delete().eq("id", id);
     if (error) { setNotice("Couldn't delete that chat."); return; }
     setConversations((current) => current.filter((c) => c.id !== id));
@@ -215,7 +250,7 @@ export default function App() {
               <Pressable style={styles.historyDelete} onPress={() => deleteConversation(c.id)}><Text style={styles.historyDeleteText}>×</Text></Pressable>
             </View>)}
             {session && conversations.length === 0 ? <Text style={styles.emptyHistory}>Your saved chats will appear here.</Text> : null}
-            {!session ? <Text style={styles.emptyHistory}>Sign in to sync chats across devices.</Text> : null}
+            {!session ? <Text style={styles.emptyHistory}>Your chats are saved on this device. Sign in to sync across devices.</Text> : null}
           </ScrollView>
           <View style={styles.drawerBottom}><Text style={styles.statusLabel}>SYSTEM STATUS</Text><Text style={styles.statusValue}>●  Ready</Text>
             <Pressable style={styles.drawerItem} onPress={() => setDrawerOpen(false)}><Text style={styles.drawerItemText}>⚙   Settings</Text></Pressable>
