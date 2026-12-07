@@ -12,7 +12,9 @@ def main():
     sample = "Hello RUS! Bonjour, 世界 🦀"
     tokenizer = ByteBPETokenizer.train((sample * 30).encode("utf-8"), vocab_size=300)
     encoded = tokenizer.encode(sample)
+    assert encoded and min(encoded) > tokenizer.PAD_TOKEN_ID
     assert tokenizer.decode(encoded) == sample
+    assert tokenizer.decode([tokenizer.PAD_TOKEN_ID] + encoded) == sample
 
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "tokenizer.json"
