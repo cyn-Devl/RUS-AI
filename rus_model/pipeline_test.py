@@ -165,6 +165,8 @@ def main():
             export_onnx_main()
         assert onnx_path.is_file() and onnx_path.stat().st_size > 0
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        assert manifest["format_version"] == 2
+        assert manifest["architecture_version"] == RUSModel.ARCHITECTURE_VERSION
         assert manifest["vocab_size"] == saved_tokenizer.vocab_size
         assert manifest["tokenizer_version"] == 2
         assert manifest["pad_token_id"] == saved_tokenizer.PAD_TOKEN_ID
