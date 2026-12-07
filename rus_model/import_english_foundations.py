@@ -18,7 +18,7 @@ LESSONS = [
     ("What is a subject in a sentence?", "The subject tells who or what the sentence is about. In 'The small bird sings,' the subject is 'The small bird.'"),
     ("What is a predicate?", "The predicate says something about the subject and normally contains the verb. In 'The small bird sings loudly,' the predicate is 'sings loudly.'"),
     ("How do I make a complete sentence?", "A complete sentence expresses a finished thought and normally has a subject and a predicate. 'The student laughed.' is complete; 'Because the student' is not."),
-    ("What is subject-verb agreement?", "The verb must agree with its subject in number. Use 'The dog runs' for one dog and 'The dogs run' for more than one dog."),
+    ("What is subject-verb agreement?", "Subject-verb agreement means the verb must agree with its subject in number. Use 'The dog runs' for one dog and 'The dogs run' for more than one dog."),
     ("When do I use a or an?", "Use a before a consonant sound and an before a vowel sound. Say 'a university' because university begins with a /y/ sound, and 'an hour' because the h is silent."),
     ("What is the difference between their, there, and they're?", "Their shows ownership, there refers to a place or introduces an idea, and they're means 'they are.' Example: They're putting their bags over there."),
     ("What is the difference between your and you're?", "Your shows ownership, as in 'your notebook.' You're means 'you are,' as in 'you're ready.'"),
