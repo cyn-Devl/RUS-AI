@@ -195,8 +195,9 @@ def main():
         with patch.object(sys, "argv", resume_args), contextlib.redirect_stdout(io.StringIO()):
             train_main()
         resumed = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
-        assert resumed["step"] == 3
-        assert resumed["resumed_from_step"] == 2
+        assert resumed["last_training_step"] == 3
+        assert resumed["resumed_from_step"] == checkpoint["step"]
+        assert resumed["step"] <= resumed["last_training_step"]
         assert resumed["tokenizer_sha256"] == checkpoint["tokenizer_sha256"]
 
         # Exercise actual checkpoint loading and neural generation, then carry
