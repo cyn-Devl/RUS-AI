@@ -41,6 +41,7 @@ jobs:
           python -m rus_model.benchmark_test
           python -m rus_model.import_oasst1_test
           python -m rus_model.prepare_data_test
+          python -m rus_model.quality_gate_test
       - name: Import reviewed, licensed OpenAssistant conversations
         run: python -m rus_model.import_oasst1 --min-review-count 2
       - name: Verify and prepare permitted training corpus
@@ -85,6 +86,8 @@ jobs:
           --output evaluation/rus-benchmark.jsonl
           --tokens 140
           --seed 2026
+      - name: Reject obviously unreadable generated output
+        run: python -m rus_model.quality_gate --sample rus-sample.txt --benchmark evaluation/rus-benchmark.jsonl
       - name: Upload model, tokenizer, and evaluation
         uses: actions/upload-artifact@v4
         with:
