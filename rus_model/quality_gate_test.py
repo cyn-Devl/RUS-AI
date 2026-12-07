@@ -1,4 +1,4 @@
-from rus_model.quality_gate import assess, missing_required_facts
+from rus_model.quality_gate import assess, assess_conversation, missing_required_facts
 
 
 def main():
@@ -6,6 +6,11 @@ def main():
     assert not assess("asdf qwer zxcv", minimum_words=4)[0]
     assert not assess("the the the the the the the the", minimum_words=4)[0]
     assert not assess("aaaaaaaaaaaa repeated letters")[0]
+
+    transcript = """You: I am learning Python.\nRUS: Start with input and conditionals because they build on variables.\nYou: Why should I learn conditionals?\nRUS: Conditionals let a program choose what to do based on whether a condition is true or false."""
+    assert assess_conversation(transcript)[0]
+    assert not assess_conversation("You: Hello.\\nRUS: Only one answer here.")[0]
+    assert not assess_conversation("You: Hello.\\nRUS: asdf qwer zxcv.\\nYou: Again.\\nRUS: Another gibberish answer.")[0]
 
     assert missing_required_facts({
         "id": "RUS-009",
