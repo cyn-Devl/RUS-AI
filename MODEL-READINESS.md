@@ -9,7 +9,7 @@ RUS v0.0.3 remains the current release. v0.0.4 is development-only until every g
 - The checked-in original raw corpus is about 97 KB. The manual training workflow now imports a filtered English subset of the Apache-2.0 OpenAssistant OASST1 dataset before corpus preparation. Each training run records final corpus bytes, training/validation tokens, document counts, and hashes. The filtered dataset still requires human review, and its presence does not establish general assistant capability.
 - Passing tokenizer, training-pipeline, or model-configuration tests proves that code paths execute. It does not prove that generated answers are coherent, accurate, or useful.
 - The evaluation script writes 62 held-out benchmark completions for human review, including algebra, biology, chemistry, physics, Earth science, history, civics, social studies, economics, JAG-style career readiness, and multi-turn follow-up continuity.
-- The output gate rejects empty, extremely short, highly repetitive, or malformed text. It also checks selected unambiguous benchmark answers for required facts (such as arithmetic results, science vocabulary, and government branches), and the training workflow now generates a two-turn neural conversation that must contain at least two minimally readable assistant responses. These checks catch specific failures; they do not grade every answer, prove broad reasoning, or replace human review.
+- The output gate rejects empty, extremely short, highly repetitive, or malformed text. It also checks selected unambiguous benchmark answers for required facts (such as arithmetic results, science vocabulary, and government branches), and the training workflow now generates a two-turn neural conversation that must contain at least two readable, context-relevant assistant responses about a Python learning follow-up. These checks catch specific failures; they do not grade every answer, prove broad reasoning, or replace human review.
 - An additional original curriculum file teaches multi-turn conversational continuity, beginner Python, paragraph and essay structure, grammar, revision, summaries, source evaluation, uncertainty, and career-readiness examples. It is registered in the source manifest.
 
 ## Required work before v0.0.4
@@ -33,7 +33,7 @@ RUS v0.0.3 remains the current release. v0.0.4 is development-only until every g
 
 ### 3. Capability evaluation
 
-Maintain a fixed, held-out 60-prompt evaluation set with independently written examples covering:
+Maintain a fixed, held-out 62-prompt evaluation set with independently written examples covering:
 
 - Natural English, grammar, and clear explanations
 - Mathematics and algebra
