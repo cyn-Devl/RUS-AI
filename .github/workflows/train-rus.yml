@@ -18,6 +18,8 @@ permissions:
 jobs:
   train:
     runs-on: ubuntu-latest
+    env:
+      PYTHONUNBUFFERED: "1"
     timeout-minutes: 360
     steps:
       - name: Check out repository
@@ -51,7 +53,7 @@ jobs:
           python -m rus_model.prepare_data --min-bytes 150000
       - name: Train RUS from random initialization
         run: >-
-          python -m rus_model.train
+          python -u -m rus_model.train
           --steps "${{ inputs.steps }}"
           --batch-size 2
           --context 1024
@@ -61,6 +63,7 @@ jobs:
           --layers 8
           --heads 8
           --eval-interval 250
+          --progress-interval 10
           --warmup-steps 75
           --output checkpoints/rus-small.pt
           --tokenizer-output checkpoints/tokenizer.json
