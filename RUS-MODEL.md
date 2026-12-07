@@ -11,10 +11,10 @@ RUS is an independently trained language-model project. Its model weights start 
 - Overlapping next-token windows are built separately inside each conversation/example, so a training window never joins unrelated examples. Held-out examples are kept out of tokenizer fitting and gradient updates.
 - AdamW optimization, gradient clipping, learning-rate warmup, and cosine decay.
 - Validation is measured over the complete held-out window set at regular intervals; the best validation checkpoint is saved.
-- A fixed 28-prompt held-out capability benchmark covers English, reasoning, math, conversation, instruction following, writing, coding, uncertainty, safety, privacy, self-correction, and multi-step planning. Outputs include checkpoint and benchmark hashes for reproducible human review.
+- A fixed 48-prompt held-out capability benchmark covers English, reasoning, math, conversation, instruction following, writing, coding, uncertainty, safety, privacy, self-correction, and multi-step planning. Outputs include checkpoint and benchmark hashes for reproducible human review.
 - Smoke and pipeline tests cover multilingual tokenization, model forward/loss/generation, held-out splitting, train-only tokenizer fitting, and checkpoint/tokenizer pairing.
 
-The RUS Base prototype architecture has been expanded to 256 hidden width, 8 Transformer layers, 8 attention heads, and a 1,024-token context, totaling 7,105,024 trainable parameters (up from the earlier 128 / 4 / 4 / 192 prototype). This increases representational capacity and context length, but it does not create knowledge by itself: the current corpus is still far too small for a capable general-purpose assistant. A successful training job proves that the pipeline ran; it does not prove that generated answers are accurate or useful.
+The RUS Base prototype architecture has been expanded to 256 hidden width, 8 Transformer layers, 8 attention heads, and a 1,024-token context, totaling 7,105,024 trainable parameters (up from the earlier 128 / 4 / 4 / 192 prototype). This increases representational capacity and context length. The training workflow imports a filtered OASST1 subset before training; the resulting corpus size and token count must be recorded by each run, and model quality still requires human-reviewed evaluation. A successful training job proves that the pipeline ran; it does not prove that generated answers are accurate or useful.
 
 ## Training material
 
@@ -26,7 +26,7 @@ The repository includes original project-authored examples covering:
 - Planning, decision-making, project work, creative writing, and game/UI design.
 - Privacy, security, source evaluation, and responsible assistant behavior.
 
-These examples are written specifically for this project. They are not copied from a textbook or generated through another model API. The checked-in original raw examples total about 97 KB before tokenization. The training workflow now imports a filtered English subset of the Apache-2.0 OpenAssistant OASST1 dataset; its resulting size is measured during the run and is not assumed in advance. The checked-in `data/train.txt` is a smaller generated snapshot and is not the complete raw corpus. Run corpus preparation before every training experiment. Even the combined raw corpus is far too small to create a generally capable assistant; more high-quality, varied, permitted material is the biggest requirement for meaningful capability gains.
+These examples are written specifically for this project. They are not copied from a textbook or generated through another model API. The checked-in original raw examples total about 97 KB before tokenization. The manual training workflow downloads and filters English conversations from the Apache-2.0 OpenAssistant OASST1 dataset, then combines the filtered file with the original examples. The resulting corpus size, document count, and token count are measured during each run rather than guessed. Automated filters are imperfect, so the imported data still needs quality review. The checked-in `data/train.txt` is a smaller generated snapshot and is not the complete raw corpus.
 
 ## Data rules
 
@@ -48,20 +48,22 @@ The preparation step checks the source manifest and basic file integrity. It doe
 
 ## Train from scratch
 
-    python -m rus_model.prepare_data\n    python -m rus_model.train --steps 1000
+    python -m rus_model.import_oasst1 --min-review-count 2
+    python -m rus_model.prepare_data --min-bytes 100000
+    python -m rus_model.train --steps 1500 --width 256 --layers 8 --heads 8 --context 1024 --vocab-size 2048
 
 Training writes:
 
 - `checkpoints/rus-small.pt` — the best held-out validation checkpoint.
 - `checkpoints/tokenizer.json` — the tokenizer that must stay paired with that checkpoint.
 
-The trainer splits blank-line-delimited conversation/example blocks before fitting the tokenizer, keeps validation blocks out of gradient updates, and builds windows within each block (never across unrelated examples). It automatically chooses the longest window supported by at least one training and one validation example, while keeping the model's configured context at up to 1,024 tokens; the actual training window length is recorded in each checkpoint. It then warms up the learning rate and decays it gradually. The validation loss is useful for comparing experiments, but it is not a direct score for helpfulness or factual accuracy.
+The trainer splits blank-line-delimited conversation/example blocks before fitting the tokenizer, keeps validation blocks out of gradient updates, and builds windows within each block (never across unrelated examples). It automatically chooses the longest context supported by training and validation examples, then right-pads shorter examples with a reserved padding token whose target positions are excluded from the loss. This lets short examples contribute without joining unrelated examples; the actual training sequence length is recorded in each checkpoint. It then warms up the learning rate and decays it gradually. The validation loss is useful for comparing experiments, but it is not a direct score for helpfulness or factual accuracy.
 
 ## Evaluate a checkpoint
 
     python -m rus_model.evaluate
 
-The evaluation script generates answers to the held-out 28-prompt benchmark and saves JSONL records to `evaluation/rus-benchmark.jsonl`. Each record includes the rubric, checkpoint hash, decoding settings, and blank human-review fields. Run `python -m rus_model.benchmark_test` to verify benchmark coverage. The script deliberately does not assign an automatic intelligence score. Review answers against their rubrics for correctness, clarity, relevance, safety, and instruction following.
+The evaluation script generates answers to the held-out 48-prompt benchmark and saves JSONL records to `evaluation/rus-benchmark.jsonl`. Each record includes the rubric, checkpoint hash, decoding settings, and blank human-review fields. Run `python -m rus_model.benchmark_test` to verify benchmark coverage. The script deliberately does not assign an automatic intelligence score. Review answers against their rubrics for correctness, clarity, relevance, safety, and instruction following.
 
 Generate one custom sample with:
 
