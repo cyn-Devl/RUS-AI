@@ -13,6 +13,7 @@ import torch
 
 from rus_model.model import RUSModel
 from rus_model.tokenizer import ByteBPETokenizer
+from rus_model.chat import extract_reply
 
 
 def main():
@@ -72,6 +73,7 @@ def main():
             )[0]
             full_text = tokenizer.decode(generated.tolist())
             answer = full_text[len(prompt):] if full_text.startswith(prompt) else full_text
+            answer = extract_reply(answer)
             record = {
                 "id": item["id"],
                 "category": item["category"],
