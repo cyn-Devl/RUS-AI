@@ -165,6 +165,8 @@ def main():
         assert onnx_path.is_file() and onnx_path.stat().st_size > 0
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         assert manifest["vocab_size"] == saved_tokenizer.vocab_size
+        assert manifest["tokenizer_version"] == 2
+        assert manifest["pad_token_id"] == saved_tokenizer.PAD_TOKEN_ID
         assert manifest["verified_max_absolute_error"] < 1e-3
 
     print("RUS pipeline tests passed: deterministic held-out split, train-only tokenizer, windows, training, checkpoint, tokenizer pairing, and ONNX parity.")
