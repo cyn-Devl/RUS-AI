@@ -46,6 +46,14 @@ REQUIRED_FACTS = {
         [r"\bprofessionalism\b"], [r"\bproblem.solving\b"],
         [r"\breliability\b"],
     ],
+    "RUS-061": [
+        [r"\binput\b", r"\bconditionals?\b", r"\bloops?\b"],
+        [r"\bvariables?\b", r"\bprint\b"],
+    ],
+    "RUS-062": [
+        [r"\bteamwork\b"], [r"\bcommunication\b"],
+        [r"\bsupporting ideas?\b", r"\bdetails?\b"],
+    ],
 }
 
 
