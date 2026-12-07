@@ -4,7 +4,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
-from rus_model.audit_corpus import audit_text, main
+from rus_model.audit_corpus import audit_text, main as audit_main
 
 
 def main():
@@ -42,7 +42,7 @@ def main():
             "--max-duplicate-ratio", "0.30",
         ]
         with patch("sys.argv", args), contextlib.redirect_stdout(io.StringIO()):
-            main()
+            audit_main()
         failing_args = args[:-1] + ["0.10"]
         with patch("sys.argv", failing_args), contextlib.redirect_stdout(io.StringIO()):
             try:
