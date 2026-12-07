@@ -15,8 +15,10 @@ test("RUS does not invent an answer for unsupported live information", () => {
   assert.match(getPreviewReply("what is the weather right now"), /can't check live weather/i);
 });
 
-test("RUS is honest about persistent memory not being implemented", () => {
-  assert.match(getPreviewReply("remember that my project is called RUS"), /persistent personal memory isn't implemented/i);
+test("RUS explains saved conversation history without claiming cross-chat memory", () => {
+  const reply = getPreviewReply("remember that my project is called RUS");
+  assert.match(reply, /messages saved in this conversation/i);
+  assert.match(reply, /separate conversations/i);
 });
 
 test("RUS uses recent user-turn context without claiming understanding it does not have", () => {
