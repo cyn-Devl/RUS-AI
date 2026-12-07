@@ -13,15 +13,15 @@ RUS is an independently trained language-model project. Its model weights start 
 - Training masks out User prompt tokens for role-labeled dialogues and computes loss on RUS assistant response tokens only. Unlabeled educational and writing examples remain fully trained. This directs the model's learning toward producing answers rather than imitating the user's side of a conversation.
 - AdamW optimization, gradient clipping, learning-rate warmup, and cosine decay.
 - Validation is measured over held-out windows; the best validation checkpoint is saved.
-- A fixed 48-prompt held-out benchmark covers English, reasoning, math, conversation, instruction following, writing, coding/debugging, science, multilingual translation, summarization, structured output, uncertainty, fact-checking, safety, privacy, self-correction, and multi-step planning.
+- A fixed 62-prompt held-out benchmark covers English, reasoning, math, conversation, instruction following, writing, coding/debugging, science, multilingual translation, summarization, structured output, uncertainty, fact-checking, safety, privacy, self-correction, and multi-step planning.
 - The `rus_model.chat` runtime loads a compatible checkpoint and paired tokenizer, formats multi-turn User/RUS history, generates the next response with the neural model, and stops at the trained end-of-turn marker or the next role marker.
 - Tests cover model mechanics, data preparation, conversation formatting, and response boundaries.
 
-The RUS Base prototype uses 256 hidden width, 8 Transformer layers, 8 attention heads, RMSNorm, SwiGLU, and a 1,024-token context. This architecture does not guarantee useful answers without sufficient training and evaluation. The workflow defaults to 2,000 CPU training steps. Each run records corpus size, document/token counts, architecture, checkpoint step, and held-out loss. Training completion alone is not evidence of assistant capability.
+The RUS Base prototype uses 256 hidden width, 8 Transformer layers, 8 attention heads, RMSNorm, SwiGLU, and a 1,024-token context. This architecture does not guarantee useful answers without sufficient training and evaluation. The workflow defaults to 10,000 CPU training steps. Each run records corpus size, document/token counts, architecture, checkpoint step, and held-out loss. Training completion alone is not evidence of assistant capability.
 
 ## Training material
 
-The project includes original examples for conversation, explanations, English writing, mathematics, science, programming, debugging, planning, privacy, and responsible AI. The checked-in original raw examples total about 97 KB before tokenization. The manual workflow imports a filtered English subset of Apache-2.0 OpenAssistant OASST1 and combines it with the project-authored corpus. Actual size and counts are measured during each run. Automated filtering is imperfect; review data before training.
+The project includes original examples for conversation, explanations, English writing, mathematics, science, programming, debugging, planning, privacy, and responsible AI. The checked-in original raw examples total about 97 KB before tokenization. The manual workflow imports a filtered English subset of Apache-2.0 OpenAssistant OASST1 and combines it with the project-authored corpus, including additional multi-turn English-writing and conversation examples. Actual size and counts are measured during each run. Automated filtering is imperfect; review data before training.
 
 ## Data rules
 
@@ -44,7 +44,7 @@ Preparation checks source provenance and basic formatting. It does not independe
 
     python -m rus_model.import_oasst1 --min-review-count 2
     python -m rus_model.prepare_data --min-bytes 150000
-    python -m rus_model.train --steps 2000 --width 256 --layers 8 --heads 8 --context 1024 --vocab-size 1024 --tokenizer-bytes 150000
+    python -m rus_model.train --steps 10000 --width 256 --layers 8 --heads 8 --context 1024 --vocab-size 1024 --tokenizer-bytes 150000
 
 Training writes `checkpoints/rus-small.pt` and its paired `checkpoints/tokenizer.json`. The corpus is split by whole examples before tokenizer fitting. Training windows never cross example boundaries. For role-labeled dialogue, only RUS response tokens contribute to the training loss; user messages remain context, not prediction targets. The trainer uses a held-out validation split and records hashes and counts. Validation loss is useful for comparing experiments, but it is not a direct score for helpfulness or factual accuracy.
 
@@ -64,9 +64,9 @@ This is actual neural inference in Python, not the Android preview logic. It car
 
     python -m rus_model.evaluate
 
-The evaluator writes the 48-prompt benchmark to `evaluation/rus-benchmark.jsonl`. Human-review fields remain blank until a person scores correctness, clarity, relevance, safety, and instruction following. No automatic intelligence score is fabricated.
+The evaluator writes the 62-prompt benchmark to `evaluation/rus-benchmark.jsonl`. Human-review fields remain blank until a person scores correctness, clarity, relevance, safety, and instruction following. No automatic intelligence score is fabricated.
 
-The manual training workflow imports the approved OASST1 subset, prepares the corpus with assistant turn markers, trains from random initialization, generates a neural chat sample, exports ONNX with parity checks, and records benchmark outputs. It must be started deliberately and its artifacts reviewed. CI validation does not train a release model or build an APK.
+The manual training workflow imports the approved OASST1 subset, prepares the corpus with assistant turn markers, trains from random initialization, generates a one-turn neural sample and a two-turn follow-up conversation, applies readability and limited relevance/factual gates, exports ONNX with parity checks, and records benchmark outputs. It must be started deliberately and its artifacts reviewed. CI validation does not train a release model or build an APK.
 
 ## Roadmap
 
