@@ -11,6 +11,10 @@ def main():
     assert assess_conversation(transcript)[0]
     assert not assess_conversation("You: Hello.\nRUS: Only one answer here.")[0]
     assert not assess_conversation("You: Hello.\nRUS: asdf qwer zxcv.\nYou: Again.\nRUS: Another gibberish answer.")[0]
+    assert not assess_conversation(
+        "You: I am learning Python.\nRUS: The sky is blue and the weather is nice.\n"
+        "You: Why should I learn conditionals?\nRUS: This is a useful idea for many reasons in life."
+    )[0]
 
     assert missing_required_facts({
         "id": "RUS-009",
