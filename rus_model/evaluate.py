@@ -97,6 +97,7 @@ def main():
                 "training_documents": checkpoint.get("training_documents"),
                 "validation_documents": checkpoint.get("validation_documents"),
                 "architecture": checkpoint.get("architecture", "RUS decoder-only Transformer"),
+                "architecture_version": checkpoint.get("architecture_version"),
                 "validation_loss": checkpoint.get("validation_loss"),
                 "seed": args.seed + index,
                 "decoding": {
