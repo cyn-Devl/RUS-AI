@@ -59,7 +59,8 @@ def main():
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(corpus, encoding='utf-8')
-    print(f'Prepared {total_files} approved files: {size:,} UTF-8 bytes -> {output}')
+    document_count = sum(1 for block in corpus.split('\n\n') if block.strip())
+    print(f'Prepared {total_files} approved files and {document_count:,} independent examples: {size:,} UTF-8 bytes -> {output}')
     print('This checks provenance and basic formatting, not content quality or legal advice. Review sources before training.')
 
 if __name__ == '__main__':
