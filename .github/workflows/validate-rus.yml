@@ -25,6 +25,10 @@ on:
       - "requirements-model.txt"
       - ".github/workflows/**"
 
+concurrency:
+  group: rus-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
