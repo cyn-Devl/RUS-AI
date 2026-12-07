@@ -36,6 +36,7 @@ jobs:
       - name: Validate training and evaluation code
         run: |
           python -m rus_model.pipeline_test
+          python -m rus_model.chat_test
           python -m rus_model.tier_test
           python -m rus_model.benchmark_test
           python -m rus_model.import_oasst1_test
@@ -62,16 +63,13 @@ jobs:
           --warmup-steps 75
           --output checkpoints/rus-small.pt
           --tokenizer-output checkpoints/tokenizer.json
-      - name: Generate a clean sample from the trained checkpoint
+      - name: Generate a neural RUS conversation sample
         run: >-
-          python -m rus_model.generate
+          python -m rus_model.chat
           --checkpoint checkpoints/rus-small.pt
           --tokenizer checkpoints/tokenizer.json
-          --prompt "User: What can you help me with? RUS:"
-          --tokens 180
-          --temperature 0.7
-          --top-k 30
-          --top-p 0.9 > rus-sample.txt
+          --once "What can you help me with?"
+          --max-new-tokens 180 > rus-sample.txt
       - name: Export ONNX model and verify runtime parity
         run: >-
           python -m rus_model.export_onnx
