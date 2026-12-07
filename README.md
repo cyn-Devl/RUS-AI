@@ -14,7 +14,7 @@ The app's chat interface is currently a UI preview and is not yet connected to t
 
 ## Train RUS
 
-Open Actions, select Train RUS prototype, and choose Run workflow. The default is 1,500 steps. The workflow tests the pipeline, imports and filters OASST1, deduplicates approved examples, prepares the corpus, trains from random initialization, generates a sample, verifies ONNX parity, runs the 48-prompt benchmark, and uploads the checkpoint, tokenizer, model export, and evaluation report as the rus-training-results artifact.
+Open Actions, select Train RUS prototype, and choose Run workflow. The default is 1,000 steps. The workflow tests the pipeline, imports and filters OASST1, deduplicates approved examples, prepares the corpus, trains from random initialization, generates a sample, verifies ONNX parity, runs the 48-prompt benchmark, and uploads the checkpoint, tokenizer, model export, and evaluation report as the rus-training-results artifact.
 
 See RUS-MODEL.md for data rules, commands, limitations, and the roadmap.
 
