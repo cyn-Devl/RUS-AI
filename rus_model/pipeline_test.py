@@ -10,6 +10,7 @@ from unittest.mock import patch
 import torch
 
 from rus_model.model import RUSModel
+from rus_model.chat import RUSChat
 from rus_model.train import (
     main as train_main,
     assistant_target_mask,
@@ -173,6 +174,24 @@ def main():
         assert "assistant-response-only" in checkpoint["training_objective"]
         import hashlib
         assert checkpoint["tokenizer_sha256"] == hashlib.sha256(tokenizer_path.read_bytes()).hexdigest()
+
+        # Exercise actual checkpoint loading and neural generation, then carry
+        # the generated assistant turn into a follow-up request.
+        neural_chat = RUSChat(checkpoint_path, tokenizer_path, device="cpu")
+        first_answer = neural_chat.reply(
+            [("user", "I am learning Python. What should I study next?")],
+            max_new_tokens=4,
+        )
+        assert isinstance(first_answer, str)
+        second_answer = neural_chat.reply(
+            [
+                ("user", "I am learning Python. What should I study next?"),
+                ("rus", first_answer),
+                ("user", "Why is that a useful next step?"),
+            ],
+            max_new_tokens=4,
+        )
+        assert isinstance(second_answer, str)
 
         onnx_path = root / "rus-test.onnx"
         manifest_path = root / "rus-test.json"
