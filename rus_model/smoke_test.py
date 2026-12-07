@@ -15,6 +15,10 @@ def main():
     assert encoded and min(encoded) > tokenizer.PAD_TOKEN_ID
     assert tokenizer.decode(encoded) == sample
     assert tokenizer.decode([tokenizer.PAD_TOKEN_ID] + encoded) == sample
+    nul_encoded = tokenizer.encode("\\x00")
+    assert nul_encoded == [1]
+    assert tokenizer.decode(nul_encoded) == "\\x00"
+    assert tokenizer.decode([tokenizer.PAD_TOKEN_ID, *nul_encoded]) == "\\x00"
 
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "tokenizer.json"
