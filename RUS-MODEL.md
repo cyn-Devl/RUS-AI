@@ -12,9 +12,10 @@ RUS is an independently trained language-model project. Its model weights start 
 - AdamW optimization, gradient clipping, learning-rate warmup, and cosine decay.
 - Validation is measured over the complete held-out window set at regular intervals; the best validation checkpoint is saved.
 - A fixed 48-prompt held-out capability benchmark covers English, reasoning, math, conversation, instruction following, writing, coding/debugging, science, multilingual translation, summarization, structured output, uncertainty, fact-checking, safety, privacy, self-correction, and multi-step planning. Outputs include checkpoint and benchmark hashes for reproducible human review.
-- Smoke and pipeline tests cover multilingual tokenization, model forward/loss/generation, held-out splitting, train-only tokenizer fitting, and checkpoint/tokenizer pairing.
+- The `rus_model.chat` runtime loads a compatible checkpoint and paired tokenizer, formats multi-turn User/RUS history, generates a response with the neural model, and cuts off at the next role marker. It rejects incompatible checkpoints and mismatched tokenizers.
+- Smoke and pipeline tests cover multilingual tokenization, model forward/loss/generation, held-out splitting, train-only tokenizer fitting, checkpoint/tokenizer pairing, and neural chat turn formatting.
 
-The RUS Base prototype uses 256 hidden width, 8 Transformer layers, 8 attention heads, RMSNorm, SwiGLU gated feed-forward blocks, and a 1,024-token context. The architecture is versioned so older checkpoints are not silently mistaken for compatible weights. This increases model sophistication, but does not guarantee better answers without sufficient training data and evaluation. The development training workflow imports a filtered OASST1 subset before training and defaults to 2,000 CPU training steps. Each run records the actual corpus size, document count, token count, architecture, checkpoint step, and held-out loss. A successful run only proves the pipeline executed; generated answers still require human-reviewed evaluation. A successful training job proves that the pipeline ran; it does not prove that generated answers are accurate or useful.
+The RUS Base prototype uses 256 hidden width, 8 Transformer layers, 8 attention heads, RMSNorm, SwiGLU gated feed-forward blocks, and a 1,024-token context. The architecture is versioned so older checkpoints are not silently mistaken for compatible weights. The development training workflow imports a filtered OASST1 subset before training and defaults to 2,000 CPU training steps. Each run records the actual corpus size, document count, token count, architecture, checkpoint step, and held-out loss. A successful run only proves the pipeline executed; generated answers still require human-reviewed evaluation. A successful training job proves that the pipeline ran; it does not prove that generated answers are accurate or useful.
 
 ## Training material
 
@@ -45,11 +46,12 @@ The preparation step checks the source manifest and basic file integrity. It doe
     python -m pip install -r requirements-model.txt
     python -m rus_model.smoke_test
     python -m rus_model.pipeline_test
+    python -m rus_model.chat_test
 
 ## Train from scratch
 
     python -m rus_model.import_oasst1 --min-review-count 2
-    python -m rus_model.prepare_data --min-bytes 100000
+    python -m rus_model.prepare_data --min-bytes 150000
     python -m rus_model.train --steps 2000 --width 256 --layers 8 --heads 8 --context 1024 --vocab-size 1024 --tokenizer-bytes 150000
 
 Training writes:
@@ -59,28 +61,36 @@ Training writes:
 
 The trainer splits blank-line-delimited conversation/example blocks before fitting the tokenizer, keeps validation blocks out of gradient updates, and builds windows within each block (never across unrelated examples). It automatically chooses the longest context supported by training and validation examples, then right-pads shorter examples with a reserved padding token whose target positions are excluded from the loss. This lets short examples contribute without joining unrelated examples; the actual training sequence length is recorded in each checkpoint. It then warms up the learning rate and decays it gradually. The validation loss is useful for comparing experiments, but it is not a direct score for helpfulness or factual accuracy.
 
+## Chat with the neural model
+
+Once a compatible checkpoint and its matching tokenizer exist:
+
+    python -m rus_model.chat
+
+For a single neural response:
+
+    python -m rus_model.chat --once "What can you help me with?"
+
+The chat runner is real neural inference in Python, not the Android preview logic. It carries prior turns in the prompt, preserves the newest context when the context window is full, and stops the displayed answer at the next User/RUS role marker. The current model has no dedicated end-of-turn token, so role-boundary trimming is a practical first step, not a substitute for training a proper stop token.
+
 ## Evaluate a checkpoint
 
     python -m rus_model.evaluate
 
 The evaluation script generates answers to the held-out 48-prompt benchmark and saves JSONL records to `evaluation/rus-benchmark.jsonl`. Each record includes the rubric, checkpoint hash, decoding settings, and blank human-review fields. Run `python -m rus_model.benchmark_test` to verify benchmark coverage. The script deliberately does not assign an automatic intelligence score. Review answers against their rubrics for correctness, clarity, relevance, safety, and instruction following.
 
-Generate one custom sample with:
-
-    python -m rus_model.generate --prompt $'User: What is a neural network?\nRUS:'
-
-The manual GitHub Actions training workflow imports the approved OASST1 subset, prepares the documented corpus, trains from random initialization (2,000 steps by default), generates samples, exports ONNX with parity checks, and records benchmark outputs. It must be started deliberately and its outputs reviewed; CI validation does not train a release model or build an APK.
+The manual GitHub Actions training workflow imports the approved OASST1 subset, prepares the documented corpus, trains from random initialization (2,000 steps by default), generates a response through the neural chat runner, exports ONNX with parity checks, and records benchmark outputs. It must be started deliberately and its outputs reviewed; CI validation does not train a release model or build an APK.
 
 ## Roadmap
 
-1. Continue expanding and reviewing original or properly licensed training material.
-2. Compare model versions using the same held-out sections and fixed evaluation prompts.
-3. Inspect failure cases before changing the data, tokenizer, architecture, or training schedule.
-4. Increase model size and context only when data volume and available compute justify the cost.
-5. Build a secure on-device inference runtime and connect it to the Android interface after model quality is sufficient.
+1. Expand and review original or properly licensed multi-turn assistant conversations; prioritize high-quality assistant answers over raw corpus size.
+2. Improve the training objective and response boundaries so RUS learns complete assistant turns rather than only continuing arbitrary text.
+3. Run training on the development branch, inspect generated multi-turn conversations, and score the held-out benchmark manually.
+4. Add a dedicated end-of-turn token and train the model to stop cleanly.
+5. Integrate the verified neural model into Android behind a lazy, failure-safe native runtime boundary. The app must still launch if an optional model runtime is unavailable.
+6. Only increase model size and context when corpus size, compute, and evaluation results justify it.
 
-The Android chat screen is currently a UI preview; it is not yet connected to this PyTorch model. The trained checkpoint is not an APK and cannot run in the app by itself. A separate on-device inference integration is still required.
-
+The Android chat screen is currently a UI preview and still uses scripted preview replies. It is not yet connected to this PyTorch model or the ONNX export. The neural chat runner is a separate local Python interface, not an Android feature. The trained checkpoint is not an APK and cannot run in the app by itself.
 
 ## Model family plan
 
@@ -93,15 +103,6 @@ The machine-readable target profiles live in `rus_model/tiers.json`. They descri
 | RusSA | Ultra | 448 / 12 | 2,048 |
 | BrusRuss | Top tier | 640 / 16 | 3,072 |
 
-These are **architecture targets, not available models**. RUS Base has an expanded experimental architecture, but no capable release checkpoint has been trained or evaluated yet. The other profiles must not be advertised as working AI models until their weights are trained, evaluated, exported, and tested on supported Android devices.
+These are **architecture targets, not available models**. RUS Base has an experimental architecture, but no capable release checkpoint has been trained or evaluated yet. The other profiles must not be advertised as working AI models until their weights are trained, evaluated, exported, and tested on supported Android devices.
 
 A larger network is not automatically more knowledgeable. Each tier needs enough high-quality, permitted training data, compute, evaluation, and memory/latency testing. The same benchmark prompts should be used for every tier so capability and speed comparisons are meaningful. Subscription access must be verified securely outside the Android client; hiding a model selector is not access control.
-
-## Immediate capability priorities
-
-1. Grow the corpus with original or properly licensed examples across conversation, factual explanation, mathematics, coding, writing, multilingual use, and uncertainty handling.
-2. Move from raw next-token examples toward carefully formatted multi-turn assistant conversations while retaining held-out source sections.
-3. Add automated data-quality checks for duplicates, malformed turns, empty answers, and train/validation leakage.
-4. Evaluate answers for relevance, correctness, instruction following, repetition, and calibration—not validation loss alone.
-5. Only increase model size after the corpus and available training compute justify it.
-6. Reintroduce Android inference behind a lazy, failure-safe runtime boundary. A missing or incompatible native model must never prevent the chat app from launching.
