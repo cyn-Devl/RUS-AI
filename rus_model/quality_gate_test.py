@@ -28,6 +28,15 @@ def main():
         "id": "RUS-051",
         "answer": "Photosynthesis uses carbon dioxide and water to make sugar and release oxygen."
     }) == []
+
+    assert missing_required_facts({
+        "id": "RUS-061",
+        "answer": "Learn input and conditionals next. They build on variables and print statements."
+    }) == []
+    assert missing_required_facts({
+        "id": "RUS-062",
+        "answer": "A topic sentence about teamwork can explain why communication matters. Add supporting details about listening and sharing information."
+    }) == []
     print("RUS output quality-gate tests passed.")
 
 
