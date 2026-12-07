@@ -84,7 +84,14 @@ def main():
     parser = argparse.ArgumentParser(description="Audit the prepared RUS training corpus.")
     parser.add_argument("--input", default="data/train.txt")
     parser.add_argument("--output", default="evaluation/corpus-audit.json")
+    parser.add_argument("--min-bytes", type=int, default=0)
+    parser.add_argument("--min-documents", type=int, default=0)
+    parser.add_argument("--min-assistant-turns", type=int, default=0)
+    parser.add_argument("--min-unique-words", type=int, default=0)
+    parser.add_argument("--max-duplicate-ratio", type=float, default=1.0)
     args = parser.parse_args()
+    if not 0.0 <= args.max_duplicate_ratio <= 1.0:
+        raise SystemExit("--max-duplicate-ratio must be between 0 and 1.")
 
     source = Path(args.input)
     if not source.is_file():
@@ -109,6 +116,29 @@ def main():
           f"{report['printable_character_ratio']:.4f}")
     print(f"Full report: {destination}")
     print("This is a composition audit, not a model-quality score.")
+
+    failures = []
+    checks = (
+        ("bytes", args.min_bytes, report["bytes"]),
+        ("documents", args.min_documents, report["unique_documents"]),
+        ("assistant turns", args.min_assistant_turns, report["assistant_turns"]),
+        ("unique words", args.min_unique_words, report["unique_word_count"]),
+    )
+    for label, minimum, actual in checks:
+        if actual < minimum:
+            failures.append(f"{label}: {actual:,} found; need at least {minimum:,}")
+    duplicate_ratio = report["duplicate_documents"] / max(1, report["documents"])
+    if duplicate_ratio > args.max_duplicate_ratio:
+        failures.append(
+            f"duplicate document ratio: {duplicate_ratio:.1%}; "
+            f"maximum is {args.max_duplicate_ratio:.1%}"
+        )
+    if report["replacement_character_count"] or report["nul_character_count"]:
+        failures.append("corpus contains replacement or NUL characters")
+    if failures:
+        raise SystemExit("Corpus readiness gate failed:\\n- " + "\\n- ".join(failures))
+    if any((args.min_bytes, args.min_documents, args.min_assistant_turns, args.min_unique_words)):
+        print("Corpus readiness gate: PASS")
 
 
 if __name__ == "__main__":
