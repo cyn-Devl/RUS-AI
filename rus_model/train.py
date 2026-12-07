@@ -85,14 +85,14 @@ def make_document_windows(documents, tokenizer, context, stride=None):
 def assistant_target_mask(document, tokenizer, token_ids=None):
     """Mask prompt tokens so role-labeled dialogue trains RUS on its own answers."""
     token_ids = token_ids if token_ids is not None else tokenizer.encode(document)
-    role_lines = list(re.finditer(r"(?m)^[ \t]*(User|RUS)\\s*:", document, flags=re.IGNORECASE))
+    role_lines = list(re.finditer(r"(?m)^[ \t]*(User|RUS)\s*:", document, flags=re.IGNORECASE))
     spans = []
     for index, match in enumerate(role_lines):
         if match.group(1).lower() != "rus":
             continue
         end_char = role_lines[index + 1].start() if index + 1 < len(role_lines) else len(document)
         start_char = match.end()
-        while start_char < end_char and document[start_char] in " \\t":
+        while start_char < end_char and document[start_char] in " \t":
             start_char += 1
         start_byte = len(document[:start_char].encode("utf-8"))
         end_byte = len(document[:end_char].encode("utf-8"))
