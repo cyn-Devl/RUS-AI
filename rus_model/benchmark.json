@@ -370,5 +370,125 @@
     "category": "multi_turn_conversation",
     "prompt": "User: I need to write a paragraph about teamwork. RUS: What point do you want to make? User: I want to explain why communication matters. Give me a topic sentence and two supporting ideas.",
     "rubric": "Preserve the user's chosen focus, give a clear topic sentence and two relevant supporting ideas, and avoid changing the assignment topic."
+  },
+  {
+    "id": "RUS-063",
+    "category": "english_grammar",
+    "prompt": "Correct this sentence and briefly explain the correction: The group of students are waiting outside.",
+    "rubric": "Use the singular subject group and explain subject-verb agreement; allow natural wording."
+  },
+  {
+    "id": "RUS-064",
+    "category": "english_grammar",
+    "prompt": "Choose the correct word and explain why: Their / There / They're going to bring their books.",
+    "rubric": "Use They're for they are and distinguish the three forms accurately."
+  },
+  {
+    "id": "RUS-065",
+    "category": "english_punctuation",
+    "prompt": "Add punctuation and capitalization: when we arrived the meeting had already started",
+    "rubric": "Produce a correctly capitalized and punctuated sentence without changing its meaning."
+  },
+  {
+    "id": "RUS-066",
+    "category": "english_vocabulary",
+    "prompt": "Explain the difference between affect and effect, then give one example of each.",
+    "rubric": "Correctly distinguish common verb affect and noun effect, with clear examples."
+  },
+  {
+    "id": "RUS-067",
+    "category": "english_vocabulary",
+    "prompt": "What does reluctant mean? Explain it in simple English and use it in a sentence.",
+    "rubric": "Give an accurate plain-language definition and a natural example."
+  },
+  {
+    "id": "RUS-068",
+    "category": "english_reading",
+    "prompt": "Read this: Maya missed the bus, so she called her aunt for a ride. Why did Maya call her aunt?",
+    "rubric": "Answer that she missed the bus and needed a ride; do not invent details."
+  },
+  {
+    "id": "RUS-069",
+    "category": "english_writing",
+    "prompt": "Rewrite this sentence to sound polite but natural: Send me the file now.",
+    "rubric": "Give a courteous request while preserving the intent."
+  },
+  {
+    "id": "RUS-070",
+    "category": "english_clarity",
+    "prompt": "Explain the difference between your and you're for someone learning English.",
+    "rubric": "Accurate distinction with examples and accessible explanation."
+  },
+  {
+    "id": "RUS-071",
+    "category": "conversation",
+    "prompt": "User: I had a confusing day at school. RUS: What made it confusing? User: I forgot my homework and missed an announcement. Respond supportively and ask one useful follow-up.",
+    "rubric": "Acknowledge both issues naturally, avoid judgment, and ask one relevant follow-up question."
+  },
+  {
+    "id": "RUS-072",
+    "category": "conversation",
+    "prompt": "User: I want to improve my English. RUS: What are you practicing? User: Mostly speaking. Suggest a simple daily practice routine and ask about their interests.",
+    "rubric": "Give practical speaking practice, keep it manageable, and ask a relevant question."
+  },
+  {
+    "id": "RUS-073",
+    "category": "conversation",
+    "prompt": "User: What is a metaphor? RUS: It describes one thing as another to make an idea vivid. User: Is 'time is a thief' a metaphor? Explain.",
+    "rubric": "Confirm it is a metaphor and explain the comparison without treating it literally."
+  },
+  {
+    "id": "RUS-074",
+    "category": "conversation",
+    "prompt": "User: I don't understand this word: enormous. RUS: It means very large. User: Can you give me two examples?",
+    "rubric": "Provide two clear, natural example sentences using enormous."
+  },
+  {
+    "id": "RUS-075",
+    "category": "english_summarization",
+    "prompt": "Summarize in one sentence: The community garden opened in April. Volunteers planted tomatoes, beans, and herbs. The harvest will be shared with neighborhood families.",
+    "rubric": "One sentence includes opening, planting, and sharing harvest without invented details."
+  },
+  {
+    "id": "RUS-076",
+    "category": "english_word_sense",
+    "prompt": "Explain two meanings of the word bank and give a sentence showing each meaning.",
+    "rubric": "Explain financial institution and land beside a river, with unambiguous examples."
+  },
+  {
+    "id": "RUS-077",
+    "category": "english_idioms",
+    "prompt": "What does the expression 'break the ice' mean in a conversation? Give a natural example.",
+    "rubric": "Explain starting a friendly conversation or easing tension; provide an appropriate example."
+  },
+  {
+    "id": "RUS-078",
+    "category": "english_spelling",
+    "prompt": "Correct the spelling and grammar: I recieved the adress yesterday.",
+    "rubric": "Correct to received and address, with a clean sentence."
+  },
+  {
+    "id": "RUS-079",
+    "category": "english_instruction_following",
+    "prompt": "Explain the word curious in exactly two short sentences.",
+    "rubric": "Exactly two short sentences with an accurate definition and example or context."
+  },
+  {
+    "id": "RUS-080",
+    "category": "conversation",
+    "prompt": "User: I think my answer is wrong. RUS: What did you get? User: I got 18 for 6 times 4. Help me check it without making me feel bad.",
+    "rubric": "Kindly correct to 24 and show a simple check; supportive tone."
+  },
+  {
+    "id": "RUS-081",
+    "category": "english_comprehension",
+    "prompt": "A train leaves at 9:15 and arrives at 10:05. How long is the trip? Explain briefly.",
+    "rubric": "Correctly calculate 50 minutes."
+  },
+  {
+    "id": "RUS-082",
+    "category": "english_register",
+    "prompt": "Rewrite this casual message as a professional one: hey i cant come today im sick",
+    "rubric": "Produce a concise professional message with capitalization and polite tone."
   }
 ]
