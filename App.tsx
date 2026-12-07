@@ -7,7 +7,7 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./src/lib/supabase";
 import { getPreviewReply } from "./src/ai/localReply";
 import { deleteGuestChat, readGuestChats, upsertGuestChat, type GuestConversation } from "./src/ai/chatMemory";
-import { handlePersonalMemory } from "./src/ai/personalMemory";
+import { handlePersonalMemory, readPersonalFacts } from "./src/ai/personalMemory";
 
 WebBrowser.maybeCompleteAuthSession();
 const RUS_ICON = require("./assets/rus-crab.png");
@@ -125,7 +125,8 @@ export default function App() {
       const userMessage = { id: "user-" + Date.now(), role: "user" as const, text };
       const history = [...(existing?.messages ?? messages), userMessage];
       const memoryReply = await handlePersonalMemory(text, AsyncStorage);
-      const reply = memoryReply ?? getPreviewReply(text, history);
+      const savedFacts = await readPersonalFacts(AsyncStorage);
+      const reply = memoryReply ?? getPreviewReply(text, history, savedFacts);
       const assistantMessage = { id: "rus-" + Date.now(), role: "rus" as const, text: reply };
       const updatedAt = new Date().toISOString();
       const chat: GuestConversation = {
@@ -169,7 +170,8 @@ export default function App() {
     await supabase.from("conversations").update({ title, updated_at: updatedAt }).eq("id", conversationId);
     setConversations((current) => current.map((c) => c.id === conversationId ? { ...c, title, updated_at: updatedAt } : c));
     const memoryReply = await handlePersonalMemory(text, AsyncStorage);
-    const reply = memoryReply ?? getPreviewReply(text, [...messages, { id: "pending-user", role: "user", text }]);
+    const savedFacts = await readPersonalFacts(AsyncStorage);
+    const reply = memoryReply ?? getPreviewReply(text, [...messages, { id: "pending-user", role: "user", text }], savedFacts);
     const { data: assistantSaved, error: assistantError } = await supabase.from("messages")
       .insert({ conversation_id: conversationId, role: "assistant", content: reply })
       .select("id,role,content").single();
