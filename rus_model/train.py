@@ -62,10 +62,11 @@ def make_windows(token_ids, context, stride=None):
         # targets. RUSModel ignores pad ID 0 in its loss.
         padded = list(token_ids) + [0] * (width - len(token_ids))
         return torch.tensor([padded], dtype=torch.long)
-    windows = [
-        token_ids[start:start + width]
-        for start in range(0, len(token_ids) - width + 1, stride)
-    ]
+    starts = list(range(0, len(token_ids) - width + 1, stride))
+    final_start = len(token_ids) - width
+    if starts[-1] != final_start:
+        starts.append(final_start)
+    windows = [token_ids[start:start + width] for start in starts]
     return torch.tensor(windows, dtype=torch.long)
 
 
