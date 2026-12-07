@@ -10,6 +10,7 @@ RUS is an independently trained language-model project. Its model weights start 
 - Blank-line-delimited examples are split into training and held-out validation groups before tokenizer training.
 - Overlapping next-token windows are built separately inside each conversation/example; windows never cross unrelated examples.
 - Corpus preparation adds a repeated `<|end_of_turn|>` marker after each complete RUS assistant turn. The model can learn when a reply should stop, rather than relying only on an arbitrary token limit.
+- Training masks out User prompt tokens for role-labeled dialogues and computes loss on RUS assistant response tokens only. Unlabeled educational and writing examples remain fully trained. This directs the model's learning toward producing answers rather than imitating the user's side of a conversation.
 - AdamW optimization, gradient clipping, learning-rate warmup, and cosine decay.
 - Validation is measured over held-out windows; the best validation checkpoint is saved.
 - A fixed 48-prompt held-out benchmark covers English, reasoning, math, conversation, instruction following, writing, coding/debugging, science, multilingual translation, summarization, structured output, uncertainty, fact-checking, safety, privacy, self-correction, and multi-step planning.
@@ -45,7 +46,7 @@ Preparation checks source provenance and basic formatting. It does not independe
     python -m rus_model.prepare_data --min-bytes 150000
     python -m rus_model.train --steps 2000 --width 256 --layers 8 --heads 8 --context 1024 --vocab-size 1024 --tokenizer-bytes 150000
 
-Training writes `checkpoints/rus-small.pt` and its paired `checkpoints/tokenizer.json`. The corpus is split by whole examples before tokenizer fitting. Training windows never cross example boundaries. The trainer uses a held-out validation split and records hashes and counts. Validation loss is useful for comparing experiments, but it is not a direct score for helpfulness or factual accuracy.
+Training writes `checkpoints/rus-small.pt` and its paired `checkpoints/tokenizer.json`. The corpus is split by whole examples before tokenizer fitting. Training windows never cross example boundaries. For role-labeled dialogue, only RUS response tokens contribute to the training loss; user messages remain context, not prediction targets. The trainer uses a held-out validation split and records hashes and counts. Validation loss is useful for comparing experiments, but it is not a direct score for helpfulness or factual accuracy.
 
 ## Chat with the neural model
 
