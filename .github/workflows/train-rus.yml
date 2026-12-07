@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       steps:
-        description: Training steps (CPU runner; default 1000)
+        description: Training steps (CPU runner; default 1500)
         required: true
-        default: "1000"
+        default: "1500"
 
 permissions:
   contents: read
@@ -14,7 +14,7 @@ permissions:
 jobs:
   train:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 120
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -32,12 +32,12 @@ jobs:
         run: >-
           python -m rus_model.train
           --steps "${{ inputs.steps }}"
-          --batch-size 8
-          --context 512
-          --vocab-size 512
-          --width 192
-          --layers 6
-          --heads 6
+          --batch-size 4
+          --context 1024
+          --vocab-size 2048
+          --width 256
+          --layers 8
+          --heads 8
           --eval-interval 100
           --warmup-steps 75
           --output checkpoints/rus-small.pt
