@@ -232,9 +232,11 @@ def main():
             raise SystemExit("Resume context must match the checkpoint's model context.")
         if args.steps <= int(resume_checkpoint.get("step", 0)):
             raise SystemExit("For resume, --steps must be greater than the checkpoint's saved step.")
+        tokenizer_training_bytes = int(resume_checkpoint.get("tokenizer_training_bytes", 0))
         print(f"Resuming weights from step {resume_checkpoint['step']} with the original tokenizer.", flush=True)
     else:
         tokenizer_sample = sample_tokenizer_training_bytes(train_documents, args.tokenizer_bytes)
+        tokenizer_training_bytes = len(tokenizer_sample)
         tokenizer = ByteBPETokenizer.train(tokenizer_sample, args.vocab_size)
     print("Tokenizer ready; encoding documents...", flush=True)
     train_ids = [token_id for document in train_documents for token_id in tokenizer.encode(document)]
@@ -386,7 +388,7 @@ def main():
                         "config": config,
                         "parameter_count": sum(parameter.numel() for parameter in model.parameters()),
                         "training_sequence_length": training_sequence_length,
-                        "tokenizer_training_bytes": len(tokenizer_sample),
+                        "tokenizer_training_bytes": tokenizer_training_bytes,
                         "architecture": "RUS Base RMSNorm + SwiGLU decoder-only Transformer",
                         "step": step,
                         "validation_loss": best_val,
