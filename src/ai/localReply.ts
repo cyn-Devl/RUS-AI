@@ -103,7 +103,7 @@ export function getPreviewReply(message: string, history: ChatTurn[] = []): stri
     return "I can't check live weather yet because this offline build has no weather connection. I don't want to guess—live information tools are on the roadmap.";
   }
   if (/\b(remember|remember this)\b/.test(text)) {
-    return "I can use the messages in this open conversation as context, but persistent personal memory isn't implemented yet. I won't claim I've saved something as a memory.";
+    return "I can refer back to messages saved in this conversation, including after you reopen it. I don't yet carry personal details automatically into separate conversations.";
   }
 
   const recentUserMessages = history.filter((turn) => turn.role === "user").length;
