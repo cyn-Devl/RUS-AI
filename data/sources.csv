@@ -5,3 +5,4 @@ filename,source,license,permission_confirmed
 "rus_english_writing_practice.txt","Original sentence, paragraph, essay, editing, reading, and reasoning examples authored for the RUS-AI project","Original generated content; permitted for use in the RUS-AI project",yes
 "rus_general_assistant_examples.txt","Original conversational, educational, programming, planning, privacy, and reasoning examples authored for RUS-AI","Original generated content; permitted for use in the RUS-AI project",yes
 "oasst1_en_filtered.txt","OpenAssistant OASST1 ready-for-export English conversations; see data/ATTRIBUTION.md","Apache-2.0; OpenAssistant/oasst1 dataset card",yes
+"rus_school_career_curriculum.txt","Original mathematics, algebra, science, ELA, history, civics, geography, economics, and JAG career-readiness examples authored for RUS-AI","Original generated content; permitted for use in the RUS-AI project",yes
