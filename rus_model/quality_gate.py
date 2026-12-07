@@ -88,11 +88,11 @@ def assess_conversation(text):
         passed, reason = assess(answer, minimum_words=4)
         if not passed:
             return False, f"assistant turn {index} failed: {reason}"
-    if not re.search(r"\\b(input|conditionals?|loops?)\\b", turns[0], flags=re.IGNORECASE):
+    if not re.search(r"\b(input|conditionals?|loops?)\b", turns[0], flags=re.IGNORECASE):
         return False, "first turn did not recommend a relevant next Python topic"
-    if not re.search(r"\\b(conditionals?|if statements?|conditions?)\\b", turns[1], flags=re.IGNORECASE):
+    if not re.search(r"\b(conditionals?|if statements?|conditions?)\b", turns[1], flags=re.IGNORECASE):
         return False, "follow-up answer did not address conditionals"
-    if not re.search(r"\\b(program|code|decisions?|choose|different actions)\\b", turns[1], flags=re.IGNORECASE):
+    if not re.search(r"\b(program|code|decisions?|choose|different actions)\b", turns[1], flags=re.IGNORECASE):
         return False, "follow-up answer did not explain why conditionals are useful"
     return True, f"{len(turns)} readable and context-relevant assistant turns found"
 
