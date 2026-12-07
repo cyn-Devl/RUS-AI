@@ -99,9 +99,12 @@ def assistant_target_mask(document, tokenizer, token_ids=None):
         if end_byte > start_byte:
             spans.append((start_byte, end_byte))
 
-    # Plain educational/writing examples without role labels remain fully trained.
-    if not spans:
+    # Unlabeled educational/writing examples remain fully trained. A user-only
+    # dialogue is context without an assistant target and must not train the model.
+    if not role_lines:
         return [True] * len(token_ids)
+    if not spans:
+        return [False] * len(token_ids)
 
     mask = []
     byte_offset = 0
