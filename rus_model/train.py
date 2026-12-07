@@ -175,11 +175,12 @@ def main():
     parser.add_argument("--validation-fraction", type=float, default=0.1)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--eval-interval", type=int, default=100)
+    parser.add_argument("--progress-interval", type=int, default=10, help="Print live progress every N steps without validation.")
     parser.add_argument("--output", default="checkpoints/rus-small.pt")
     parser.add_argument("--tokenizer-output", default="checkpoints/tokenizer.json")
     args = parser.parse_args()
 
-    if args.steps < 1 or args.batch_size < 1 or args.context < 8:
+    if args.steps < 1 or args.batch_size < 1 or args.context < 8 or args.progress_interval < 1 or args.eval_interval < 1:
         raise SystemExit("steps and batch-size must be positive; context must be at least 8.")
     if args.stride is not None and not 1 <= args.stride <= args.context + 1:
         raise SystemExit("stride must be between 1 and context + 1.")
@@ -201,8 +202,10 @@ def main():
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(args.seed)
 
+    print("Loading and splitting training documents...", flush=True)
     raw = Path(args.data).read_bytes()
     train_text, val_text = split_documents(raw, args.seed, args.validation_fraction)
+    print(f"Loaded {len(raw):,} corpus bytes; fitting tokenizer...", flush=True)
     train_documents = extract_documents(train_text.encode("utf-8"))
     val_documents = extract_documents(val_text.encode("utf-8"))
     train_raw = train_text.encode("utf-8")
@@ -212,6 +215,7 @@ def main():
     # sequence can cross from one conversation into an unrelated conversation.
     tokenizer_sample = sample_tokenizer_training_bytes(train_documents, args.tokenizer_bytes)
     tokenizer = ByteBPETokenizer.train(tokenizer_sample, args.vocab_size)
+    print("Tokenizer ready; encoding documents...", flush=True)
     train_ids = [token_id for document in train_documents for token_id in tokenizer.encode(document)]
     val_ids = [token_id for document in val_documents for token_id in tokenizer.encode(document)]
     training_sequence_length = resolve_window_context(
@@ -222,12 +226,14 @@ def main():
             f"stride must be at most {training_sequence_length + 1} for the "
             f"available training sequence length ({training_sequence_length})."
         )
+    print(f"Building response-training windows (context {training_sequence_length})...", flush=True)
     train_windows, train_masks = make_document_windows_with_masks(
         train_documents, tokenizer, training_sequence_length, args.stride
     )
     val_windows, val_masks = make_document_windows_with_masks(
         val_documents, tokenizer, training_sequence_length, args.stride
     )
+    print(f"Prepared {len(train_windows):,} training windows and {len(val_windows):,} validation windows; initializing model...", flush=True)
 
     if len(train_windows) < args.batch_size:
         raise SystemExit(
@@ -255,13 +261,13 @@ def main():
     )
     warmup_steps = min(args.warmup_steps, max(1, args.steps // 5))
     minimum_lr = args.learning_rate * args.min_learning_rate_ratio
-    print(f"Training from random initialization on {device}")
+    print(f"Training from random initialization on {device}", flush=True)
     print(f"Parameters: {sum(p.numel() for p in model.parameters()):,}")
     print(
         f"Tokenizer: {tokenizer.vocab_size} tokens | "
         f"train windows: {len(train_windows):,} | validation windows: {len(val_windows):,} | "
         f"window context: {training_sequence_length} / model context: {args.context} | "
-        f"stride: {args.stride or max(1, training_sequence_length // 2)}"
+        f"stride: {args.stride or max(1, training_sequence_length // 2)}", flush=True
     )
     print(
         f"Examples: {len(train_documents):,} training / {len(val_documents):,} validation | "
@@ -317,11 +323,14 @@ def main():
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         optimizer.step()
 
+        if step % args.progress_interval == 0 and step % args.eval_interval != 0 and step != args.steps:
+            print(f"progress {step}/{args.steps} | train {loss.item():.4f} | lr {learning_rate:.6g}", flush=True)
+
         if step == 1 or step % args.eval_interval == 0 or step == args.steps:
             val_loss = evaluate(val_windows, val_masks)
             print(
                 f"step {step}/{args.steps} | train {loss.item():.4f} | "
-                f"validation {val_loss:.4f} | lr {learning_rate:.6g}"
+                f"validation {val_loss:.4f} | lr {learning_rate:.6g}", flush=True
             )
             if val_loss < best_val:
                 best_val = val_loss
@@ -373,9 +382,9 @@ def main():
                     },
                     output,
                 )
-                print(f"Saved best checkpoint at step {step}")
+                print(f"Saved best checkpoint at step {step}", flush=True)
 
-    print(f"Best validation loss: {best_val:.4f} at step {best_step}")
+    print(f"Best validation loss: {best_val:.4f} at step {best_step}", flush=True)
     print(f"Checkpoint: {args.output}")
     print(f"Tokenizer: {args.tokenizer_output}")
 
