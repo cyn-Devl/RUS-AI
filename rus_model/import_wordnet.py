@@ -126,15 +126,15 @@ def main():
         raise SystemExit(f"Only {len(examples)} usable WordNet examples were parsed.")
     output.write_text("\n\n".join(examples) + "\n", encoding="utf-8")
 
+    upstream_licenses = list(extract_root.rglob("LICENSE"))
+    if not upstream_licenses:
+        raise SystemExit("The downloaded WordNet archive did not contain its LICENSE file; refusing to import without it.")
     license_path = Path(args.license_output)
     license_path.parent.mkdir(parents=True, exist_ok=True)
-    license_path.write_text(
-        LICENSE_NOTICE + "\n\nOfficial license: " + LICENSE_URL + "\n",
-        encoding="utf-8",
-    )
+    license_path.write_text(upstream_licenses[0].read_text(encoding="utf-8", errors="replace"), encoding="utf-8")
     print(f"Imported {len(examples):,} WordNet lexical examples -> {output} ({output.stat().st_size:,} bytes)")
-    print(f"Saved license notice -> {license_path}")
-    print("Preserve the complete upstream LICENSE file from the WordNet archive with any distributed copy.")
+    print(f"Copied complete upstream license -> {license_path}")
+    print("Keep the complete upstream LICENSE with all copies and distributions.")
     print("WordNet entries are lexical reference data; they do not replace conversation training.")
 
 
