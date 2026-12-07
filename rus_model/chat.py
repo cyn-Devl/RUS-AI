@@ -44,7 +44,7 @@ class RUSChat:
             checkpoint_path, map_location=self.device, weights_only=True
         )
         if (
-            checkpoint.get("format_version") != 4
+            checkpoint.get("format_version") != 5
             or checkpoint.get("architecture_version") != RUSModel.ARCHITECTURE_VERSION
         ):
             raise ValueError(
