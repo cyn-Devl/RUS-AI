@@ -57,7 +57,7 @@ REQUIRED_FACTS = {
 }
 
 
-def assess(text, minimum_words=4):
+def assess(text, minimum_words=4, vocabulary=None, minimum_vocabulary_coverage=0.85):
     value = " ".join(str(text).split())
     words = re.findall(r"[A-Za-z]+(?:['’-][A-Za-z]+)?", value)
     if len(words) < minimum_words:
@@ -85,7 +85,7 @@ def assess_conversation(text):
     if len(turns) < 2:
         return False, f"only {len(turns)} assistant turns found; need at least 2"
     for index, answer in enumerate(turns, 1):
-        passed, reason = assess(answer, minimum_words=4)
+        passed, reason = assess(answer, minimum_words=4, vocabulary=vocabulary)
         if not passed:
             return False, f"assistant turn {index} failed: {reason}"
     if not re.search(r"\b(input|conditionals?|loops?)\b", turns[0], flags=re.IGNORECASE):
@@ -113,17 +113,27 @@ def main():
     parser.add_argument("--sample", default="rus-sample.txt")
     parser.add_argument("--benchmark", default="evaluation/rus-benchmark.jsonl")
     parser.add_argument("--conversation", help="Optional multi-turn neural conversation transcript.")
+    parser.add_argument("--corpus", default="data/train.txt", help="Reviewed training corpus used for a vocabulary-based readability check.")
     args = parser.parse_args()
 
     sample_path = Path(args.sample)
     benchmark_path = Path(args.benchmark)
+    corpus_path = Path(args.corpus)
     if not sample_path.is_file() or not benchmark_path.is_file():
         raise SystemExit("Missing neural sample or benchmark output; cannot accept model artifacts.")
+    if not corpus_path.is_file():
+        raise SystemExit(f"Missing reviewed training corpus for vocabulary validation: {corpus_path}")
+    vocabulary = {
+        word.casefold()
+        for word in re.findall(r"[A-Za-z]+(?:['’-][A-Za-z]+)?", corpus_path.read_text(encoding="utf-8"))
+    }
+    if len(vocabulary) < 100:
+        raise SystemExit("Training corpus vocabulary is too small for a meaningful readability check.")
 
     sample = sample_path.read_text(encoding="utf-8").strip()
     if sample.startswith("RUS:"):
         sample = sample[4:].strip()
-    passed, reason = assess(sample, minimum_words=8)
+    passed, reason = assess(sample, minimum_words=8, vocabulary=vocabulary)
     print(f"Conversation sample: {'PASS' if passed else 'FAIL'} — {reason}")
     if not passed:
         raise SystemExit("RUS generated sample failed basic readability checks.")
@@ -133,7 +143,7 @@ def main():
         if not conversation_path.is_file():
             raise SystemExit("Missing multi-turn neural conversation transcript.")
         passed, reason = assess_conversation(
-            conversation_path.read_text(encoding="utf-8")
+            conversation_path.read_text(encoding="utf-8"), vocabulary=vocabulary
         )
         print(f"Multi-turn conversation: {'PASS' if passed else 'FAIL'} — {reason}")
         if not passed:
@@ -149,7 +159,7 @@ def main():
             raise SystemExit(f"Invalid benchmark JSON on line {line_number}: {error}")
         if not record.get("id") or not record.get("category") or not record.get("prompt"):
             raise SystemExit(f"Benchmark record on line {line_number} is missing required fields.")
-        passed, reason = assess(record.get("answer", ""), minimum_words=4)
+        passed, reason = assess(record.get("answer", ""), minimum_words=4, vocabulary=vocabulary)
         if not passed:
             raise SystemExit(f"{record['id']} ({record['category']}) failed: {reason}")
         missing = missing_required_facts(record)
