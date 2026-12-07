@@ -123,6 +123,8 @@ def main():
         raise SystemExit("steps and batch-size must be positive; context must be at least 8.")
     if args.stride is not None and not 1 <= args.stride <= args.context + 1:
         raise SystemExit("stride must be between 1 and context + 1.")
+    if args.tokenizer_bytes < 256:
+        raise SystemExit("tokenizer-bytes must be at least 256.")
     if args.width < 16 or args.layers < 1 or args.heads < 1:
         raise SystemExit("width must be at least 16; layers and heads must be positive.")
     if args.width % args.heads:
