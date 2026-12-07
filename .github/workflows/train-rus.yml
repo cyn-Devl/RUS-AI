@@ -26,8 +26,16 @@ jobs:
         run: python -m pip install --upgrade pip && python -m pip install -r requirements-model.txt
       - name: Check tokenizer and model
         run: python -m rus_model.smoke_test
+      - name: Validate training and evaluation code
+        run: |
+          python -m rus_model.pipeline_test
+          python -m rus_model.tier_test
+          python -m rus_model.benchmark_test
+          python -m rus_model.import_oasst1_test
+      - name: Import reviewed, licensed OpenAssistant conversations
+        run: python -m rus_model.import_oasst1 --min-review-count 2
       - name: Verify and prepare permitted training corpus
-        run: python -m rus_model.prepare_data --min-bytes 10000
+        run: python -m rus_model.prepare_data --min-bytes 100000
       - name: Train RUS from random initialization
         run: >-
           python -m rus_model.train
@@ -64,8 +72,8 @@ jobs:
           python -m rus_model.evaluate
           --checkpoint checkpoints/rus-small.pt
           --tokenizer checkpoints/tokenizer.json
-          --output evaluation/rus-evaluation.txt
-          --tokens 100
+          --output evaluation/rus-benchmark.jsonl
+          --tokens 140
           --seed 2026
       - name: Upload model, tokenizer, and evaluation
         uses: actions/upload-artifact@v4
@@ -77,6 +85,6 @@ jobs:
             artifacts/rus-model.onnx
             artifacts/rus-model.json
             rus-sample.txt
-            evaluation/rus-evaluation.txt
+            evaluation/rus-benchmark.jsonl
           if-no-files-found: error
           retention-days: 14
