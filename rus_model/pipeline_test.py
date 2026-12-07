@@ -148,7 +148,7 @@ def main():
 
         checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
         saved_tokenizer = ByteBPETokenizer.load(tokenizer_path)
-        assert checkpoint["format_version"] == 4
+        assert checkpoint["format_version"] == 5
         assert checkpoint["architecture_version"] == RUSModel.ARCHITECTURE_VERSION
         assert checkpoint["step"] in (1, 2)
         assert checkpoint["parameter_count"] == sum(
