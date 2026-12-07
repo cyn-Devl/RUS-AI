@@ -12,7 +12,7 @@
       "layers": 8,
       "heads": 8,
       "context": 1024,
-      "vocab_size": 2048,
+      "vocab_size": 1024,
       "dropout": 0.1,
       "status": "prototype"
     },
@@ -25,7 +25,7 @@
       "layers": 10,
       "heads": 10,
       "context": 1536,
-      "vocab_size": 4096,
+      "vocab_size": 2048,
       "dropout": 0.1,
       "status": "planned"
     },
@@ -38,7 +38,7 @@
       "layers": 12,
       "heads": 8,
       "context": 2048,
-      "vocab_size": 8192,
+      "vocab_size": 4096,
       "dropout": 0.1,
       "status": "planned"
     },
@@ -51,7 +51,7 @@
       "layers": 16,
       "heads": 8,
       "context": 3072,
-      "vocab_size": 16384,
+      "vocab_size": 8192,
       "dropout": 0.1,
       "status": "planned"
     }
