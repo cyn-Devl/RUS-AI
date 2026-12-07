@@ -5,41 +5,32 @@ RUS is an independently trained language-model project. Its model weights start 
 ## Current model pipeline
 
 - Decoder-only Transformer with causal self-attention, RMSNorm pre-normalization, SwiGLU gated feed-forward blocks, and tied input/output token embeddings.
-- Byte-level Byte Pair Encoding (BPE) tokenizer trained from a capped, diverse sample of the RUS training portion only (150,000 bytes by default), keeping tokenizer fitting practical on CPU runners. Token ID 0 is reserved for padding; the 256 raw byte IDs are shifted so a real NUL byte is not confused with padding.
+- Byte-level Byte Pair Encoding (BPE) tokenizer trained from a capped, diverse sample of the RUS training portion only (150,000 bytes by default). Token ID 0 is reserved for padding.
 - Reproducible random initialization and deterministic document-section splitting.
-- Blank-line-delimited sections are split into training and held-out validation groups before tokenizer training.
-- Overlapping next-token windows are built separately inside each conversation/example, including the final tail window, so a training window never joins unrelated examples. Short examples are right-padded with reserved token ID 0 and padding targets are excluded from loss. Held-out examples are kept out of tokenizer fitting and gradient updates.
+- Blank-line-delimited examples are split into training and held-out validation groups before tokenizer training.
+- Overlapping next-token windows are built separately inside each conversation/example; windows never cross unrelated examples.
+- Corpus preparation adds a repeated `<|end_of_turn|>` marker after each complete RUS assistant turn. The model can learn when a reply should stop, rather than relying only on an arbitrary token limit.
 - AdamW optimization, gradient clipping, learning-rate warmup, and cosine decay.
-- Validation is measured over the complete held-out window set at regular intervals; the best validation checkpoint is saved.
-- A fixed 48-prompt held-out capability benchmark covers English, reasoning, math, conversation, instruction following, writing, coding/debugging, science, multilingual translation, summarization, structured output, uncertainty, fact-checking, safety, privacy, self-correction, and multi-step planning. Outputs include checkpoint and benchmark hashes for reproducible human review.
-- The `rus_model.chat` runtime loads a compatible checkpoint and paired tokenizer, formats multi-turn User/RUS history, generates a response with the neural model, and cuts off at the next role marker. It rejects incompatible checkpoints and mismatched tokenizers.
-- Smoke and pipeline tests cover multilingual tokenization, model forward/loss/generation, held-out splitting, train-only tokenizer fitting, checkpoint/tokenizer pairing, and neural chat turn formatting.
+- Validation is measured over held-out windows; the best validation checkpoint is saved.
+- A fixed 48-prompt held-out benchmark covers English, reasoning, math, conversation, instruction following, writing, coding/debugging, science, multilingual translation, summarization, structured output, uncertainty, fact-checking, safety, privacy, self-correction, and multi-step planning.
+- The `rus_model.chat` runtime loads a compatible checkpoint and paired tokenizer, formats multi-turn User/RUS history, generates the next response with the neural model, and stops at the trained end-of-turn marker or the next role marker.
+- Tests cover model mechanics, data preparation, conversation formatting, and response boundaries.
 
-The RUS Base prototype uses 256 hidden width, 8 Transformer layers, 8 attention heads, RMSNorm, SwiGLU gated feed-forward blocks, and a 1,024-token context. The architecture is versioned so older checkpoints are not silently mistaken for compatible weights. The development training workflow imports a filtered OASST1 subset before training and defaults to 2,000 CPU training steps. Each run records the actual corpus size, document count, token count, architecture, checkpoint step, and held-out loss. A successful run only proves the pipeline executed; generated answers still require human-reviewed evaluation. A successful training job proves that the pipeline ran; it does not prove that generated answers are accurate or useful.
+The RUS Base prototype uses 256 hidden width, 8 Transformer layers, 8 attention heads, RMSNorm, SwiGLU, and a 1,024-token context. This architecture does not guarantee useful answers without sufficient training and evaluation. The workflow defaults to 2,000 CPU training steps. Each run records corpus size, document/token counts, architecture, checkpoint step, and held-out loss. Training completion alone is not evidence of assistant capability.
 
 ## Training material
 
-The repository includes original project-authored examples covering:
-
-- Conversation structure, clear explanations, uncertainty, and honest limitations.
-- English grammar, sentence construction, paragraphs, essays, editing, and summaries.
-- Basic mathematics, science, programming, debugging, and software design.
-- Planning, decision-making, project work, creative writing, and game/UI design.
-- Privacy, security, source evaluation, and responsible assistant behavior.
-
-These examples are written specifically for this project. They are not copied from a textbook or generated through another model API. The checked-in original raw examples total about 97 KB before tokenization. The manual training workflow downloads and filters English conversations from the Apache-2.0 OpenAssistant OASST1 dataset, then combines the filtered file with the original examples. The resulting corpus size, document count, and token count are measured during each run rather than guessed. Automated filters are imperfect, so the imported data still needs quality review. The checked-in `data/train.txt` is a smaller generated snapshot and is not the complete raw corpus.
+The project includes original examples for conversation, explanations, English writing, mathematics, science, programming, debugging, planning, privacy, and responsible AI. The checked-in original raw examples total about 97 KB before tokenization. The manual workflow imports a filtered English subset of Apache-2.0 OpenAssistant OASST1 and combines it with the project-authored corpus. Actual size and counts are measured during each run. Automated filtering is imperfect; review data before training.
 
 ## Data rules
 
-Put UTF-8 text files in `data/raw/`. Every file must have a matching row in `data/sources.csv` with its source, license or permission basis, and `permission_confirmed=yes`.
+Put UTF-8 text files in `data/raw/`. Every file needs a matching row in `data/sources.csv` with source, license or permission basis, and `permission_confirmed=yes`. Use original writing, public-domain material, or material whose exact license permits the intended use. Never include private conversations, personal records, credentials, or sensitive information.
 
-Use original writing, public-domain material, or material whose exact license permits the intended use. Publicly viewable does not automatically mean reusable. Do not include private conversations, personal records, credentials, or sensitive information. Review the data before training.
-
-Prepare the corpus with:
+Prepare the corpus:
 
     python -m rus_model.prepare_data
 
-The preparation step checks the source manifest and basic file integrity. It does not independently determine whether a license is valid or whether the writing is high quality.
+Preparation checks source provenance and basic formatting. It does not independently determine license validity or writing quality.
 
 ## Install and test
 
@@ -54,47 +45,42 @@ The preparation step checks the source manifest and basic file integrity. It doe
     python -m rus_model.prepare_data --min-bytes 150000
     python -m rus_model.train --steps 2000 --width 256 --layers 8 --heads 8 --context 1024 --vocab-size 1024 --tokenizer-bytes 150000
 
-Training writes:
-
-- `checkpoints/rus-small.pt` — the best held-out validation checkpoint.
-- `checkpoints/tokenizer.json` — the tokenizer that must stay paired with that checkpoint.
-
-The trainer splits blank-line-delimited conversation/example blocks before fitting the tokenizer, keeps validation blocks out of gradient updates, and builds windows within each block (never across unrelated examples). It automatically chooses the longest context supported by training and validation examples, then right-pads shorter examples with a reserved padding token whose target positions are excluded from the loss. This lets short examples contribute without joining unrelated examples; the actual training sequence length is recorded in each checkpoint. It then warms up the learning rate and decays it gradually. The validation loss is useful for comparing experiments, but it is not a direct score for helpfulness or factual accuracy.
+Training writes `checkpoints/rus-small.pt` and its paired `checkpoints/tokenizer.json`. The corpus is split by whole examples before tokenizer fitting. Training windows never cross example boundaries. The trainer uses a held-out validation split and records hashes and counts. Validation loss is useful for comparing experiments, but it is not a direct score for helpfulness or factual accuracy.
 
 ## Chat with the neural model
 
-Once a compatible checkpoint and its matching tokenizer exist:
+Once a compatible checkpoint and tokenizer exist:
 
     python -m rus_model.chat
 
-For a single neural response:
+Or send one message:
 
     python -m rus_model.chat --once "What can you help me with?"
 
-The chat runner is real neural inference in Python, not the Android preview logic. It carries prior turns in the prompt, preserves the newest context when the context window is full, and stops the displayed answer at the next User/RUS role marker. The current model has no dedicated end-of-turn token, so role-boundary trimming is a practical first step, not a substitute for training a proper stop token.
+This is actual neural inference in Python, not the Android preview logic. It carries previous turns in the prompt and stops when the model emits `<|end_of_turn|>`, with role-boundary trimming as a fallback. A checkpoint trained before the end-of-turn data change will not have learned that marker reliably, so retrain after updating the corpus pipeline.
 
 ## Evaluate a checkpoint
 
     python -m rus_model.evaluate
 
-The evaluation script generates answers to the held-out 48-prompt benchmark and saves JSONL records to `evaluation/rus-benchmark.jsonl`. Each record includes the rubric, checkpoint hash, decoding settings, and blank human-review fields. Run `python -m rus_model.benchmark_test` to verify benchmark coverage. The script deliberately does not assign an automatic intelligence score. Review answers against their rubrics for correctness, clarity, relevance, safety, and instruction following.
+The evaluator writes the 48-prompt benchmark to `evaluation/rus-benchmark.jsonl`. Human-review fields remain blank until a person scores correctness, clarity, relevance, safety, and instruction following. No automatic intelligence score is fabricated.
 
-The manual GitHub Actions training workflow imports the approved OASST1 subset, prepares the documented corpus, trains from random initialization (2,000 steps by default), generates a response through the neural chat runner, exports ONNX with parity checks, and records benchmark outputs. It must be started deliberately and its outputs reviewed; CI validation does not train a release model or build an APK.
+The manual training workflow imports the approved OASST1 subset, prepares the corpus with assistant turn markers, trains from random initialization, generates a neural chat sample, exports ONNX with parity checks, and records benchmark outputs. It must be started deliberately and its artifacts reviewed. CI validation does not train a release model or build an APK.
 
 ## Roadmap
 
-1. Expand and review original or properly licensed multi-turn assistant conversations; prioritize high-quality assistant answers over raw corpus size.
-2. Improve the training objective and response boundaries so RUS learns complete assistant turns rather than only continuing arbitrary text.
-3. Run training on the development branch, inspect generated multi-turn conversations, and score the held-out benchmark manually.
-4. Add a dedicated end-of-turn token and train the model to stop cleanly.
-5. Integrate the verified neural model into Android behind a lazy, failure-safe native runtime boundary. The app must still launch if an optional model runtime is unavailable.
-6. Only increase model size and context when corpus size, compute, and evaluation results justify it.
+1. Expand and review high-quality, licensed multi-turn assistant conversations; prioritize helpful answer quality over raw corpus size.
+2. Run training on the development branch and inspect actual multi-turn conversations and benchmark outputs.
+3. Improve data and training based on observed failures; compare models on the same held-out prompts.
+4. Integrate the verified model into Android behind a lazy, failure-safe native runtime. The app must still launch if the optional native runtime is unavailable.
+5. Test the integrated app on a real Android phone before any release.
+6. Increase model size only when data, compute, and evaluation justify it.
 
-The Android chat screen is currently a UI preview and still uses scripted preview replies. It is not yet connected to this PyTorch model or the ONNX export. The neural chat runner is a separate local Python interface, not an Android feature. The trained checkpoint is not an APK and cannot run in the app by itself.
+The Android chat screen is still a scripted preview and is not connected to the PyTorch model or ONNX export. The neural chat runner is a separate local Python interface, not an Android feature. A trained checkpoint is not an APK.
 
 ## Model family plan
 
-The machine-readable target profiles live in `rus_model/tiers.json`. They describe four separately trained RUS-family models:
+The machine-readable target profiles live in `rus_model/tiers.json`. They describe four separately trained models:
 
 | Model | Intended plan | Target width / layers | Context target |
 |---|---|---:|---:|
@@ -103,6 +89,4 @@ The machine-readable target profiles live in `rus_model/tiers.json`. They descri
 | RusSA | Ultra | 448 / 12 | 2,048 |
 | BrusRuss | Top tier | 640 / 16 | 3,072 |
 
-These are **architecture targets, not available models**. RUS Base has an experimental architecture, but no capable release checkpoint has been trained or evaluated yet. The other profiles must not be advertised as working AI models until their weights are trained, evaluated, exported, and tested on supported Android devices.
-
-A larger network is not automatically more knowledgeable. Each tier needs enough high-quality, permitted training data, compute, evaluation, and memory/latency testing. The same benchmark prompts should be used for every tier so capability and speed comparisons are meaningful. Subscription access must be verified securely outside the Android client; hiding a model selector is not access control.
+These are architecture targets, not available models. No tier should be advertised as a working AI until its weights are trained, evaluated, exported, and tested on supported Android devices.
