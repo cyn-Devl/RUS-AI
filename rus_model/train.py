@@ -332,8 +332,8 @@ def main():
             raise SystemExit("No assistant response targets were available for evaluation.")
         return sum(loss * count for loss, count in losses) / sum(count for _, count in losses)
 
-    best_val = math.inf
-    best_step = 0
+    best_val = float(resume_checkpoint.get("validation_loss", math.inf)) if resume_checkpoint is not None else math.inf
+    best_step = int(resume_checkpoint.get("step", 0)) if resume_checkpoint is not None else 0
     start_step = int(resume_checkpoint.get("step", 0)) if resume_checkpoint is not None else 0
     for step in range(start_step + 1, args.steps + 1):
         model.train()
