@@ -64,4 +64,4 @@
     "Test inference on supported Android devices without crashing app startup.",
     "Keep subscription entitlements separate from model inference and never trust a client-only tier flag."
   ]
-}\n
+}
