@@ -9,7 +9,7 @@ def main():
     reviewed_words = {"the", "sky", "is", "blue", "and", "weather", "nice", "today"}
     assert assess("The sky is blue and the weather is nice today.", vocabulary=reviewed_words)[0]
     assert not assess(
-        "The sky is blorpt and the weather is nice today.",
+        "The sky is blorpt thoday adapprove and the weather is nice today.",
         vocabulary=reviewed_words,
     )[0]
 
