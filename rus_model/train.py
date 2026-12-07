@@ -1,4 +1,4 @@
-"""Train a compact RUS decoder-only Transformer from random initialization."""
+"""Train a compact RUS Transformer from scratch or continue a compatible checkpoint."""
 import argparse
 import hashlib
 import math
