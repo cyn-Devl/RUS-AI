@@ -49,7 +49,7 @@ class TransformerBlock(nn.Module):
 
 
 class RUSModel(nn.Module):
-    def __init__(self, vocab_size=2048, width=256, layers=8, heads=8,
+    def __init__(self, vocab_size=1024, width=256, layers=8, heads=8,
                  context=1024, dropout=0.1):
         super().__init__()
         self.context = context
