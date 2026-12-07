@@ -6,6 +6,12 @@ def main():
     assert not assess("asdf qwer zxcv", minimum_words=4)[0]
     assert not assess("the the the the the the the the", minimum_words=4)[0]
     assert not assess("aaaaaaaaaaaa repeated letters")[0]
+    reviewed_words = {"the", "sky", "is", "blue", "and", "weather", "nice", "today"}
+    assert assess("The sky is blue and the weather is nice today.", vocabulary=reviewed_words)[0]
+    assert not assess(
+        "The sky is blorpt and the weather is nice today.",
+        vocabulary=reviewed_words,
+    )[0]
 
     transcript = """You: I am learning Python.\nRUS: Start with input and conditionals because they build on variables.\nYou: Why should I learn conditionals?\nRUS: Conditionals let a program choose what to do based on whether a condition is true or false."""
     assert assess_conversation(transcript)[0]
