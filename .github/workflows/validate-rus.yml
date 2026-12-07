@@ -64,8 +64,10 @@ jobs:
           python -m pip install -r requirements-model.txt
       - name: Test tokenizer and model
         run: python -m rus_model.smoke_test
-      - name: Test complete training pipeline
-        run: python -m rus_model.pipeline_test
+      - name: Test complete training pipeline and neural inference
+        run: |
+          python -m rus_model.pipeline_test
+          python -m rus_model.chat_test
       - name: Validate model family tier profiles
         run: python -m rus_model.tier_test
       - name: Validate held-out capability benchmark
