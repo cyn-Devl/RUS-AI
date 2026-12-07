@@ -136,7 +136,7 @@ def main():
     if report["replacement_character_count"] or report["nul_character_count"]:
         failures.append("corpus contains replacement or NUL characters")
     if failures:
-        raise SystemExit("Corpus readiness gate failed:\\n- " + "\\n- ".join(failures))
+        raise SystemExit("Corpus readiness gate failed:\n- " + "\n- ".join(failures))
     if any((args.min_bytes, args.min_documents, args.min_assistant_turns, args.min_unique_words)):
         print("Corpus readiness gate: PASS")
 
