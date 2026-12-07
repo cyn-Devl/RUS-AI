@@ -23,7 +23,7 @@ OASST1 is training data only. RUS continues to initialize its own model weights 
 - Copyright notice: WordNet 3.0 Copyright 2006 by Princeton University. All rights reserved.
 - Importer: `python -m rus_model.import_wordnet`
 - Output: `data/raw/wordnet_3_0_en.txt`
-- The importer copies the complete upstream `LICENSE` file to `data/licenses/WORDNET-3.0-LICENSE-NOTICE.txt`. Preserve that complete license with copies and distributions and comply with all notice and disclaimer requirements. Do not use Princeton's name in advertising or publicity.
+- The importer writes the WordNet license notice text bundled in `rus_model/import_wordnet.py` to `data/licenses/WORDNET-3.0-LICENSE-NOTICE.txt`; it does not currently extract the upstream license file from the archive. Compare the notice against the official current license and preserve all required notices and disclaimers before redistribution or commercial use. Do not use Princeton's name in advertising or publicity.
 - The generated examples turn lexical synsets and glosses into short definition questions. WordNet is lexical reference data; it does not provide broad encyclopedic coverage or replace high-quality dialogue training.
 
 Review the generated output and license file before training or distributing a model or dataset.
