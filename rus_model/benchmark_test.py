@@ -9,7 +9,7 @@ REQUIRED = {
     "coding_debugging", "data_reasoning", "explanation", "planning",
     "algebra", "science_biology", "science_chemistry", "science_physics", "earth_science",
     "history", "civics", "social_studies", "economics", "jag_career_readiness", "career_readiness",
-    "structured_output", "fact_checking",
+    "structured_output", "fact_checking", "multi_turn_conversation",
 }
 
 
