@@ -2,10 +2,34 @@
 import argparse
 import csv
 import hashlib
+import re
 from pathlib import Path
 
+END_OF_TURN = "<|end_of_turn|>"
+
+
+def annotate_assistant_turns(block):
+    """Teach RUS an explicit boundary after each complete assistant response."""
+    lines = block.splitlines()
+    role_lines = [
+        index for index, line in enumerate(lines)
+        if re.match(r"^\s*(?:User|RUS)\s*:", line, flags=re.IGNORECASE)
+    ]
+    for position, start in enumerate(role_lines):
+        if not re.match(r"^\s*RUS\s*:", lines[start], flags=re.IGNORECASE):
+            continue
+        end = role_lines[position + 1] - 1 if position + 1 < len(role_lines) else len(lines) - 1
+        last_content = next(
+            (index for index in range(end, start, -1) if lines[index].strip()),
+            start,
+        )
+        if END_OF_TURN not in lines[last_content]:
+            lines[last_content] = lines[last_content].rstrip() + " " + END_OF_TURN
+    return "\n".join(lines)
+
+
 def main():
-    parser = argparse.ArgumentParser(description='Prepare a documented text corpus for RUS.')
+    parser = argparse.ArgumentParser(description='Prepare a documented, role-aware RUS corpus.')
     parser.add_argument('--input-dir', default='data/raw')
     parser.add_argument('--manifest', default='data/sources.csv')
     parser.add_argument('--output', default='data/train.txt')
@@ -58,7 +82,7 @@ def main():
                 duplicate_documents += 1
                 continue
             seen_documents.add(normalized)
-            pieces.append(block)
+            pieces.append(annotate_assistant_turns(block))
             added_from_file += 1
         if added_from_file:
             total_files += 1
@@ -74,9 +98,12 @@ def main():
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(corpus, encoding='utf-8')
     document_count = sum(1 for block in corpus.split('\n\n') if block.strip())
+    assistant_turns = corpus.count(END_OF_TURN)
     print(f'Prepared {total_files} approved source files and {document_count:,} unique examples: {size:,} UTF-8 bytes -> {output}')
     print(f'Removed {duplicate_documents:,} duplicate examples across approved files.')
+    print(f'Added {assistant_turns:,} explicit assistant end-of-turn markers.')
     print('This checks provenance and basic formatting, not content quality or legal advice. Review sources before training.')
+
 
 if __name__ == '__main__':
     main()
