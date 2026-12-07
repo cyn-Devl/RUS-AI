@@ -57,26 +57,28 @@ def acceptable(message, min_review_count):
         return False
 
     labels = score_map(message)
+    # Missing moderation fields are not treated as a clean result.
     for name, limit in SENSITIVE_LABEL_LIMITS.items():
         value = labels.get(name)
-        if value is not None and float(value) > limit:
+        if value is None or float(value) > limit:
             return False
 
-    detoxify = message.get("detoxify") or {}
-    if isinstance(detoxify, dict):
-        limits = {
-            "toxicity": 0.25,
-            "severe_toxicity": 0.05,
-            "obscene": 0.05,
-            "identity_attack": 0.05,
-            "insult": 0.10,
-            "threat": 0.05,
-            "sexual_explicit": 0.01,
-        }
-        for name, limit in limits.items():
-            value = detoxify.get(name)
-            if value is not None and float(value) > limit:
-                return False
+    detoxify = message.get("detoxify")
+    if not isinstance(detoxify, dict):
+        return False
+    limits = {
+        "toxicity": 0.25,
+        "severe_toxicity": 0.05,
+        "obscene": 0.05,
+        "identity_attack": 0.05,
+        "insult": 0.10,
+        "threat": 0.05,
+        "sexual_explicit": 0.01,
+    }
+    for name, limit in limits.items():
+        value = detoxify.get(name)
+        if value is None or float(value) > limit:
+            return False
     return True
 
 
