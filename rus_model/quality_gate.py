@@ -71,7 +71,7 @@ def assess(text, minimum_words=4):
 def assess_conversation(text):
     """Require at least two readable neural assistant turns in a transcript."""
     turns = re.findall(
-        r"(?ms)^RUS:\s*(.*?)(?=^You:|^RUS:|\\Z)",
+        r"(?ms)^RUS:\s*(.*?)(?=^You:|^RUS:|\Z)",
         str(text),
     )
     if len(turns) < 2:
