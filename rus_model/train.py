@@ -85,7 +85,7 @@ def make_document_windows(documents, tokenizer, context, stride=None):
 def assistant_target_mask(document, tokenizer, token_ids=None):
     """Mask prompt tokens so role-labeled dialogue trains RUS on its own answers."""
     token_ids = token_ids if token_ids is not None else tokenizer.encode(document)
-    role_lines = list(re.finditer(r"(?m)^\\s*(User|RUS)\\s*:", document, flags=re.IGNORECASE))
+    role_lines = list(re.finditer(r"(?m)^[ \t]*(User|RUS)\\s*:", document, flags=re.IGNORECASE))
     spans = []
     for index, match in enumerate(role_lines):
         if match.group(1).lower() != "rus":
@@ -338,7 +338,7 @@ def main():
                 )
                 torch.save(
                     {
-                        "format_version": 4,
+                        "format_version": 5,
                         "architecture_version": RUSModel.ARCHITECTURE_VERSION,
                         "model": cpu_state,
                         "config": config,
