@@ -39,6 +39,7 @@ jobs:
           python -m rus_model.tier_test
           python -m rus_model.benchmark_test
           python -m rus_model.import_oasst1_test
+          python -m rus_model.prepare_data_test
       - name: Import reviewed, licensed OpenAssistant conversations
         run: python -m rus_model.import_oasst1 --min-review-count 2
       - name: Verify and prepare permitted training corpus
