@@ -290,8 +290,10 @@ def main():
         model.parameters(), lr=args.learning_rate, weight_decay=0.1, betas=(0.9, 0.95)
     )
     warmup_steps = min(args.warmup_steps, max(1, args.steps // 5))
-    minimum_lr = args.learning_rate * args.min_learning_rate_ratio
-    print(f"Training from random initialization on {device}", flush=True)
+    print(
+        f"Training {'from saved weights' if resume_checkpoint is not None else 'from random initialization'} on {device}",
+        flush=True,
+    )
     print(f"Parameters: {sum(p.numel() for p in model.parameters()):,}")
     print(
         f"Tokenizer: {tokenizer.vocab_size} tokens | "
@@ -332,16 +334,45 @@ def main():
             raise SystemExit("No assistant response targets were available for evaluation.")
         return sum(loss * count for loss, count in losses) / sum(count for _, count in losses)
 
-    best_val = float(resume_checkpoint.get("validation_loss", math.inf)) if resume_checkpoint is not None else math.inf
-    best_step = int(resume_checkpoint.get("step", 0)) if resume_checkpoint is not None else 0
     start_step = int(resume_checkpoint.get("step", 0)) if resume_checkpoint is not None else 0
+    base_learning_rate = args.learning_rate
+    if resume_checkpoint is not None:
+        # Older checkpoints did not record their exact LR. Start continuation
+        # conservatively at 10% of the fresh-run default rather than jumping
+        # back to the beginning of the original schedule.
+        saved_learning_rate = resume_checkpoint.get("learning_rate")
+        base_learning_rate = min(
+            args.learning_rate,
+            float(saved_learning_rate) if saved_learning_rate is not None
+            else args.learning_rate * 0.1,
+        )
+    minimum_lr = base_learning_rate * args.min_learning_rate_ratio
+    same_data = (
+        resume_checkpoint is not None
+        and resume_checkpoint.get("corpus_sha256") == hashlib.sha256(raw).hexdigest()
+        and resume_checkpoint.get("training_split_sha256") == hashlib.sha256(train_raw).hexdigest()
+        and resume_checkpoint.get("validation_split_sha256") == hashlib.sha256(val_raw).hexdigest()
+    )
+    best_val = (
+        float(resume_checkpoint.get("validation_loss", math.inf))
+        if same_data else math.inf
+    )
+    best_step = start_step if same_data else 0
+    if resume_checkpoint is not None and not same_data:
+        print("Training corpus or split changed; resetting the validation baseline while preserving model weights.", flush=True)
+
     for step in range(start_step + 1, args.steps + 1):
         model.train()
-        if step <= warmup_steps:
-            learning_rate = args.learning_rate * step / warmup_steps
+        if resume_checkpoint is None and step <= warmup_steps:
+            learning_rate = base_learning_rate * step / warmup_steps
+        elif resume_checkpoint is not None:
+            progress = (step - start_step) / max(1, args.steps - start_step)
+            learning_rate = minimum_lr + 0.5 * (base_learning_rate - minimum_lr) * (
+                1.0 + math.cos(math.pi * progress)
+            )
         else:
             progress = (step - warmup_steps) / max(1, args.steps - warmup_steps)
-            learning_rate = minimum_lr + 0.5 * (args.learning_rate - minimum_lr) * (
+            learning_rate = minimum_lr + 0.5 * (base_learning_rate - minimum_lr) * (
                 1.0 + math.cos(math.pi * progress)
             )
         for group in optimizer.param_groups:
@@ -393,6 +424,7 @@ def main():
                         "architecture": "RUS Base RMSNorm + SwiGLU decoder-only Transformer",
                         "step": step,
                         "validation_loss": best_val,
+                        "learning_rate": learning_rate,
                         "seed": args.seed,
                         "training_windows": len(train_windows),
                         "validation_windows": len(val_windows),
