@@ -46,7 +46,7 @@ def main():
         failing_args = args[:-1] + ["0.10"]
         with patch("sys.argv", failing_args), contextlib.redirect_stdout(io.StringIO()):
             try:
-                main()
+                audit_main()
             except SystemExit as error:
                 assert "Corpus readiness gate failed" in str(error)
             else:
