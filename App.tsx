@@ -39,7 +39,13 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!session) { setConversations([]); return; }
+    if (!session) {
+      let cancelled = false;
+      void readGuestChats(AsyncStorage).then((chats) => {
+        if (!cancelled) setConversations(chats.map(({ id, title, updated_at }) => ({ id, title, updated_at })));
+      });
+      return () => { cancelled = true; };
+    }
     let cancelled = false;
     void (async () => {
       const { data, error } = await supabase.from("conversations")
@@ -122,7 +128,7 @@ export default function App() {
       const updatedAt = new Date().toISOString();
       const chat: GuestConversation = {
         id: conversationId,
-        title: existing?.title ?? text.slice(0, 48) || "New chat",
+        title: existing?.title ?? (text.slice(0, 48) || "New chat"),
         updated_at: updatedAt,
         messages: [...history, assistantMessage]
       };
