@@ -21,7 +21,8 @@ def build_prompt(history):
         label = "User" if role == "user" else "RUS"
         cleaned = str(text).strip().replace("\r\n", "\n").replace("\r", "\n")
         if cleaned:
-            turns.append(f"{label}: {cleaned}")
+            suffix = " " + END_OF_TURN if role == "rus" else ""
+            turns.append(f"{label}: {cleaned}{suffix}")
     return "\n".join(turns) + ("\n" if turns else "") + "RUS:"
 
 
