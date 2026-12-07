@@ -5,12 +5,12 @@ RUS is an Android assistant project with a custom language model being developed
 ## Project status
 
 - Android app: Expo / React Native preview.
-- Language model: 7.1-million-parameter experimental decoder-only Transformer (not yet trained/evaluated as a capable assistant).
+- Language model: 6.84-million-parameter experimental decoder-only Transformer (not yet trained/evaluated as a capable assistant).
 - Tokenizer: byte-level BPE trained only on the training split of the approved corpus.
 - Training: manual GitHub Actions workflow.
 - External AI model APIs: not used for the core model.
 
-The app's chat interface is currently a UI preview and is not yet connected to the neural model. RUS Base has been expanded to 7,105,024 parameters, and the manual training workflow imports a filtered English subset of the Apache-2.0 OpenAssistant OASST1 dataset alongside the original project corpus. The imported corpus size must be measured during training, and the model still needs actual training, human-reviewed evaluation, and Android integration. See [MODEL-READINESS.md](MODEL-READINESS.md) for the v0.0.4 release gate.
+The app's chat interface is currently a UI preview and is not yet connected to the neural model. RUS Base has been expanded to 6,842,880 parameters, and the manual training workflow imports a filtered English subset of the Apache-2.0 OpenAssistant OASST1 dataset alongside the original project corpus. The imported corpus size must be measured during training, and the model still needs actual training, human-reviewed evaluation, and Android integration. See [MODEL-READINESS.md](MODEL-READINESS.md) for the v0.0.4 release gate.
 
 ## Train RUS
 
