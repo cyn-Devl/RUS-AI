@@ -1,0 +1,81 @@
+# RUS knowledge and English-data expansion
+
+## Goal
+
+Build a useful English-speaking assistant first, then expand its knowledge responsibly. RUS's core language model remains independently initialized and trained by this project. External datasets provide training examples or reference material; they are not pretrained model weights.
+
+## The four data lanes
+
+1. **Conversation and instruction following (highest priority):** reviewed, licensed English dialogue with multiple turns, clarifying questions, explanations, corrections, summaries, and helpful next steps. Keep full conversation trees together when splitting train/validation.
+2. **English foundations:** grammar, spelling, punctuation, vocabulary, word senses, idioms, sentence structure, reading comprehension, and writing at beginner through advanced levels. Prefer carefully edited examples with explanations and varied natural phrasing.
+3. **Reference knowledge:** encyclopedia articles, science/history/geography explainers, and dictionary definitions. Preserve article title, author/source, license, revision/date, and section boundaries. Keep factual reference text distinguishable from assistant dialogue.
+4. **Audio and spoken English:** podcast transcripts, interviews, lectures, and speech examples only when the transcript/audio is public domain, openly licensed for the intended use, or explicit permission has been obtained. Preserve speaker turns and timestamps when available. Do not scrape ordinary commercial podcast transcripts just because they are publicly readable.
+
+## Candidate source families to review
+
+These are discovery leads, not blanket permission to download or train on every item:
+
+- **Project Gutenberg:** public-domain books where the applicable country and edition permit the intended use. Check each item's rights notice; remove boilerplate and retain title/author/source metadata.
+- **WordNet:** lexical relationships and word senses. Check the current Princeton WordNet license and attribution requirements before use.
+- **Wikimedia projects (Wikipedia, Wiktionary, Wikibooks):** content is generally offered under Creative Commons terms that require attribution and may require share-alike distribution. Check the exact project, file, revision, and license; build a complete attribution/ShareAlike plan before importing.
+- **Library of Congress / government publications:** many U.S. federal government works are public domain, but third-party material and individual collections can have different rights. Verify item-level rights.
+- **Openly licensed educational repositories:** accept only datasets whose exact license allows machine-learning training and the planned redistribution. Record version, URL, license, and access date.
+- **Podcasts and audiobooks:** use only creator-authorized, public-domain, or appropriately licensed transcripts/audio. A public RSS feed is not a training license.
+
+Never assume that “free to read,” “available on the internet,” “open access,” or “downloadable” means permission to train or redistribute.
+
+## Import and provenance rules
+
+- Put UTF-8 .txt material in data/raw/.
+- Add one matching row per file to data/sources.csv with filename,source,license,permission_confirmed.
+- Set permission_confirmed=yes only after a human has checked the exact license/permission for the exact material and intended use.
+- Keep attribution, license text, source URL, revision/date, and retrieval date in a companion metadata record or source manifest.
+- Do not include private chats, personal records, secrets, paywalled content, or scraped commercial transcripts.
+- Remove navigation, ads, cookie banners, boilerplate, broken OCR, duplicate passages, and unrelated markup.
+- Keep train/validation/test splits grouped by source document or conversation, never by random overlapping chunks.
+- Keep held-out evaluation questions and answers out of training data.
+- Review a sample from every imported source before training. Automated filters cannot verify factual accuracy or licensing.
+
+The existing rus_model.prepare_data command accepts approved UTF-8 text files and deduplicates blank-line-delimited examples. The corpus audit measures size and surface-level quality only; it does not certify factual accuracy, English fluency, or legal rights.
+
+## Training balance
+
+Do not let encyclopedia pages overwhelm conversation examples. For early English-capable RUS experiments, start with a deliberately balanced mix, then tune it using held-out evaluations:
+
+- 45% high-quality assistant conversations and instruction following
+- 25% English language learning and writing examples
+- 20% factual reference text and question-answer examples with verified answers
+- 10% reasoning, math, coding, safety, and general helpfulness
+
+These are initial experiment weights, not a universal optimum. Track the actual token mix, not just file counts. Avoid repeating small datasets to make the corpus appear larger.
+
+## Important product architecture
+
+Training helps RUS learn language patterns and general knowledge, but an encyclopedia or dictionary that must be current and verifiable should also be available through a separate retrieval system. The planned knowledge layer should:
+
+1. index approved source passages with title, source, license, and revision metadata;
+2. retrieve relevant passages for a user's question;
+3. pass only relevant excerpts to RUS within its context window;
+4. show source attribution and distinguish retrieved facts from model-generated explanation;
+5. say when no reliable passage was found instead of inventing a citation.
+
+This retrieval layer is not a substitute for a capable language model. RUS still needs strong conversation training and human-reviewed evaluation.
+
+## Milestones
+
+- **English foundations:** demonstrate clear grammar explanations, definitions, paraphrasing, spelling corrections, and multi-turn tutoring.
+- **Conversation readiness:** pass varied multi-turn tasks, retain context, ask clarifying questions, and recover gracefully from corrections.
+- **Knowledge grounding:** answer from retrieved encyclopedia/dictionary passages and cite the source correctly.
+- **Spoken-English expansion:** add only authorized transcripts; evaluate speaker-turn handling, punctuation, disfluencies, and summarization.
+- **Scale-up:** increase model size only after data quality, token volume, compute, and quality gains justify it. The 4B profile remains a research target until an actual checkpoint is trained and evaluated.
+
+## Acceptance tests for every new data batch
+
+- Provenance and exact license reviewed.
+- No private or sensitive data.
+- English-language and text-integrity checks pass.
+- Duplicates and boilerplate measured.
+- Factual spot-checks completed for reference material.
+- Train/validation/test leakage check passes.
+- Held-out English and multi-turn benchmarks do not regress.
+- Actual generated conversations are reviewed by a human.
