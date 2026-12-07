@@ -36,3 +36,18 @@ test("RUS rejects malformed arithmetic and division by zero", () => {
   assert.notEqual(getPreviewReply("1 / 0"), "That equals Infinity.");
   assert.notEqual(getPreviewReply("2 + (3"), "That equals 5.");
 });
+
+test("RUS can retrieve earlier user messages from the current conversation", () => {
+  const history = [
+    { role: "user" as const, text: "My app is called RUS." },
+    { role: "rus" as const, text: "Got it." },
+    { role: "user" as const, text: "What do you remember from this chat?" }
+  ];
+  assert.match(getPreviewReply("What do you remember from this chat?", history), /My app is called RUS/);
+});
+
+test("RUS does not invent earlier messages when the chat has no history", () => {
+  assert.match(getPreviewReply("What did I say earlier?", [
+    { role: "user", text: "What did I say earlier?" }
+  ]), /don't see an earlier message/i);
+});
