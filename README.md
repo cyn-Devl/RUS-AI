@@ -17,7 +17,7 @@ See [MODEL-READINESS.md](MODEL-READINESS.md) for the v0.0.4 release gate.
 
 ## Train and chat with RUS
 
-Open Actions, select Train RUS prototype, choose the `rus/model-quality-gates` branch, and run the workflow. The default is 2,000 training steps. The workflow imports the filtered OpenAssistant corpus, prepares the approved corpus with assistant turn markers, trains from random initialization, runs the neural chat sample, verifies ONNX parity, runs the 48-prompt benchmark, and uploads the checkpoint, tokenizer, model export, sample, and evaluation report.
+Open Actions, select Train RUS prototype, choose the `rus/model-quality-gates` branch, and run the workflow. The default is 10,000 training steps. The workflow imports the filtered OpenAssistant corpus, prepares the approved corpus with assistant turn markers, trains from random initialization, runs a one-turn neural sample and a two-turn conversation, verifies ONNX parity, runs the 62-prompt benchmark, applies basic output-quality gates, and uploads the checkpoint, tokenizer, model export, conversation transcripts, and evaluation report.
 
 After downloading the training artifact and placing the checkpoint and tokenizer in the expected paths, start a local conversation with:
 
