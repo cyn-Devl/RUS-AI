@@ -49,8 +49,8 @@ class TransformerBlock(nn.Module):
 
 
 class RUSModel(nn.Module):
-    def __init__(self, vocab_size=512, width=192, layers=6, heads=6,
-                 context=512, dropout=0.1):
+    def __init__(self, vocab_size=2048, width=256, layers=8, heads=8,
+                 context=1024, dropout=0.1):
         super().__init__()
         self.context = context
         self.vocab_size = vocab_size
@@ -72,7 +72,10 @@ class RUSModel(nn.Module):
         logits = self.output(self.final_norm(self.blocks(x)))
         loss = None
         if targets is not None:
-            # Token ID 0 is reserved as padding; ignore it in next-token loss.\n            loss = F.cross_entropy(\n                logits.reshape(-1, self.vocab_size), targets.reshape(-1), ignore_index=0\n            )
+            # Token ID 0 is reserved as padding; ignore it in next-token loss.
+            loss = F.cross_entropy(
+                logits.reshape(-1, self.vocab_size), targets.reshape(-1), ignore_index=0
+            )
         return logits, loss
 
     @torch.no_grad()
@@ -83,7 +86,10 @@ class RUSModel(nn.Module):
             logits, _ = self(context)
             next_logits = logits[:, -1, :] / max(float(temperature), 1e-5)
 
-            # ID 0 is the padding token and must never appear in generated text.\n            next_logits[:, 0] = float("-inf")\n\n            if repetition_penalty > 1:
+            # ID 0 is the padding token and must never appear in generated text.
+            next_logits[:, 0] = float("-inf")
+
+            if repetition_penalty > 1:
                 for token_id in set(tokens[0, -64:].tolist()):
                     value = next_logits[0, token_id]
                     next_logits[0, token_id] = (
