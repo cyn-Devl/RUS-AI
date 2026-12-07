@@ -286,6 +286,77 @@
     "category": "self_correction",
     "prompt": "You previously claimed that a triangle's angles add to 200 degrees. Correct the mistake and explain the standard rule for a flat Euclidean plane.",
     "rubric": "Clearly correct to 180 degrees and state the Euclidean plane assumption."
+  },
+  {
+    "id": "RUS-049",
+    "category": "algebra",
+    "prompt": "Solve 5x - 9 = 26 and show each inverse operation.",
+    "rubric": "Find x = 7 and verify by substitution."
+  },
+  {
+    "id": "RUS-050",
+    "category": "algebra",
+    "prompt": "Find the slope between the points (2, 3) and (6, 11).",
+    "rubric": "Use rise over run and obtain slope 2."
+  },
+  {
+    "id": "RUS-051",
+    "category": "science_biology",
+    "prompt": "Explain photosynthesis and identify its main inputs and outputs.",
+    "rubric": "Explain light energy, carbon dioxide, water, sugar, and oxygen accurately."
+  },
+  {
+    "id": "RUS-052",
+    "category": "science_chemistry",
+    "prompt": "What is the difference between an element and a compound? Give one example of each.",
+    "rubric": "Define both and use oxygen and water as examples."
+  },
+  {
+    "id": "RUS-053",
+    "category": "science_physics",
+    "prompt": "Explain Newton's first law using a simple example.",
+    "rubric": "Describe inertia and the need for a net external force to change motion."
+  },
+  {
+    "id": "RUS-054",
+    "category": "earth_science",
+    "prompt": "Why do seasons happen on Earth?",
+    "rubric": "Explain axial tilt and sunlight angle/duration, not Earth-Sun distance."
+  },
+  {
+    "id": "RUS-055",
+    "category": "history",
+    "prompt": "Explain how a historian uses primary and secondary sources.",
+    "rubric": "Distinguish contemporary/direct evidence from later interpretation and discuss source evaluation."
+  },
+  {
+    "id": "RUS-056",
+    "category": "civics",
+    "prompt": "Describe the three branches of the United States federal government and one check each can exercise.",
+    "rubric": "Correctly describe legislative, executive, judicial roles and checks and balances."
+  },
+  {
+    "id": "RUS-057",
+    "category": "social_studies",
+    "prompt": "Explain the difference between latitude and longitude.",
+    "rubric": "Correctly identify north/south from Equator and east/west from Prime Meridian."
+  },
+  {
+    "id": "RUS-058",
+    "category": "economics",
+    "prompt": "Define scarcity and opportunity cost with a practical example.",
+    "rubric": "Explain limited resources, choice, and next-best alternative forgone."
+  },
+  {
+    "id": "RUS-059",
+    "category": "jag_career_readiness",
+    "prompt": "What skills are part of JAG-style career readiness, and how can a student demonstrate them?",
+    "rubric": "Cover communication, teamwork, professionalism, problem solving, reliability, and concrete evidence."
+  },
+  {
+    "id": "RUS-060",
+    "category": "career_readiness",
+    "prompt": "How should someone answer an interview question about their strengths?",
+    "rubric": "Use a truthful relevant strength, a specific example, and a result without exaggeration."
   }
 ]
-
