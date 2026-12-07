@@ -134,7 +134,7 @@ def conversation_paths(messages, min_review_count):
             role = "User" if message["role"] == "prompter" else "RUS"
             text = " ".join(message["text"].split())
             lines.append(f"{role}: {text}")
-        block = "\\n".join(lines)
+        block = "\n".join(lines)
         root_id = chain[0]["message_id"]
         previous = best_by_root.get(root_id)
         if previous is None or len(block) > len(previous):
