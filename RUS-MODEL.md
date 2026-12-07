@@ -4,7 +4,7 @@ RUS is an independently trained language-model project. Its model weights start 
 
 ## Current model pipeline
 
-- Decoder-only Transformer with causal self-attention and tied input/output token embeddings.
+- Decoder-only Transformer with causal self-attention, RMSNorm pre-normalization, SwiGLU gated feed-forward blocks, and tied input/output token embeddings.
 - Byte-level Byte Pair Encoding (BPE) tokenizer trained from a capped, diverse sample of the RUS training portion only (150,000 bytes by default), keeping tokenizer fitting practical on CPU runners. Token ID 0 is reserved for padding; the 256 raw byte IDs are shifted so a real NUL byte is not confused with padding.
 - Reproducible random initialization and deterministic document-section splitting.
 - Blank-line-delimited sections are split into training and held-out validation groups before tokenizer training.
@@ -14,7 +14,7 @@ RUS is an independently trained language-model project. Its model weights start 
 - A fixed 48-prompt held-out capability benchmark covers English, reasoning, math, conversation, instruction following, writing, coding/debugging, science, multilingual translation, summarization, structured output, uncertainty, fact-checking, safety, privacy, self-correction, and multi-step planning. Outputs include checkpoint and benchmark hashes for reproducible human review.
 - Smoke and pipeline tests cover multilingual tokenization, model forward/loss/generation, held-out splitting, train-only tokenizer fitting, and checkpoint/tokenizer pairing.
 
-The RUS Base prototype architecture has been expanded to 256 hidden width, 8 Transformer layers, 8 attention heads, and a 1,024-token context, totaling 6,842,880 trainable parameters (up from the earlier 128 / 4 / 4 / 192 prototype). This increases representational capacity and context length. The development training workflow imports a filtered OASST1 subset before training and defaults to 2,000 CPU training steps. Each run records the actual corpus size, document count, token count, architecture, checkpoint step, and held-out loss. A successful run only proves the pipeline executed; generated answers still require human-reviewed evaluation. A successful training job proves that the pipeline ran; it does not prove that generated answers are accurate or useful.
+The RUS Base prototype uses 256 hidden width, 8 Transformer layers, 8 attention heads, RMSNorm, SwiGLU gated feed-forward blocks, and a 1,024-token context. The architecture is versioned so older checkpoints are not silently mistaken for compatible weights. This increases model sophistication, but does not guarantee better answers without sufficient training data and evaluation. The development training workflow imports a filtered OASST1 subset before training and defaults to 2,000 CPU training steps. Each run records the actual corpus size, document count, token count, architecture, checkpoint step, and held-out loss. A successful run only proves the pipeline executed; generated answers still require human-reviewed evaluation. A successful training job proves that the pipeline ran; it does not prove that generated answers are accurate or useful.
 
 ## Training material
 
