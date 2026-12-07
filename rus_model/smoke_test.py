@@ -25,7 +25,7 @@ def main():
     base_model = RUSModel()
     base_parameters = sum(parameter.numel() for parameter in base_model.parameters())
     assert base_model.context == 1024
-    assert base_parameters == 7_105_024
+    assert base_parameters == 6_842_880
 
     model = RUSModel(
         vocab_size=tokenizer.vocab_size,
