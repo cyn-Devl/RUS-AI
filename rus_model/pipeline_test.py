@@ -61,6 +61,8 @@ def main():
     assert torch.all(response_masks[:, 1:].sum(dim=1) > 0)
     plain_mask = assistant_target_mask("Plain educational text.", tokenizer)
     assert all(plain_mask)
+    user_only_mask = assistant_target_mask("User: A prompt with no answer.", tokenizer)
+    assert not any(user_only_mask)
 
     short_windows = make_document_windows(["Short example."], tokenizer, context=32)
     assert short_windows.shape == (1, 33)
