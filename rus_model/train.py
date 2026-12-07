@@ -270,13 +270,14 @@ def main():
                 )
                 torch.save(
                     {
-                        "format_version": 3,
+                        "format_version": 4,
+                        "architecture_version": RUSModel.ARCHITECTURE_VERSION,
                         "model": cpu_state,
                         "config": config,
                         "parameter_count": sum(parameter.numel() for parameter in model.parameters()),
                         "training_sequence_length": training_sequence_length,
                         "tokenizer_training_bytes": len(tokenizer_sample),
-                        "architecture": "RUS Base decoder-only Transformer",
+                        "architecture": "RUS Base RMSNorm + SwiGLU decoder-only Transformer",
                         "step": step,
                         "validation_loss": best_val,
                         "seed": args.seed,
