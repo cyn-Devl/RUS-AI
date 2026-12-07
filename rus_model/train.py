@@ -82,6 +82,63 @@ def make_document_windows(documents, tokenizer, context, stride=None):
     return torch.cat(batches, dim=0)
 
 
+def assistant_target_mask(document, tokenizer, token_ids=None):
+    """Mask prompt tokens so role-labeled dialogue trains RUS on its own answers."""
+    token_ids = token_ids if token_ids is not None else tokenizer.encode(document)
+    role_lines = list(re.finditer(r"(?m)^\\s*(User|RUS)\\s*:", document, flags=re.IGNORECASE))
+    spans = []
+    for index, match in enumerate(role_lines):
+        if match.group(1).lower() != "rus":
+            continue
+        end_char = role_lines[index + 1].start() if index + 1 < len(role_lines) else len(document)
+        start_char = match.end()
+        while start_char < end_char and document[start_char] in " \\t":
+            start_char += 1
+        start_byte = len(document[:start_char].encode("utf-8"))
+        end_byte = len(document[:end_char].encode("utf-8"))
+        if end_byte > start_byte:
+            spans.append((start_byte, end_byte))
+
+    # Plain educational/writing examples without role labels remain fully trained.
+    if not spans:
+        return [True] * len(token_ids)
+
+    mask = []
+    byte_offset = 0
+    for token_id in token_ids:
+        piece_length = len(tokenizer.vocab[int(token_id)])
+        token_start = byte_offset
+        token_end = token_start + piece_length
+        mask.append(any(
+            token_start >= span_start and token_end <= span_end
+            for span_start, span_end in spans
+        ))
+        byte_offset = token_end
+    return mask
+
+
+def make_document_windows_with_masks(documents, tokenizer, context, stride=None):
+    """Return token windows and aligned masks; only assistant answer targets are learned."""
+    token_batches = []
+    mask_batches = []
+    for document in documents:
+        token_ids = tokenizer.encode(document)
+        target_mask = assistant_target_mask(document, tokenizer, token_ids)
+        tokens = make_windows(token_ids, context, stride)
+        masks = make_windows([int(value) for value in target_mask], context, stride)
+        if not len(tokens):
+            continue
+        # A window with no assistant target contributes no useful response loss.
+        keep = masks[:, 1:].sum(dim=1).gt(0)
+        if keep.any():
+            token_batches.append(tokens[keep])
+            mask_batches.append(masks[keep])
+    if not token_batches:
+        empty = torch.empty((0, context + 1), dtype=torch.long)
+        return empty, empty.clone()
+    return torch.cat(token_batches, dim=0), torch.cat(mask_batches, dim=0)
+
+
 def resolve_window_context(train_documents, validation_documents, tokenizer, requested_context):
     """Use the largest shared context supported by at least one train and validation example."""
     train_max = max((len(tokenizer.encode(doc)) for doc in train_documents), default=0)
@@ -162,10 +219,10 @@ def main():
             f"stride must be at most {training_sequence_length + 1} for the "
             f"available training sequence length ({training_sequence_length})."
         )
-    train_windows = make_document_windows(
+    train_windows, train_masks = make_document_windows_with_masks(
         train_documents, tokenizer, training_sequence_length, args.stride
     )
-    val_windows = make_document_windows(
+    val_windows, val_masks = make_document_windows_with_masks(
         val_documents, tokenizer, training_sequence_length, args.stride
     )
 
@@ -205,24 +262,35 @@ def main():
     )
     print(
         f"Examples: {len(train_documents):,} training / {len(val_documents):,} validation | "
-        f"warmup: {warmup_steps} steps"
+        f"assistant targets: {int(train_masks[:, 1:].ne(0).sum().item()):,} train / "
+        f"{int(val_masks[:, 1:].ne(0).sum().item()):,} validation | warmup: {warmup_steps} steps"
     )
 
-    def get_batch(source):
+    def get_batch(source, masks):
         indices = torch.randint(0, source.size(0), (args.batch_size,))
         batch = source[indices].to(device)
-        return batch[:, :-1], batch[:, 1:]
+        target_mask = masks[indices, 1:].to(device)
+        targets = batch[:, 1:].clone()
+        targets.masked_fill_(target_mask.eq(0), 0)
+        return batch[:, :-1], targets
 
     @torch.no_grad()
-    def evaluate(source):
+    def evaluate(source, masks):
         model.eval()
         losses = []
         for start in range(0, source.size(0), args.batch_size):
             batch = source[start:start + args.batch_size].to(device)
-            _, loss = model(batch[:, :-1], batch[:, 1:])
-            valid_targets = int(batch[:, 1:].ne(0).sum().item())
+            target_mask = masks[start:start + args.batch_size, 1:].to(device)
+            targets = batch[:, 1:].clone()
+            targets.masked_fill_(target_mask.eq(0), 0)
+            valid_targets = int(targets.ne(0).sum().item())
+            if not valid_targets:
+                continue
+            _, loss = model(batch[:, :-1], targets)
             losses.append((loss.item(), valid_targets))
         model.train()
+        if not losses:
+            raise SystemExit("No assistant response targets were available for evaluation.")
         return sum(loss * count for loss, count in losses) / sum(count for _, count in losses)
 
     best_val = math.inf
@@ -239,7 +307,7 @@ def main():
         for group in optimizer.param_groups:
             group["lr"] = learning_rate
 
-        x, y = get_batch(train_windows)
+        x, y = get_batch(train_windows, train_masks)
         _, loss = model(x, y)
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
@@ -247,7 +315,7 @@ def main():
         optimizer.step()
 
         if step == 1 or step % args.eval_interval == 0 or step == args.steps:
-            val_loss = evaluate(val_windows)
+            val_loss = evaluate(val_windows, val_masks)
             print(
                 f"step {step}/{args.steps} | train {loss.item():.4f} | "
                 f"validation {val_loss:.4f} | lr {learning_rate:.6g}"
@@ -283,6 +351,9 @@ def main():
                         "seed": args.seed,
                         "training_windows": len(train_windows),
                         "validation_windows": len(val_windows),
+                        "training_target_tokens": int(train_masks[:, 1:].ne(0).sum().item()),
+                        "validation_target_tokens": int(val_masks[:, 1:].ne(0).sum().item()),
+                        "training_objective": "assistant-response-only for role-labeled dialogue; full-text for unlabeled examples",
                         "training_documents": len(train_documents),
                         "validation_documents": len(val_documents),
                         "corpus_sha256": hashlib.sha256(raw).hexdigest(),
