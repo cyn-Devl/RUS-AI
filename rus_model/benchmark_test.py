@@ -14,7 +14,7 @@ REQUIRED = {
 def main():
     path = Path("rus_model/benchmark.json")
     items = json.loads(path.read_text(encoding="utf-8"))
-    assert len(items) >= 25, "Benchmark must cover at least 25 held-out prompts."
+    assert len(items) >= 48, "Benchmark must cover at least 48 held-out prompts."
     ids = [item["id"] for item in items]
     assert len(ids) == len(set(ids)), "Benchmark IDs must be unique."
     categories = {item["category"] for item in items}
