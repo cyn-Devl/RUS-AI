@@ -32,6 +32,8 @@ def main():
     args = parser.parse_args()
 
     checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
+    if checkpoint.get("format_version") != 4 or checkpoint.get("architecture_version") != RUSModel.ARCHITECTURE_VERSION:
+        raise SystemExit("Checkpoint architecture is incompatible with this RUS runtime; retrain with the current model code.")
     tokenizer = ByteBPETokenizer.load(args.tokenizer)
     config = checkpoint["config"]
     if tokenizer.vocab_size != config["vocab_size"]:
