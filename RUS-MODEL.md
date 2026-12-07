@@ -91,3 +91,8 @@ The machine-readable target profiles live in `rus_model/tiers.json`. They descri
 | BrusRuss | Top tier | 640 / 16 | 3,072 |
 
 These are architecture targets, not available models. No tier should be advertised as a working AI until its weights are trained, evaluated, exported, and tested on supported Android devices.
+
+
+## English and knowledge expansion
+
+The data expansion policy, source families to review, licensing rules, proposed data balance, podcast-transcript restrictions, and retrieval-grounding roadmap are documented in [DATA-KNOWLEDGE-EXPANSION.md](DATA-KNOWLEDGE-EXPANSION.md). This is a collection and review plan, not a claim that encyclopedia, dictionary, or podcast datasets have already been downloaded or trained into RUS. A future knowledge retrieval layer is needed for verifiable and updateable reference answers.
