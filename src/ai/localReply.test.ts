@@ -51,3 +51,10 @@ test("RUS does not invent earlier messages when the chat has no history", () => 
     { role: "user", text: "What did I say earlier?" }
   ]), /don't see an earlier message/i);
 });
+
+test("RUS can use explicitly saved facts when answering relevant questions", () => {
+  const reply = getPreviewReply("What is my project?", [], [
+    { text: "My project is called RUS" }
+  ]);
+  assert.match(reply, /project is called RUS/i);
+});
