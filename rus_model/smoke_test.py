@@ -41,6 +41,7 @@ def main():
     assert torch.isfinite(loss)
     generated = model.generate(x, max_new_tokens=4, top_k=10)
     assert generated.shape[1] == x.shape[1] + 4
+    assert torch.all(generated[:, x.shape[1]:] != 0)
     print(
         "RUS smoke tests passed: multilingual BPE round-trip, save/load, "
         f"expanded Base architecture ({base_parameters:,} parameters), "
