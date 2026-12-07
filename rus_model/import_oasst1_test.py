@@ -45,6 +45,8 @@ def main():
     assert acceptable(root, 2)
     assert not acceptable(message("bad", None, "prompter", "An example question.", synthetic=True), 2)
     assert not acceptable(message("pii", None, "prompter", "An example question.", labels={"pii": {"value": 1.0}}), 2)
+    assert not acceptable(message("missing-label", None, "prompter", "An example question.", labels={}), 2)
+    assert not acceptable(message("missing-detoxify", None, "prompter", "An example question.", detoxify=None), 2)
 
     paths = conversation_paths([root, answer, followup, second], 2)
     assert len(paths) == 1
