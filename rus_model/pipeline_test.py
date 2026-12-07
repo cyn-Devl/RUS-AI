@@ -199,6 +199,7 @@ def main():
         assert resumed["resumed_from_step"] == checkpoint["step"]
         assert resumed["step"] <= resumed["last_training_step"]
         assert resumed["tokenizer_sha256"] == checkpoint["tokenizer_sha256"]
+        assert 0 < resumed["learning_rate"] <= 3e-5
 
         # Exercise actual checkpoint loading and neural generation, then carry
         # the generated assistant turn into a follow-up request.
