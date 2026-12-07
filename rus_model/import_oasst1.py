@@ -33,6 +33,13 @@ def score_map(message):
             item.get("name"): item.get("value")
             for item in labels if isinstance(item, dict)
         }
+    elif (
+        isinstance(labels, dict)
+        and isinstance(labels.get("name"), list)
+        and isinstance(labels.get("value"), list)
+    ):
+        # The official OASST1 JSONL export stores labels as parallel arrays.
+        labels = dict(zip(labels["name"], labels["value"]))
     normalized = {}
     for name, value in labels.items():
         if isinstance(value, dict):
