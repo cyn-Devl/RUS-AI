@@ -1,12 +1,52 @@
 """Reject obviously unusable generated text before a RUS model artifact is accepted.
 
-These are minimum sanity checks, not a measure of intelligence or factual accuracy.
-Human review of the full benchmark remains mandatory.
+These checks combine basic readability with a small set of deterministic factual
+checks for benchmark questions that have unambiguous expected answers. They are
+not a substitute for human review or a measure of general intelligence.
 """
 import argparse
 import json
 import re
 from pathlib import Path
+
+
+# Each group is a fact that must appear. Alternatives within a group allow
+# natural wording without accepting answers that omit the underlying fact.
+REQUIRED_FACTS = {
+    "RUS-004": [[r"\b2\s*/\s*5\b", r"\b40\s*percent\b", r"\b0\.4\b"]],
+    "RUS-006": [[r"\bno\b", r"\bdoes not follow\b", r"\bnot necessarily\b"]],
+    "RUS-007": [[r"\b60\s*(?:dollars|usd)?\b"]],
+    "RUS-008": [[r"\b50\b"], [r"\bkm\s*/\s*h\b", r"\bkilometers? per hour\b"]],
+    "RUS-009": [[r"\bx\s*=\s*6\b", r"\bx\s+equals\s+6\b"]],
+    "RUS-010": [[r"\b40\b"], [r"\b26\b"]],
+    "RUS-027": [[r"\b72\b"]],
+    "RUS-045": [[r"\b32\b"]],
+    "RUS-046": [[r"\b3\s*/\s*8\b", r"\bthree eighths\b"]],
+    "RUS-048": [[r"\b180\s*degrees\b", r"\b180°\b"]],
+    "RUS-049": [[r"\bx\s*=\s*7\b", r"\bx\s+equals\s+7\b"]],
+    "RUS-050": [[r"\bslope\b"], [r"\b2\b"]],
+    "RUS-051": [
+        [r"\bcarbon dioxide\b"], [r"\bwater\b"], [r"\boxygen\b"],
+        [r"\bglucose\b", r"\bsugar\b"],
+    ],
+    "RUS-052": [
+        [r"\belement\b"], [r"\bcompound\b"],
+        [r"\boxygen\b"], [r"\bwater\b"],
+    ],
+    "RUS-053": [[r"\binertia\b"], [r"\bforce\b"]],
+    "RUS-054": [[r"\btilt\b"], [r"\bsunlight\b"]],
+    "RUS-055": [[r"\bprimary\b"], [r"\bsecondary\b"]],
+    "RUS-056": [
+        [r"\blegislative\b"], [r"\bexecutive\b"], [r"\bjudicial\b"],
+    ],
+    "RUS-057": [[r"\bequator\b"], [r"\bprime meridian\b"]],
+    "RUS-058": [[r"\bscarcity\b"], [r"\bopportunity cost\b"]],
+    "RUS-059": [
+        [r"\bcommunication\b"], [r"\bteamwork\b"],
+        [r"\bprofessionalism\b"], [r"\bproblem.solving\b"],
+        [r"\breliability\b"],
+    ],
+}
 
 
 def assess(text, minimum_words=4):
@@ -28,8 +68,19 @@ def assess(text, minimum_words=4):
     return True, "basic text sanity checks passed"
 
 
+def missing_required_facts(record):
+    """Return required benchmark facts absent from one generated answer."""
+    groups = REQUIRED_FACTS.get(str(record.get("id", "")), [])
+    answer = str(record.get("answer", "")).casefold()
+    missing = []
+    for index, alternatives in enumerate(groups, 1):
+        if not any(re.search(pattern, answer, flags=re.IGNORECASE) for pattern in alternatives):
+            missing.append(f"required fact {index}")
+    return missing
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Run minimum RUS generated-text sanity gates.")
+    parser = argparse.ArgumentParser(description="Run minimum RUS generated-text quality gates.")
     parser.add_argument("--sample", default="rus-sample.txt")
     parser.add_argument("--benchmark", default="evaluation/rus-benchmark.jsonl")
     args = parser.parse_args()
@@ -60,12 +111,19 @@ def main():
         passed, reason = assess(record.get("answer", ""), minimum_words=4)
         if not passed:
             raise SystemExit(f"{record['id']} ({record['category']}) failed: {reason}")
+        missing = missing_required_facts(record)
+        if missing:
+            raise SystemExit(
+                f"{record['id']} ({record['category']}) missed deterministic checks: "
+                + ", ".join(missing)
+            )
         records.append(record)
 
     if len(records) < 60:
         raise SystemExit(f"Only {len(records)} benchmark answers found; at least 60 are required.")
     print(f"Benchmark text sanity: PASS — {len(records)} non-empty, minimally readable answers.")
-    print("This gate catches obvious output failures only. It does not certify correctness or intelligence.")
+    print(f"Deterministic factual checks: PASS — {len(REQUIRED_FACTS)} benchmark answers.")
+    print("These checks cover selected fixed facts only. Human review remains required.")
 
 
 if __name__ == "__main__":
