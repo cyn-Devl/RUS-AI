@@ -72,7 +72,7 @@ class RUSModel(nn.Module):
         logits = self.output(self.final_norm(self.blocks(x)))
         loss = None
         if targets is not None:
-            loss = F.cross_entropy(logits.reshape(-1, self.vocab_size), targets.reshape(-1))
+            # Token ID 0 is reserved as padding; ignore it in next-token loss.\n            loss = F.cross_entropy(\n                logits.reshape(-1, self.vocab_size), targets.reshape(-1), ignore_index=0\n            )
         return logits, loss
 
     @torch.no_grad()
@@ -83,7 +83,7 @@ class RUSModel(nn.Module):
             logits, _ = self(context)
             next_logits = logits[:, -1, :] / max(float(temperature), 1e-5)
 
-            if repetition_penalty > 1:
+            # ID 0 is the padding token and must never appear in generated text.\n            next_logits[:, 0] = float("-inf")\n\n            if repetition_penalty > 1:
                 for token_id in set(tokens[0, -64:].tolist()):
                     value = next_logits[0, token_id]
                     next_logits[0, token_id] = (
