@@ -10,16 +10,16 @@ import statistics
 from collections import Counter
 from pathlib import Path
 
-ROLE_RE = re.compile(r"(?m)^[ \\t]*(User|RUS)\\s*:", re.IGNORECASE)
+ROLE_RE = re.compile(r"(?m)^[ \t]*(User|RUS)\s*:", re.IGNORECASE)
 TURN_RE = re.compile(
-    r"(?ims)^[ \\t]*(User|RUS)\\s*:\\s*(.*?)(?=^[ \\t]*(?:User|RUS)\\s*:|\\Z)"
+    r"(?ims)^[ \t]*(User|RUS)\s*:\s*(.*?)(?=^[ \t]*(?:User|RUS)\s*:|\Z)"
 )
 WORD_RE = re.compile(r"[A-Za-z][A-Za-z'-]*")
-REPLACEMENT = "\\ufffd"
+REPLACEMENT = "\ufffd"
 
 
 def audit_text(text):
-    documents = [part.strip() for part in re.split(r"\\n\\s*\\n", text) if part.strip()]
+    documents = [part.strip() for part in re.split(r"\n\s*\n", text) if part.strip()]
     normalized = [" ".join(item.casefold().split()) for item in documents]
     assistant_chars = []
     assistant_word_counts = []
@@ -52,7 +52,7 @@ def audit_text(text):
     word_counts = Counter(word.casefold() for word in words)
     total_bytes = len(text.encode("utf-8"))
     unique_documents = len(set(normalized))
-    printable_chars = sum(character.isprintable() or character in "\\n\\r\\t" for character in text)
+    printable_chars = sum(character.isprintable() or character in "\n\r\t" for character in text)
     report = {
         "bytes": total_bytes,
         "documents": len(documents),
@@ -74,7 +74,7 @@ def audit_text(text):
         "word_type_token_ratio": round(len(word_counts) / max(1, len(words)), 4),
         "printable_character_ratio": round(printable_chars / max(1, len(text)), 4),
         "replacement_character_count": text.count(REPLACEMENT),
-        "nul_character_count": text.count("\\x00"),
+        "nul_character_count": text.count("\x00"),
         "top_20_words": word_counts.most_common(20),
     }
     return report
@@ -93,7 +93,7 @@ def main():
     report = audit_text(text)
     destination = Path(args.output)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    destination.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     print(f"Corpus: {source}")
     print(f"Size: {report['bytes']:,} bytes")
