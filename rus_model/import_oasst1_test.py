@@ -51,7 +51,21 @@ def main():
     assert paths[0].startswith("User: How do I organize a small project?\nRUS: Start by defining")
     assert "User: How do I test that milestone?" in paths[0]
     assert "RUS: Choose a simple success condition" in paths[0]
-    assert paths[0].count("User:") == 2 and paths[0].count("RUS:") == 2\n    print("OASST1 importer tests passed: quality filters, one longest path per conversation tree, and multi-turn formatting.")
+    assert paths[0].count("User:") == 2 and paths[0].count("RUS:") == 2\n
+    # Two assistant branches share a root. Keep one longest path so the
+    # common prefix cannot be split into separate train/validation examples.
+    branch_root = message("bu", None, "prompter", "How should I test a feature?")
+    branch_short = message("ba1", "bu", "assistant", "Try it once.")
+    branch_followup = message("bu2", "ba1", "prompter", "What else?")
+    branch_long = message("ba2", "bu2", "assistant", "Repeat it with edge cases and verify expected results.")
+    branch_alt = message("ba3", "bu", "assistant", "Ask someone else to test it.")
+    grouped = conversation_paths(
+        [branch_root, branch_short, branch_followup, branch_long, branch_alt], 2
+    )
+    assert len(grouped) == 1
+    assert "What else?" in grouped[0]
+    assert "Ask someone else" not in grouped[0]
+\n    print("OASST1 importer tests passed: quality filters, one longest path per conversation tree, and multi-turn formatting.")
 
 
 if __name__ == "__main__":
