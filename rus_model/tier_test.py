@@ -21,6 +21,7 @@ def main():
             assert tier["width"] > previous["width"]
             assert tier["layers"] > previous["layers"]
             assert tier["context"] > previous["context"]
+            assert tier["vocab_size"] > previous["vocab_size"]
         previous = tier
     assert tiers[0]["status"] == "prototype"
     assert all(tier["status"] == "planned" for tier in tiers[1:])
