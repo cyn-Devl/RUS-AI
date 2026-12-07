@@ -41,6 +41,8 @@ def main():
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=True)
+    if checkpoint.get("format_version") != 4 or checkpoint.get("architecture_version") != RUSModel.ARCHITECTURE_VERSION:
+        raise SystemExit("Checkpoint architecture is incompatible with this RUS runtime; retrain with the current model code.")
     tokenizer = ByteBPETokenizer.load(tokenizer_path)
     config = checkpoint["config"]
     recorded_tokenizer_hash = checkpoint.get("tokenizer_sha256")
