@@ -383,6 +383,7 @@ def main():
                     {
                         "format_version": 5,
                         "resumed_from_step": start_step,
+                        "last_training_step": step,
                         "architecture_version": RUSModel.ARCHITECTURE_VERSION,
                         "model": cpu_state,
                         "config": config,
@@ -415,6 +416,14 @@ def main():
                     output,
                 )
                 print(f"Saved best checkpoint at step {step}", flush=True)
+
+    if resume_checkpoint is not None:
+        # Record the completed continuation even when the earlier best weights
+        # remain better than every checkpoint seen during this continuation.
+        saved = torch.load(args.output, map_location="cpu", weights_only=True)
+        saved["resumed_from_step"] = start_step
+        saved["last_training_step"] = args.steps
+        torch.save(saved, args.output)
 
     print(f"Best validation loss: {best_val:.4f} at step {best_step}", flush=True)
     print(f"Checkpoint: {args.output}")
