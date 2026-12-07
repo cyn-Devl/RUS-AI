@@ -11,6 +11,7 @@ import torch
 
 from rus_model.model import RUSModel
 from rus_model.tokenizer import ByteBPETokenizer
+from rus_model.session_store import clear_history, load_history, save_history
 
 END_OF_TURN = "<|end_of_turn|>"
 
@@ -101,6 +102,10 @@ def main():
     parser.add_argument("--tokenizer", default="checkpoints/tokenizer.json")
     parser.add_argument("--max-new-tokens", type=int, default=160)
     parser.add_argument("--temperature", type=float, default=0.75)
+    parser.add_argument(
+        "--session-file", default="sessions/default.json",
+        help="Local JSON file used to remember interactive conversation history.",
+    )
     parser.add_argument("--once", help="Send one message and print one neural reply.")
     parser.add_argument(
         "--conversation", nargs="+",
@@ -125,7 +130,9 @@ def main():
             print("RUS: " + answer)
         return
 
-    print("RUS neural chat. Type /exit to stop.")
+    session_path = Path(args.session_file)
+    history = load_history(session_path)
+    print(f"RUS neural chat. Loaded {len(history)} saved messages. Type /exit to stop or /reset to clear memory.")
     while True:
         try:
             message = input("You: ").strip()
@@ -133,12 +140,20 @@ def main():
             print()
             break
         if message.lower() in {"/exit", "/quit"}:
+            if history:
+                save_history(session_path, history)
             break
+        if message.lower() == "/reset":
+            history.clear()
+            clear_history(session_path)
+            print("RUS: Conversation memory cleared.")
+            continue
         if not message:
             continue
         history.append(("user", message))
         answer = chat.reply(history, args.max_new_tokens, args.temperature)
         history.append(("rus", answer))
+        save_history(session_path, history)
         print("RUS: " + answer)
 
 
