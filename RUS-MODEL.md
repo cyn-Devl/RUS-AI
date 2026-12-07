@@ -14,7 +14,7 @@ RUS is an independently trained language-model project. Its model weights start 
 - A fixed 28-prompt held-out capability benchmark covers English, reasoning, math, conversation, instruction following, writing, coding, uncertainty, safety, privacy, self-correction, and multi-step planning. Outputs include checkpoint and benchmark hashes for reproducible human review.
 - Smoke and pipeline tests cover multilingual tokenization, model forward/loss/generation, held-out splitting, train-only tokenizer fitting, and checkpoint/tokenizer pairing.
 
-The RUS Base prototype architecture has been expanded to 192 hidden width, 6 Transformer layers, 6 attention heads, and a 512-token context, totaling 2,866,176 trainable parameters (up from the earlier 128 / 4 / 4 / 192 prototype). This increases representational capacity and context length, but it does not create knowledge by itself: the current corpus is still far too small for a capable general-purpose assistant. A successful training job proves that the pipeline ran; it does not prove that generated answers are accurate or useful.
+The RUS Base prototype architecture has been expanded to 256 hidden width, 8 Transformer layers, 8 attention heads, and a 1,024-token context, totaling 7,105,024 trainable parameters (up from the earlier 128 / 4 / 4 / 192 prototype). This increases representational capacity and context length, but it does not create knowledge by itself: the current corpus is still far too small for a capable general-purpose assistant. A successful training job proves that the pipeline ran; it does not prove that generated answers are accurate or useful.
 
 ## Training material
 
@@ -26,7 +26,7 @@ The repository includes original project-authored examples covering:
 - Planning, decision-making, project work, creative writing, and game/UI design.
 - Privacy, security, source evaluation, and responsible assistant behavior.
 
-These examples are written specifically for this project. They are not copied from a textbook or generated through another model API. The checked-in raw examples total only about 97 KB before tokenization. The checked-in `data/train.txt` is a smaller generated snapshot and is not the complete raw corpus. Run corpus preparation before every training experiment. Even the combined raw corpus is far too small to create a generally capable assistant; more high-quality, varied, permitted material is the biggest requirement for meaningful capability gains.
+These examples are written specifically for this project. They are not copied from a textbook or generated through another model API. The checked-in original raw examples total about 97 KB before tokenization. The training workflow now imports a filtered English subset of the Apache-2.0 OpenAssistant OASST1 dataset; its resulting size is measured during the run and is not assumed in advance. The checked-in `data/train.txt` is a smaller generated snapshot and is not the complete raw corpus. Run corpus preparation before every training experiment. Even the combined raw corpus is far too small to create a generally capable assistant; more high-quality, varied, permitted material is the biggest requirement for meaningful capability gains.
 
 ## Data rules
 
@@ -55,7 +55,7 @@ Training writes:
 - `checkpoints/rus-small.pt` — the best held-out validation checkpoint.
 - `checkpoints/tokenizer.json` — the tokenizer that must stay paired with that checkpoint.
 
-The trainer splits blank-line-delimited conversation/example blocks before fitting the tokenizer, keeps validation blocks out of gradient updates, and builds windows within each block (never across unrelated examples). It automatically chooses the longest window supported by at least one training and one validation example, while keeping the model's configured context at up to 512 tokens; the actual training window length is recorded in each checkpoint. It then warms up the learning rate and decays it gradually. The validation loss is useful for comparing experiments, but it is not a direct score for helpfulness or factual accuracy.
+The trainer splits blank-line-delimited conversation/example blocks before fitting the tokenizer, keeps validation blocks out of gradient updates, and builds windows within each block (never across unrelated examples). It automatically chooses the longest window supported by at least one training and one validation example, while keeping the model's configured context at up to 1,024 tokens; the actual training window length is recorded in each checkpoint. It then warms up the learning rate and decays it gradually. The validation loss is useful for comparing experiments, but it is not a direct score for helpfulness or factual accuracy.
 
 ## Evaluate a checkpoint
 
@@ -67,7 +67,7 @@ Generate one custom sample with:
 
     python -m rus_model.generate --prompt $'User: What is a neural network?\nRUS:'
 
-There is currently no automated training workflow. The CI workflow validates code and data preparation only; it does not train a release model or build an APK. Training runs must be deliberately started and their outputs reviewed.
+The manual GitHub Actions training workflow imports the approved OASST1 subset, prepares the documented corpus, trains from random initialization, generates samples, exports ONNX with parity checks, and records benchmark outputs. It must be started deliberately and its outputs reviewed; CI validation does not train a release model or build an APK.
 
 ## Roadmap
 
@@ -86,10 +86,10 @@ The machine-readable target profiles live in `rus_model/tiers.json`. They descri
 
 | Model | Intended plan | Target width / layers | Context target |
 |---|---|---:|---:|
-| RUS Base | Free | 192 / 6 | 512 |
-| RUSaric | Pro | 256 / 8 | 768 |
-| RusSA | Ultra | 384 / 10 | 1,024 |
-| BrusRuss | Top tier | 512 / 12 | 2,048 |
+| RUS Base | Free | 256 / 8 | 1,024 |
+| RUSaric | Pro | 320 / 10 | 1,536 |
+| RusSA | Ultra | 448 / 12 | 2,048 |
+| BrusRuss | Top tier | 640 / 16 | 3,072 |
 
 These are **architecture targets, not available models**. RUS Base has an expanded experimental architecture, but no capable release checkpoint has been trained or evaluated yet. The other profiles must not be advertised as working AI models until their weights are trained, evaluated, exported, and tested on supported Android devices.
 
