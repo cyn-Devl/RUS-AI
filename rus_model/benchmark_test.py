@@ -5,7 +5,9 @@ from pathlib import Path
 REQUIRED = {
     "english", "reasoning", "math", "conversation", "instruction_following",
     "writing", "coding", "uncertainty", "safety", "privacy",
-    "self_correction", "multi_step",
+    "self_correction", "multi_step", "science", "multilingual", "summarization",
+    "coding_debugging", "data_reasoning", "explanation", "planning",
+    "structured_output", "fact_checking",
 }
 
 
