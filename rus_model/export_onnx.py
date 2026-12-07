@@ -86,7 +86,8 @@ def main():
         "layers": int(config["layers"]),
         "heads": int(config["heads"]),
         "tokenizer_file": Path(args.tokenizer).name,
-        "tokenizer_version": 1,
+        "tokenizer_version": 2,
+        "pad_token_id": int(tokenizer.PAD_TOKEN_ID),
         "verified_max_absolute_error": max_error,
         "runtime": "ONNX Runtime CPU",
     }
