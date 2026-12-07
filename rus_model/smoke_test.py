@@ -4,7 +4,7 @@ from pathlib import Path
 
 import torch
 
-from rus_model.model import RUSModel
+from rus_model.model import RMSNorm, RUSModel
 from rus_model.tokenizer import ByteBPETokenizer
 
 
@@ -32,7 +32,7 @@ def main():
     base_parameters = sum(parameter.numel() for parameter in base_model.parameters())
     assert base_model.context == 1024
     assert base_parameters > 6_000_000
-    assert isinstance(base_model.final_norm, __import__("rus_model.model", fromlist=["RMSNorm"]).RMSNorm)
+    assert isinstance(base_model.final_norm, RMSNorm)
     assert all(hasattr(block.mlp, "up_gate") and hasattr(block.mlp, "down") for block in base_model.blocks)
 
     model = RUSModel(
