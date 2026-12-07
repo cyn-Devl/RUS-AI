@@ -68,6 +68,21 @@ def assess(text, minimum_words=4):
     return True, "basic text sanity checks passed"
 
 
+def assess_conversation(text):
+    """Require at least two readable neural assistant turns in a transcript."""
+    turns = re.findall(
+        r"(?ms)^RUS:\s*(.*?)(?=^You:|^RUS:|\\Z)",
+        str(text),
+    )
+    if len(turns) < 2:
+        return False, f"only {len(turns)} assistant turns found; need at least 2"
+    for index, answer in enumerate(turns, 1):
+        passed, reason = assess(answer, minimum_words=4)
+        if not passed:
+            return False, f"assistant turn {index} failed: {reason}"
+    return True, f"{len(turns)} readable assistant turns found"
+
+
 def missing_required_facts(record):
     """Return required benchmark facts absent from one generated answer."""
     groups = REQUIRED_FACTS.get(str(record.get("id", "")), [])
@@ -83,6 +98,7 @@ def main():
     parser = argparse.ArgumentParser(description="Run minimum RUS generated-text quality gates.")
     parser.add_argument("--sample", default="rus-sample.txt")
     parser.add_argument("--benchmark", default="evaluation/rus-benchmark.jsonl")
+    parser.add_argument("--conversation", help="Optional multi-turn neural conversation transcript.")
     args = parser.parse_args()
 
     sample_path = Path(args.sample)
@@ -97,6 +113,17 @@ def main():
     print(f"Conversation sample: {'PASS' if passed else 'FAIL'} — {reason}")
     if not passed:
         raise SystemExit("RUS generated sample failed basic readability checks.")
+
+    if args.conversation:
+        conversation_path = Path(args.conversation)
+        if not conversation_path.is_file():
+            raise SystemExit("Missing multi-turn neural conversation transcript.")
+        passed, reason = assess_conversation(
+            conversation_path.read_text(encoding="utf-8")
+        )
+        print(f"Multi-turn conversation: {'PASS' if passed else 'FAIL'} — {reason}")
+        if not passed:
+            raise SystemExit("RUS failed the multi-turn conversation gate.")
 
     records = []
     for line_number, line in enumerate(benchmark_path.read_text(encoding="utf-8").splitlines(), 1):
