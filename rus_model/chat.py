@@ -102,13 +102,27 @@ def main():
     parser.add_argument("--max-new-tokens", type=int, default=160)
     parser.add_argument("--temperature", type=float, default=0.75)
     parser.add_argument("--once", help="Send one message and print one neural reply.")
+    parser.add_argument(
+        "--conversation", nargs="+",
+        help="Run a multi-turn neural conversation using each message as the next user turn.",
+    )
     args = parser.parse_args()
 
     chat = RUSChat(args.checkpoint, args.tokenizer)
     history = []
+    if args.once is not None and args.conversation is not None:
+        parser.error("Use either --once or --conversation, not both.")
     if args.once is not None:
         history.append(("user", args.once))
         print("RUS: " + chat.reply(history, args.max_new_tokens, args.temperature))
+        return
+    if args.conversation is not None:
+        for message in args.conversation:
+            history.append(("user", message))
+            print("You: " + message)
+            answer = chat.reply(history, args.max_new_tokens, args.temperature)
+            history.append(("rus", answer))
+            print("RUS: " + answer)
         return
 
     print("RUS neural chat. Type /exit to stop.")
