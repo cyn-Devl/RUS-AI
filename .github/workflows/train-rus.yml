@@ -8,6 +8,10 @@ on:
         required: true
         default: "1500"
 
+concurrency:
+  group: rus-training-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
