@@ -11,7 +11,7 @@ RUS is an Android assistant project with a custom language model being developed
 - Android neural inference: not integrated yet.
 - External AI model APIs: not used for the core model.
 
-The Android chat screen still uses a scripted preview bridge; it does not yet call the neural network. The `rus_model.chat` runner is a direct conversation interface to a compatible RUS checkpoint. It formats multi-turn history, generates the next assistant turn, and stops at a trained end-of-turn marker or the next role boundary. This does not mean the current model is already a capable assistant: generated conversations must pass human review, and Android integration remains a separate task.
+Training now focuses the loss on RUS answer tokens in role-labeled dialogue, while user turns provide context. Each assistant response also receives a learned end-of-turn marker. The Android chat screen still uses a scripted preview bridge; it does not yet call the neural network. The `rus_model.chat` runner is a direct conversation interface to a compatible RUS checkpoint. It formats multi-turn history, generates the next assistant turn, and stops at a trained end-of-turn marker or the next role boundary. This does not mean the current model is already a capable assistant: generated conversations must pass human review, and Android integration remains a separate task.
 
 See [MODEL-READINESS.md](MODEL-READINESS.md) for the v0.0.4 release gate.
 
