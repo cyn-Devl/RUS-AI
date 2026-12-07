@@ -16,13 +16,13 @@ END_OF_TURN = "<|end_of_turn|>"
 
 
 def build_prompt(history):
-    lines = []
+    turns = []
     for role, text in history:
         label = "User" if role == "user" else "RUS"
-        cleaned = " ".join(str(text).split())
+        cleaned = str(text).strip().replace("\r\n", "\n").replace("\r", "\n")
         if cleaned:
-            lines.append(f"{label}: {cleaned}")
-    return "\n".join(lines) + ("\n" if lines else "") + "RUS:"
+            turns.append(f"{label}: {cleaned}")
+    return "\n".join(turns) + ("\n" if turns else "") + "RUS:"
 
 
 def extract_reply(generated_text):
