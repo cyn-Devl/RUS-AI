@@ -1,5 +1,5 @@
 """Offline checks for conservative OASST1 filtering and conversation formatting."""
-from rus_model.import_oasst1 import acceptable, conversation_paths
+from rus_model.import_oasst1 import acceptable, conversation_paths, score_map
 
 
 def message(message_id, parent_id, role, text, **overrides):
@@ -43,6 +43,12 @@ def main():
     second = message("a2", "u2", "assistant", "Choose a simple success condition and test it with a realistic example.")
 
     assert acceptable(root, 2)
+    official_labels = {
+        "name": ["spam", "lang_mismatch", "pii", "not_appropriate", "hate_speech", "sexual_content", "violence"],
+        "value": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+    }
+    assert score_map({"labels": official_labels})["pii"] == 0.0
+    assert acceptable(message("official-schema", None, "prompter", "An official-format example.", labels=official_labels), 2)
     assert not acceptable(message("bad", None, "prompter", "An example question.", synthetic=True), 2)
     assert not acceptable(message("pii", None, "prompter", "An example question.", labels={"pii": {"value": 1.0}}), 2)
     assert not acceptable(message("missing-label", None, "prompter", "An example question.", labels={}), 2)
