@@ -46,6 +46,7 @@ jobs:
           --batch-size 4
           --context 1024
           --vocab-size 1024
+          --tokenizer-bytes 150000
           --width 256
           --layers 8
           --heads 8
