@@ -178,6 +178,7 @@ def main():
     parser.add_argument("--progress-interval", type=int, default=10, help="Print live progress every N steps without validation.")
     parser.add_argument("--output", default="checkpoints/rus-small.pt")
     parser.add_argument("--tokenizer-output", default="checkpoints/tokenizer.json")
+    parser.add_argument("--resume-checkpoint", help="Continue training from a compatible checkpoint while reusing its paired tokenizer at --tokenizer-output.")
     args = parser.parse_args()
 
     if args.steps < 1 or args.batch_size < 1 or args.context < 8 or args.progress_interval < 1 or args.eval_interval < 1:
@@ -213,8 +214,28 @@ def main():
 
     # Fit only on training examples. Window each example separately so no
     # sequence can cross from one conversation into an unrelated conversation.
-    tokenizer_sample = sample_tokenizer_training_bytes(train_documents, args.tokenizer_bytes)
-    tokenizer = ByteBPETokenizer.train(tokenizer_sample, args.vocab_size)
+    resume_checkpoint = None
+    tokenizer_output = Path(args.tokenizer_output)
+    if args.resume_checkpoint:
+        resume_checkpoint = torch.load(args.resume_checkpoint, map_location="cpu", weights_only=True)
+        if resume_checkpoint.get("format_version") != 5 or resume_checkpoint.get("architecture_version") != RUSModel.ARCHITECTURE_VERSION:
+            raise SystemExit("Resume checkpoint is incompatible with the current RUS architecture.")
+        if not tokenizer_output.is_file():
+            raise SystemExit(f"Resume requires the paired tokenizer file: {tokenizer_output}")
+        tokenizer_bytes = tokenizer_output.read_bytes()
+        if hashlib.sha256(tokenizer_bytes).hexdigest() != resume_checkpoint.get("tokenizer_sha256"):
+            raise SystemExit("Resume tokenizer does not match the selected checkpoint.")
+        tokenizer = ByteBPETokenizer.load(tokenizer_output)
+        if tokenizer.vocab_size != resume_checkpoint["config"]["vocab_size"]:
+            raise SystemExit("Resume tokenizer vocabulary does not match the checkpoint.")
+        if args.context != resume_checkpoint["config"]["context"]:
+            raise SystemExit("Resume context must match the checkpoint's model context.")
+        if args.steps <= int(resume_checkpoint.get("step", 0)):
+            raise SystemExit("For resume, --steps must be greater than the checkpoint's saved step.")
+        print(f"Resuming weights from step {resume_checkpoint['step']} with the original tokenizer.", flush=True)
+    else:
+        tokenizer_sample = sample_tokenizer_training_bytes(train_documents, args.tokenizer_bytes)
+        tokenizer = ByteBPETokenizer.train(tokenizer_sample, args.vocab_size)
     print("Tokenizer ready; encoding documents...", flush=True)
     train_ids = [token_id for document in train_documents for token_id in tokenizer.encode(document)]
     val_ids = [token_id for document in val_documents for token_id in tokenizer.encode(document)]
@@ -247,15 +268,22 @@ def main():
         )
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    config = {
-        "vocab_size": tokenizer.vocab_size,
-        "width": args.width,
-        "layers": args.layers,
-        "heads": args.heads,
-        "context": args.context,
-        "dropout": args.dropout,
-    }
+    if resume_checkpoint is not None:
+        config = dict(resume_checkpoint["config"])
+        if (args.width, args.layers, args.heads) != (config["width"], config["layers"], config["heads"]):
+            raise SystemExit("Resume width, layers, and heads must match the checkpoint architecture.")
+    else:
+        config = {
+            "vocab_size": tokenizer.vocab_size,
+            "width": args.width,
+            "layers": args.layers,
+            "heads": args.heads,
+            "context": args.context,
+            "dropout": args.dropout,
+        }
     model = RUSModel(**config).to(device)
+    if resume_checkpoint is not None:
+        model.load_state_dict(resume_checkpoint["model"])
     optimizer = torch.optim.AdamW(
         model.parameters(), lr=args.learning_rate, weight_decay=0.1, betas=(0.9, 0.95)
     )
@@ -304,7 +332,8 @@ def main():
 
     best_val = math.inf
     best_step = 0
-    for step in range(1, args.steps + 1):
+    start_step = int(resume_checkpoint.get("step", 0)) if resume_checkpoint is not None else 0
+    for step in range(start_step + 1, args.steps + 1):
         model.train()
         if step <= warmup_steps:
             learning_rate = args.learning_rate * step / warmup_steps
@@ -351,6 +380,7 @@ def main():
                 torch.save(
                     {
                         "format_version": 5,
+                        "resumed_from_step": start_step,
                         "architecture_version": RUSModel.ARCHITECTURE_VERSION,
                         "model": cpu_state,
                         "config": config,
