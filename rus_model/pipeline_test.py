@@ -199,7 +199,36 @@ def main():
         assert resumed["resumed_from_step"] == checkpoint["step"]
         assert resumed["step"] <= resumed["last_training_step"]
         assert resumed["tokenizer_sha256"] == checkpoint["tokenizer_sha256"]
-        assert 0 < resumed["learning_rate"] <= 3e-5
+        assert 0 < resumed["learning_rate"] <= checkpoint["learning_rate"]
+
+        # A changed corpus must not reuse a validation-loss baseline from the
+        # previous corpus. The weights and tokenizer remain compatible.
+        changed_raw = raw + (
+            "\\n\\nUser: What is a useful way to practice debugging?\\n"
+            "RUS: Change one thing at a time, run a small test, and compare the result.\\n"
+        ).encode("utf-8")
+        data_path.write_bytes(changed_raw)
+        changed_args = [
+            "train",
+            "--data", str(data_path),
+            "--steps", "4",
+            "--batch-size", "2",
+            "--context", "16",
+            "--vocab-size", "300",
+            "--width", "32",
+            "--layers", "1",
+            "--heads", "4",
+            "--warmup-steps", "1",
+            "--eval-interval", "1",
+            "--resume-checkpoint", str(checkpoint_path),
+            "--output", str(checkpoint_path),
+            "--tokenizer-output", str(tokenizer_path),
+        ]
+        with patch.object(sys, "argv", changed_args), contextlib.redirect_stdout(io.StringIO()):
+            train_main()
+        changed_checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
+        assert changed_checkpoint["corpus_sha256"] == hashlib.sha256(changed_raw).hexdigest()
+        assert changed_checkpoint["last_training_step"] == 4
 
         # Exercise actual checkpoint loading and neural generation, then carry
         # the generated assistant turn into a follow-up request.
