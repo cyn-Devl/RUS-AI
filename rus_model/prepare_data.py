@@ -13,10 +13,10 @@ def annotate_assistant_turns(block):
     lines = block.splitlines()
     role_lines = [
         index for index, line in enumerate(lines)
-        if re.match(r"^\s*(?:User|RUS)\s*:", line, flags=re.IGNORECASE)
+        if re.match(r"^[ \t]*(?:User|RUS)\s*:", line, flags=re.IGNORECASE)
     ]
     for position, start in enumerate(role_lines):
-        if not re.match(r"^\s*RUS\s*:", lines[start], flags=re.IGNORECASE):
+        if not re.match(r"^[ \t]*RUS\s*:", lines[start], flags=re.IGNORECASE):
             continue
         end = role_lines[position + 1] - 1 if position + 1 < len(role_lines) else len(lines) - 1
         last_content = next(
