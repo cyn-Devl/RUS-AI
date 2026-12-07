@@ -41,7 +41,13 @@ def main():
         train_text.split("\n\n"), tokenizer, context=16
     )
     assert train_windows.ndim == 2 and train_windows.shape[1] == 17
-    assert len(train_windows) > 2\n    short_windows = make_document_windows(["Short example."], tokenizer, context=32)\n    assert short_windows.shape == (1, 33)\n    assert short_windows[0, -1].item() == 0\n    short_model = RUSModel(vocab_size=tokenizer.vocab_size, width=32, layers=1, heads=4, context=32, dropout=0.0)\n    _, short_loss = short_model(short_windows[:, :-1], short_windows[:, 1:])\n    assert torch.isfinite(short_loss)
+    assert len(train_windows) > 2
+    short_windows = make_document_windows(["Short example."], tokenizer, context=32)
+    assert short_windows.shape == (1, 33)
+    assert short_windows[0, -1].item() == 0
+    short_model = RUSModel(vocab_size=tokenizer.vocab_size, width=32, layers=1, heads=4, context=32, dropout=0.0)
+    _, short_loss = short_model(short_windows[:, :-1], short_windows[:, 1:])
+    assert torch.isfinite(short_loss)
     # Adjacent windows inside one sufficiently long example overlap by 9 tokens.
     long_document = " ".join(f"unique_token_{index}" for index in range(100))
     overlap_windows = make_document_windows(
