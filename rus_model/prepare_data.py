@@ -31,8 +31,10 @@ def main():
             approved[filename] = row
 
     pieces = []
-    seen = set()
+    seen_files = set()
+    seen_documents = set()
     total_files = 0
+    duplicate_documents = 0
     for path in sorted(input_dir.glob('*.txt')):
         if path.name not in approved:
             print(f'SKIP {path.name}: no complete manifest entry with permission_confirmed=yes')
@@ -42,15 +44,27 @@ def main():
             print(f'SKIP {path.name}: empty file')
             continue
         digest = hashlib.sha256(content.encode('utf-8')).hexdigest()
-        if digest in seen:
-            print(f'SKIP {path.name}: duplicate content')
+        if digest in seen_files:
+            print(f'SKIP {path.name}: duplicate file content')
             continue
-        seen.add(digest)
-        pieces.append(content)
-        total_files += 1
+        seen_files.add(digest)
+        added_from_file = 0
+        for block in content.split('\n\n'):
+            block = block.strip()
+            normalized = ' '.join(block.casefold().split())
+            if not normalized:
+                continue
+            if normalized in seen_documents:
+                duplicate_documents += 1
+                continue
+            seen_documents.add(normalized)
+            pieces.append(block)
+            added_from_file += 1
+        if added_from_file:
+            total_files += 1
 
     if not pieces:
-        raise SystemExit('No approved text files found. Add .txt files and document their licenses and permissions in data/sources.csv.')
+        raise SystemExit('No approved text documents found. Add .txt files and document their licenses and permissions in data/sources.csv.')
     corpus = '\n\n'.join(pieces) + '\n'
     size = len(corpus.encode('utf-8'))
     if size < args.min_bytes:
@@ -60,7 +74,8 @@ def main():
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(corpus, encoding='utf-8')
     document_count = sum(1 for block in corpus.split('\n\n') if block.strip())
-    print(f'Prepared {total_files} approved files and {document_count:,} independent examples: {size:,} UTF-8 bytes -> {output}')
+    print(f'Prepared {total_files} approved source files and {document_count:,} unique examples: {size:,} UTF-8 bytes -> {output}')
+    print(f'Removed {duplicate_documents:,} duplicate examples across approved files.')
     print('This checks provenance and basic formatting, not content quality or legal advice. Review sources before training.')
 
 if __name__ == '__main__':
