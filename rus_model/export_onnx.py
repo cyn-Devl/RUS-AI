@@ -75,9 +75,10 @@ def main():
         raise SystemExit(f"ONNX parity check failed; maximum absolute error: {max_error:.8g}")
 
     manifest = {
-        "format_version": 1,
+        "format_version": 2,
+        "architecture_version": RUSModel.ARCHITECTURE_VERSION,
         "model_file": output_path.name,
-        "model_family": "RUS decoder-only Transformer",
+        "model_family": "RUS RMSNorm + SwiGLU decoder-only Transformer",
         "checkpoint_step": int(checkpoint.get("step", 0)),
         "validation_loss": float(checkpoint.get("validation_loss", 0.0)),
         "vocab_size": int(config["vocab_size"]),
