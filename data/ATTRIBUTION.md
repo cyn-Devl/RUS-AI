@@ -14,3 +14,16 @@
 The OASST1 source includes multiple conversation branches and user-submitted text. Automated filters are imperfect. Review the imported corpus before training and remove any unsuitable or personal information that remains. Keep this attribution with any redistributed derivative dataset and comply with the Apache-2.0 license terms.
 
 OASST1 is training data only. RUS continues to initialize its own model weights from random values and does not call OpenAssistant or another model API when responding.
+
+## Princeton WordNet 3.0
+
+- Dataset: Princeton WordNet 3.0 lexical database
+- Official license and commercial-use terms: https://wordnet.princeton.edu/license-and-commercial-use
+- Official database download: https://wordnetcode.princeton.edu/3.0/WNdb-3.0.tar.gz
+- Copyright notice: WordNet 3.0 Copyright 2006 by Princeton University. All rights reserved.
+- Importer: `python -m rus_model.import_wordnet`
+- Output: `data/raw/wordnet_3_0_en.txt`
+- The importer copies the complete upstream `LICENSE` file to `data/licenses/WORDNET-3.0-LICENSE-NOTICE.txt`. Preserve that complete license with copies and distributions and comply with all notice and disclaimer requirements. Do not use Princeton's name in advertising or publicity.
+- The generated examples turn lexical synsets and glosses into short definition questions. WordNet is lexical reference data; it does not provide broad encyclopedic coverage or replace high-quality dialogue training.
+
+Review the generated output and license file before training or distributing a model or dataset.
