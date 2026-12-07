@@ -200,7 +200,8 @@ def main():
         for start in range(0, source.size(0), args.batch_size):
             batch = source[start:start + args.batch_size].to(device)
             _, loss = model(batch[:, :-1], batch[:, 1:])
-            losses.append((loss.item(), batch.size(0)))
+            valid_targets = int(batch[:, 1:].ne(0).sum().item())
+            losses.append((loss.item(), valid_targets))
         model.train()
         return sum(loss * count for loss, count in losses) / sum(count for _, count in losses)
 
