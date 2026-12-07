@@ -131,13 +131,14 @@ def main():
 
         checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
         saved_tokenizer = ByteBPETokenizer.load(tokenizer_path)
-        assert checkpoint["format_version"] == 3
+        assert checkpoint["format_version"] == 4
+        assert checkpoint["architecture_version"] == RUSModel.ARCHITECTURE_VERSION
         assert checkpoint["step"] in (1, 2)
         assert checkpoint["parameter_count"] == sum(
             parameter.numel()
             for parameter in RUSModel(**checkpoint["config"]).parameters()
         )
-        assert checkpoint["architecture"] == "RUS Base decoder-only Transformer"
+        assert checkpoint["architecture"] == "RUS Base RMSNorm + SwiGLU decoder-only Transformer"
         assert 8 <= checkpoint["training_sequence_length"] <= checkpoint["config"]["context"]
         assert checkpoint["validation_windows"] > 0
         assert checkpoint["training_documents"] > 0
