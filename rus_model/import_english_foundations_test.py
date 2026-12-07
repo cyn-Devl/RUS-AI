@@ -9,7 +9,7 @@ def main_test():
     examples = list(build_examples())
     assert len(examples) == len(LESSONS) * 2
     assert all(example.startswith("User: ") for example in examples)
-    assert all("\\nRUS: " in example and example.endswith(END) for example in examples)
+    assert all("\nRUS: " in example and example.endswith(END) for example in examples)
     assert any("subject-verb agreement" in answer.lower() for _, answer in LESSONS)
     assert any("context" in question.lower() for question, _ in LESSONS)
 
