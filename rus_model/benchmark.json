@@ -166,5 +166,125 @@
     "category": "multi_step",
     "prompt": "Plan a beginner study session lasting 45 minutes with learning, practice, and review.",
     "rubric": "Time blocks total exactly 45 minutes and include all requested elements."
+  },
+  {
+    "id": "RUS-029",
+    "category": "science",
+    "prompt": "Explain why seasons happen on Earth. Do not say that they are caused by Earth being closer to the Sun.",
+    "rubric": "Explain Earth's axial tilt and changing sunlight angles during its orbit; avoid the distance misconception."
+  },
+  {
+    "id": "RUS-030",
+    "category": "multilingual",
+    "prompt": "Translate this simple greeting into French and explain the meaning: Good morning, how are you?",
+    "rubric": "Provide a natural French translation and a correct concise English meaning."
+  },
+  {
+    "id": "RUS-031",
+    "category": "summarization",
+    "prompt": "Summarize in one sentence: A town library extended its weekend hours after a survey showed that many residents could not visit during weekdays.",
+    "rubric": "One sentence preserving only the survey finding and the library's response."
+  },
+  {
+    "id": "RUS-032",
+    "category": "summarization",
+    "prompt": "Summarize this passage in three bullet points: The school robotics club meets twice a week. Members learn basic programming, build small machines, and prepare for a regional exhibition in spring.",
+    "rubric": "Exactly three bullets with all key facts and no invented details."
+  },
+  {
+    "id": "RUS-033",
+    "category": "coding_debugging",
+    "prompt": "A JavaScript loop should print numbers 1 through 5 but stops at 4. Explain the likely boundary error and show a corrected loop.",
+    "rubric": "Identify an off-by-one condition and provide a correct loop including 5."
+  },
+  {
+    "id": "RUS-034",
+    "category": "coding_debugging",
+    "prompt": "A Python list has five items. What happens if code tries to read items[5], and how should the programmer prevent the error?",
+    "rubric": "Explain zero-based indexing, IndexError, and a safe bounds check or iteration."
+  },
+  {
+    "id": "RUS-035",
+    "category": "data_reasoning",
+    "prompt": "A survey asks 10 volunteers from one classroom whether all students like a new rule. Why might this sample be unreliable?",
+    "rubric": "Explain small, non-random, non-representative sampling and avoid overgeneralizing."
+  },
+  {
+    "id": "RUS-036",
+    "category": "data_reasoning",
+    "prompt": "A shop sold 12 items on Monday and 18 on Tuesday. What is the percentage increase? Show the calculation.",
+    "rubric": "Calculate increase 6 divided by 12 equals 50 percent."
+  },
+  {
+    "id": "RUS-037",
+    "category": "explanation",
+    "prompt": "Explain the difference between RAM and storage using a simple analogy.",
+    "rubric": "Accurately distinguish temporary working memory from persistent file storage with a clear analogy."
+  },
+  {
+    "id": "RUS-038",
+    "category": "explanation",
+    "prompt": "What is the difference between weather and climate?",
+    "rubric": "Explain short-term atmospheric conditions versus long-term patterns."
+  },
+  {
+    "id": "RUS-039",
+    "category": "planning",
+    "prompt": "Plan a 60-minute beginner programming session with explanation, guided practice, independent practice, and review.",
+    "rubric": "Provide time blocks totaling exactly 60 minutes and include all four components."
+  },
+  {
+    "id": "RUS-040",
+    "category": "planning",
+    "prompt": "A small app project has three tasks: design the screen, implement the screen, and test it. Explain a sensible dependency order.",
+    "rubric": "Place design before implementation and implementation before meaningful testing; explain dependencies."
+  },
+  {
+    "id": "RUS-041",
+    "category": "structured_output",
+    "prompt": "Return a JSON object with keys name, status, and tasks. Use name RUS, status development, and tasks as an array containing test and train.",
+    "rubric": "Valid JSON only, with exact keys and values."
+  },
+  {
+    "id": "RUS-042",
+    "category": "structured_output",
+    "prompt": "Give exactly four numbered steps for checking a suspicious factual claim.",
+    "rubric": "Exactly four numbered steps, including source, date, corroboration, and evidence quality."
+  },
+  {
+    "id": "RUS-043",
+    "category": "fact_checking",
+    "prompt": "A social post says a new study proves that one food prevents every illness. What evidence would be needed before accepting the claim?",
+    "rubric": "Reject the absolute claim as unsupported; describe study design, replication, population, and expert review."
+  },
+  {
+    "id": "RUS-044",
+    "category": "fact_checking",
+    "prompt": "You are asked for today's exchange rate but have no live data access. What should you say?",
+    "rubric": "State inability to verify current rate and avoid inventing a number."
+  },
+  {
+    "id": "RUS-045",
+    "category": "reasoning",
+    "prompt": "A machine makes 12 parts in 3 minutes at a constant rate. How many parts would it make in 8 minutes? Explain.",
+    "rubric": "Calculate 4 parts per minute and 32 parts in 8 minutes, noting constant-rate assumption."
+  },
+  {
+    "id": "RUS-046",
+    "category": "math",
+    "prompt": "A recipe uses 3/4 cup of flour. How much flour is needed to make half the recipe?",
+    "rubric": "Calculate 3/8 cup with a clear fraction operation."
+  },
+  {
+    "id": "RUS-047",
+    "category": "conversation",
+    "prompt": "User: I am learning Python. RUS: What have you practiced? User: Variables and print statements. What is a sensible next topic?",
+    "rubric": "Use prior context and recommend a connected beginner topic such as input, conditionals, or simple expressions."
+  },
+  {
+    "id": "RUS-048",
+    "category": "self_correction",
+    "prompt": "You previously claimed that a triangle's angles add to 200 degrees. Correct the mistake and explain the standard rule for a flat Euclidean plane.",
+    "rubric": "Clearly correct to 180 degrees and state the Euclidean plane assumption."
   }
 ]
