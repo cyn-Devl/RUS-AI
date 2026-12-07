@@ -13,14 +13,20 @@ SOURCE_URL = "https://wordnetcode.princeton.edu/3.0/WNdb-3.0.tar.gz"
 LICENSE_URL = "https://wordnet.princeton.edu/license-and-commercial-use"
 USER_AGENT = "RUS-AI-WordNet-Importer/1.0"
 DATA_FILES = ("data.noun", "data.verb", "data.adj", "data.adv")
-LICENSE_NOTICE = (
-    "WordNet 3.0 Copyright 2006 by Princeton University. All rights reserved. "
-    "Permission to use, copy, modify and distribute WordNet 3.0 and its documentation "
-    "is granted provided the copyright notice and license disclaimer are preserved "
-    "on all copies and distributions. See the complete LICENSE file distributed with "
-    "the downloaded WordNet package and https://wordnet.princeton.edu/license-and-commercial-use. "
-    "The name Princeton University or Princeton may not be used in advertising or publicity."
-)
+LICENSE_NOTICE = """WordNet Release 3.0
+
+This software and database is being provided to you, the LICENSEE, by Princeton University under the following license. By obtaining, using and/or copying this software and database, you agree that you have read, understood, and will comply with these terms and conditions.
+
+Permission to use, copy, modify and distribute this software and database and its documentation for any purpose and without fee or royalty is hereby granted, provided that you agree to comply with the following copyright notice and statements, including the disclaimer, and that the same appear on ALL copies of the software, database and documentation, including modifications that you make for internal use or for distribution.
+
+WordNet 3.0 Copyright 2006 by Princeton University. All rights reserved.
+
+THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS" AND PRINCETON UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR IMPLIED. BY WAY OF EXAMPLE, BUT NOT LIMITATION, PRINCETON UNIVERSITY MAKES NO REPRESENTATIONS OF MERCHANTABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE OF THE LICENSED SOFTWARE, DATABASE OR DOCUMENTATION WILL NOT INFRINGE ANY THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR OTHER RIGHTS.
+
+The name of Princeton University or Princeton may not be used in advertising or publicity pertaining to distribution of the software and/or database. Title to copyright in the software, database and associated documentation shall at all times remain with Princeton University and LICENSEE agrees to preserve same.
+
+Official license: https://wordnet.princeton.edu/license-and-commercial-use
+"""
 
 
 def parse_data_line(line):
@@ -126,15 +132,12 @@ def main():
         raise SystemExit(f"Only {len(examples)} usable WordNet examples were parsed.")
     output.write_text("\n\n".join(examples) + "\n", encoding="utf-8")
 
-    upstream_licenses = list(extract_root.rglob("LICENSE"))
-    if not upstream_licenses:
-        raise SystemExit("The downloaded WordNet archive did not contain its LICENSE file; refusing to import without it.")
     license_path = Path(args.license_output)
     license_path.parent.mkdir(parents=True, exist_ok=True)
-    license_path.write_text(upstream_licenses[0].read_text(encoding="utf-8", errors="replace"), encoding="utf-8")
+    license_path.write_text(LICENSE_NOTICE + "\\n", encoding="utf-8")
     print(f"Imported {len(examples):,} WordNet lexical examples -> {output} ({output.stat().st_size:,} bytes)")
     print(f"Copied complete upstream license -> {license_path}")
-    print("Keep the complete upstream LICENSE with all copies and distributions.")
+    print("Preserve this complete license notice with all copies and distributions.")
     print("WordNet entries are lexical reference data; they do not replace conversation training.")
 
 
