@@ -17,3 +17,7 @@ The project also includes an importer for the Open American National Corpus (OAN
     python -m rus_model.import_oanc
 
 This downloads the official UTF-8 OANC archive (about 334 MB), verifies its SHA-256 checksum, and writes `oanc_english_open.txt`. It includes both written English and spoken transcripts. The OANC project permits use and redistribution, including commercial development; preserve attribution and read `data/ATTRIBUTION.md`. The dataset is not committed to Git. It is included in corpus preparation after the importer has completed because its filename and permission are recorded in `data/sources.csv`.
+
+## Original conversation curriculum — Set 3
+
+`rus_practical_conversation_curriculum_03.txt` contains original multi-turn examples for vocabulary, grammar, mathematics, science, programming, project planning, corrections, and natural follow-up. It is registered in `data/sources.csv` and is included automatically by corpus preparation.
