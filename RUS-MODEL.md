@@ -42,6 +42,21 @@ Preparation checks source provenance and basic formatting. It does not independe
     python -m rus_model.session_store_test
     python -m rus_model.import_english_foundations_test
 
+## Larger from-scratch experiment
+
+The trainer supports an experimental `--profile rusaric` scale-up: width 320,
+10 Transformer layers, 10 attention heads, 2,048 vocabulary entries, and a
+1,536-token model context. It is initialized from random weights and is not a
+pretrained model. It writes to `checkpoints/rusaric.pt` and
+`checkpoints/tokenizer-rusaric.json` by default, preserving the Base files.
+Do not point it at the Base checkpoint. This profile needs substantially more
+approved conversational data and GPU compute; increasing parameter count by
+itself does not create English understanding.
+
+The BPE encoder uses a ranked merge heap and linked token positions to avoid
+repeated full-sequence scans. A regression test compares its output against
+the original merge algorithm to ensure token IDs and merge order stay the same.
+
 ## Train from scratch
 
     python -m rus_model.import_oasst1 --min-review-count 2
