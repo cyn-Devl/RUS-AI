@@ -29,7 +29,17 @@ def clean_text(raw):
     if decoded.lstrip().startswith("<"):
         try:
             root = ET.fromstring(decoded)
-            decoded = " ".join(part.strip() for part in root.itertext() if part.strip())
+            paragraphs = []
+            for node in root.iter():
+                tag = node.tag.rsplit("}", 1)[-1].lower() if isinstance(node.tag, str) else ""
+                if tag in {"p", "paragraph"}:
+                    paragraph = " ".join(part.strip() for part in node.itertext() if part.strip())
+                    if paragraph:
+                        paragraphs.append(paragraph)
+            if paragraphs:
+                decoded = "\\n\\n".join(paragraphs)
+            else:
+                decoded = " ".join(part.strip() for part in root.itertext() if part.strip())
         except ET.ParseError:
             decoded = re.sub(r"<[^>]+>", " ", decoded)
     decoded = html.unescape(decoded)
@@ -112,7 +122,11 @@ def download_archive(path, source_url=SOURCE_URL):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.is_file():
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        digest = hashlib.sha256()
+        with path.open("rb") as cached:
+            for chunk in iter(lambda: cached.read(1024 * 1024), b""):
+                digest.update(chunk)
+        digest = digest.hexdigest()
         if digest == SOURCE_SHA256:
             print("Using verified cached OANC archive.", flush=True)
             return
