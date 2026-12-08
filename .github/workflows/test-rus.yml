@@ -62,6 +62,8 @@ jobs:
         run: python -m rus_model.import_wordnet_test
       - name: Test Open American National Corpus importer
         run: python -m rus_model.import_oanc_test
+      - name: Test Open English Wordnet 2025 importer
+        run: python -m rus_model.import_open_english_wordnet_test
       - name: Test original English foundations curriculum
         run: python -m rus_model.import_english_foundations_test
       - name: Test training corpus preparation
