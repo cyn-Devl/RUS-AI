@@ -1,4 +1,5 @@
 """A byte-level BPE tokenizer with a dedicated padding token at ID zero."""
+import heapq
 import json
 from collections import Counter
 from pathlib import Path
@@ -52,19 +53,68 @@ class ByteBPETokenizer:
         return cls(vocab, merges)
 
     def encode_bytes(self, raw: bytes):
+        """Apply BPE merges in rank order using a heap instead of rescanning the text.
+
+        The previous implementation rescanned every adjacent token after each
+        merge. This linked-list/heap implementation keeps the same merge order
+        while reducing the work substantially for long English training files.
+        """
+        if not raw:
+            return []
         tokens = [value + 1 for value in raw]
-        while len(tokens) > 1:
-            best = None
-            best_rank = len(self.merges) + 1
-            for i in range(len(tokens) - 1):
-                rank = self.ranks.get((tokens[i], tokens[i + 1]))
-                if rank is not None and rank < best_rank:
-                    best = i
-                    best_rank = rank
-            if best is None:
-                break
-            tokens[best:best + 2] = [257 + best_rank]
-        return tokens
+        size = len(tokens)
+        previous = [index - 1 for index in range(size)]
+        following = [index + 1 for index in range(size)]
+        following[-1] = -1
+        alive = [True] * size
+        versions = [0] * size
+        candidates = []
+
+        def add_candidate(left):
+            if left < 0 or not alive[left]:
+                return
+            right = following[left]
+            if right < 0:
+                return
+            rank = self.ranks.get((tokens[left], tokens[right]))
+            if rank is not None:
+                heapq.heappush(
+                    candidates,
+                    (rank, left, right, versions[left], versions[right]),
+                )
+
+        for index in range(size - 1):
+            add_candidate(index)
+
+        while candidates:
+            rank, left, right, left_version, right_version = heapq.heappop(candidates)
+            if (
+                not alive[left] or not alive[right]
+                or following[left] != right
+                or versions[left] != left_version
+                or versions[right] != right_version
+            ):
+                continue
+
+            tokens[left] = 257 + rank
+            alive[right] = False
+            versions[left] += 1
+            versions[right] += 1
+            next_index = following[right]
+            following[left] = next_index
+            if next_index >= 0:
+                previous[next_index] = left
+
+            add_candidate(previous[left])
+            add_candidate(left)
+
+        result = []
+        index = 0
+        while index >= 0:
+            if alive[index]:
+                result.append(tokens[index])
+            index = following[index]
+        return result
 
     def encode(self, text: str):
         return self.encode_bytes(text.encode("utf-8"))
