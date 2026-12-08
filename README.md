@@ -68,3 +68,33 @@ from Hugging Face and run on the selected local device. A CUDA GPU is strongly
 recommended; CPU inference is supported but may be slow. Review the model's
 license and usage terms before redistribution. The first download requires
 internet access and enough disk space for the model cache.
+
+## Neural message bridge
+
+The Android composer now has a real request path for the RUS neural chat API. It
+sends the current conversation turns to `POST /chat`; the Python service calls
+`rus_model.chat.RUSChat` with the selected checkpoint and matching tokenizer.
+The app continues saving guest chats locally and signed-in chats through
+Supabase. If the neural service is not configured or unavailable, the app uses
+the clearly labelled offline preview rather than pretending a scripted reply
+came from the neural model.
+
+Install the API dependencies with `python -m pip install -r requirements-api.txt`.
+Configure `RUS_API_TOKEN` (at least 24 characters), `RUS_CHECKPOINT`, and
+`RUS_TOKENIZER`, then run:
+
+    python -m uvicorn rus_model.api:app --host 127.0.0.1 --port 8000
+
+For a development build, set `EXPO_PUBLIC_RUS_API_URL` and
+`EXPO_PUBLIC_RUS_API_TOKEN` in the app environment and rebuild the app.
+The API token embedded in a mobile build can be extracted; this shared-token
+setup is for private development only, not a public production deployment.
+Use an authenticated server-side gateway before exposing the service publicly.
+The API refuses to generate if the checkpoint/tokenizer are missing or the
+checkpoint has not completed training. A training step is only a readiness
+check, not proof of language quality.
+
+The API currently performs full-context recomputation for each generated token.
+For a 200M model, CPU response speed may be poor; GPU inference or a KV-cache
+runtime optimization may be needed for practical latency. GPU training is still
+a separate requirement for learning the corpus.

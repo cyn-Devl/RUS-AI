@@ -6,6 +6,7 @@ import { makeRedirectUri } from "expo-auth-session";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./src/lib/supabase";
 import { getPreviewReply } from "./src/ai/localReply";
+import { isNeuralEndpointConfigured, requestNeuralReply } from "./src/ai/neuralClient";
 import { deleteGuestChat, readGuestChats, upsertGuestChat, type GuestConversation } from "./src/ai/chatMemory";
 import { handlePersonalMemory, readPersonalFacts } from "./src/ai/personalMemory";
 
@@ -126,7 +127,15 @@ export default function App() {
       const history = [...(existing?.messages ?? messages), userMessage];
       const memoryReply = await handlePersonalMemory(text, AsyncStorage);
       const savedFacts = await readPersonalFacts(AsyncStorage);
-      const reply = memoryReply ?? getPreviewReply(text, history, savedFacts);
+      let reply = memoryReply ?? getPreviewReply(text, history, savedFacts);
+      if (!memoryReply && isNeuralEndpointConfigured()) {
+        try {
+          const neural = await requestNeuralReply(history.map(({ role, text: content }) => ({ role, text: content })));
+          if (neural) reply = neural.reply;
+        } catch (error) {
+          setNotice(error instanceof Error ? "Neural model unavailable; showing offline preview. " + error.message : "Neural model unavailable; showing offline preview.");
+        }
+      }
       const assistantMessage = { id: "rus-" + Date.now(), role: "rus" as const, text: reply };
       const updatedAt = new Date().toISOString();
       const chat: GuestConversation = {
@@ -171,7 +180,16 @@ export default function App() {
     setConversations((current) => current.map((c) => c.id === conversationId ? { ...c, title, updated_at: updatedAt } : c));
     const memoryReply = await handlePersonalMemory(text, AsyncStorage);
     const savedFacts = await readPersonalFacts(AsyncStorage);
-    const reply = memoryReply ?? getPreviewReply(text, [...messages, { id: "pending-user", role: "user", text }], savedFacts);
+    const currentHistory = [...messages, { id: "pending-user", role: "user" as const, text }];
+    let reply = memoryReply ?? getPreviewReply(text, currentHistory, savedFacts);
+    if (!memoryReply && isNeuralEndpointConfigured()) {
+      try {
+        const neural = await requestNeuralReply(currentHistory.map(({ role, text: content }) => ({ role, text: content })));
+        if (neural) reply = neural.reply;
+      } catch (error) {
+        setNotice(error instanceof Error ? "Neural model unavailable; showing offline preview. " + error.message : "Neural model unavailable; showing offline preview.");
+      }
+    }
     const { data: assistantSaved, error: assistantError } = await supabase.from("messages")
       .insert({ conversation_id: conversationId, role: "assistant", content: reply })
       .select("id,role,content").single();
@@ -232,12 +250,12 @@ export default function App() {
               multiline blurOnSubmit={false} maxLength={6000} returnKeyType="default" />
             <View style={styles.composerActions}>
               <Pressable style={styles.actionButton} onPress={() => {}}><Text style={styles.actionIcon}>＋</Text></Pressable>
-              <Text style={styles.composerHint}>{busy ? "Connecting…" : "Offline preview"}</Text><View style={styles.actionSpacer} />
+              <Text style={styles.composerHint}>{busy ? "Generating…" : isNeuralEndpointConfigured() ? "RUS neural · API" : "Offline preview"}</Text><View style={styles.actionSpacer} />
               <Pressable style={[styles.sendButton, (!prompt.trim() || busy) && styles.sendDisabled]} onPress={sendMessage} disabled={!prompt.trim() || busy}><Text style={styles.sendIcon}>↑</Text></Pressable>
             </View>
           </View>
           {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-          <Text style={styles.disclaimer}>RUS offline preview · Own model connection in progress</Text>
+          <Text style={styles.disclaimer}>{isNeuralEndpointConfigured() ? "RUS neural endpoint configured · checkpoint required" : "RUS offline preview · neural endpoint not configured"}</Text>
         </View>
       </KeyboardAvoidingView>
       {drawerOpen && <View style={styles.drawerLayer}>
