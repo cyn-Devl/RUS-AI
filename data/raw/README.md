@@ -21,3 +21,15 @@ This downloads the official UTF-8 OANC archive (about 334 MB), verifies its SHA-
 ## Original conversation curriculum — Set 3
 
 `rus_practical_conversation_curriculum_03.txt` contains original multi-turn examples for vocabulary, grammar, mathematics, science, programming, project planning, corrections, and natural follow-up. It is registered in `data/sources.csv` and is included automatically by corpus preparation.
+
+## Webster's Unabridged Dictionary (historical reference)
+
+Run:
+
+    python -m rus_model.import_websters_dictionary
+
+This downloads Project Gutenberg eBook 29765, removes the Gutenberg header/footer from the training text, and writes bounded reference passages to `websters_unabridged_29765.txt`. The catalog identifies the underlying work as public domain in the USA. It is a historical dictionary, so it should complement—not replace—modern usage references. Review `data/ATTRIBUTION.md` and the generated rights note before redistribution, especially outside the United States.
+
+## Original conversation curriculum — Set 4
+
+`rus_practical_conversation_curriculum_04.txt` adds original multi-turn examples for science, research, programming, privacy, budgeting, teamwork, writing, mathematics, and natural conversational follow-up. It is registered in `data/sources.csv`.
