@@ -32,3 +32,39 @@ The chat runner requires PyTorch and a checkpoint produced by the current RUS ar
 See RUS-MODEL.md for data rules, commands, limitations, and the roadmap.
 
 Only use original writing, public-domain material, or material with a license that permits the intended use. Never add private conversations, personal records, or secrets to the training corpus.
+
+## Get natural English conversation working now
+
+The from-scratch RUS Base is still an experimental 6M+ parameter model and is
+not yet capable of reliable general English conversation. More steps on that
+small random-initialized model are not a dependable shortcut to language
+understanding.
+
+For a useful local conversation baseline, the repository now includes an
+optional instruction-model backend. It downloads open model weights and runs
+them locally with PyTorch/Transformers; it does not call a hosted chat API.
+This is a practical foundation for evaluating RUS's chat experience while the
+from-scratch Base remains a separate research track. It is not evidence that
+the small from-scratch model has independently learned English.
+
+Install the optional dependencies:
+
+    python -m pip install -r requirements-inference.txt
+
+Start local RUS conversation (first launch downloads the model weights):
+
+    python -m rus_model.pretrained_chat
+
+Send a single message:
+
+    python -m rus_model.pretrained_chat --once "Hey RUS, how are you?"
+
+Run a short multi-turn check:
+
+    python -m rus_model.pretrained_chat --conversation "Hi RUS, how are you?" "I'm learning Python. What should I learn next?"
+
+The default local model is Qwen2.5-0.5B-Instruct. Its weights are downloaded
+from Hugging Face and run on the selected local device. A CUDA GPU is strongly
+recommended; CPU inference is supported but may be slow. Review the model's
+license and usage terms before redistribution. The first download requires
+internet access and enough disk space for the model cache.
