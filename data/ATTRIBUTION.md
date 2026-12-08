@@ -39,3 +39,17 @@ Review the generated output and license file before training or distributing a m
 - Output: `data/raw/oanc_english_open.txt`; generated locally and not committed to Git.
 - Contents: contemporary American English across spoken and written genres, including telephone and face-to-face speech transcripts. The official OANC page reports approximately 14.6 million words, including more than 3.2 million spoken words.
 - The importer verifies the archive checksum, extracts text without unpacking untrusted paths, and creates bounded training blocks. Review the generated text and preserve this attribution with redistributed derivatives.
+
+## Open English Wordnet 2025
+
+- Dataset: Open English Wordnet 2025, Global Wordnet Association community.
+- Official project and release: https://github.com/globalwordnet/english-wordnet/releases/tag/2025-edition
+- Official license: Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+- Archive: `english-wordnet-2025.xml.gz`.
+- SHA-256: `9ca6d1dcb75f822fdd66617f7d9da48142ace38dd544d6ad5e2feca1674ad3fe`.
+- Importer: `python -m rus_model.import_open_english_wordnet`.
+- Output: `data/raw/open_english_wordnet_2025.txt`; generated locally and not committed to Git.
+- Transformation: lexical entries and synset definitions are converted into short definition questions; the first available usage example is included when present.
+- Attribution: Open English Wordnet 2025, Global Wordnet Association community, https://github.com/globalwordnet/english-wordnet, CC BY 4.0. The importer writes an attribution notice to `data/licenses/OPEN-ENGLISH-WORDNET-2025-ATTRIBUTION.txt`.
+
+The importer verifies the official release SHA-256 before parsing. These definitions expand word senses and usage examples, but they are not a replacement for natural dialogue or factual encyclopedic material.
