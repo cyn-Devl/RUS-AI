@@ -13,7 +13,7 @@ import torch
 
 from rus_model.model import RUSModel
 from rus_model.tokenizer import ByteBPETokenizer
-from rus_model.chat import build_prompt, extract_reply
+from rus_model.chat import END_OF_TURN, build_prompt, extract_reply
 
 
 def build_evaluation_prompt(user_prompt):
@@ -75,6 +75,7 @@ def main():
                 temperature=args.temperature,
                 top_k=args.top_k,
                 top_p=args.top_p,
+                stop_sequences=[tokenizer.encode(END_OF_TURN)],
             )[0]
             full_text = tokenizer.decode(generated.tolist())
             answer = full_text[len(prompt):] if full_text.startswith(prompt) else full_text
