@@ -309,6 +309,24 @@ def main():
     optimizer = torch.optim.AdamW(
         model.parameters(), lr=args.learning_rate, weight_decay=0.1, betas=(0.9, 0.95)
     )
+    optimizer_restored = False
+    if resume_checkpoint is not None and "optimizer_state" in resume_checkpoint:
+        try:
+            optimizer.load_state_dict(resume_checkpoint["optimizer_state"])
+            optimizer_restored = True
+            print("Restored optimizer momentum from checkpoint.", flush=True)
+        except (KeyError, ValueError, RuntimeError) as error:
+            print(f"Optimizer state could not be restored ({error}); continuing with fresh optimizer state.", flush=True)
+    if resume_checkpoint is not None and "torch_rng_state" in resume_checkpoint:
+        try:
+            torch.set_rng_state(resume_checkpoint["torch_rng_state"].cpu())
+            if torch.cuda.is_available() and "cuda_rng_state" in resume_checkpoint:
+                torch.cuda.set_rng_state_all(resume_checkpoint["cuda_rng_state"])
+            if "python_rng_state" in resume_checkpoint:
+                random.setstate(resume_checkpoint["python_rng_state"])
+            print("Restored training random-number states.", flush=True)
+        except (TypeError, ValueError, RuntimeError):
+            print("Older or incompatible RNG state; using newly seeded random states.", flush=True)
     warmup_steps = min(args.warmup_steps, max(1, args.steps // 5))
     print(
         f"Training {'from saved weights' if resume_checkpoint is not None else 'from random initialization'} on {device}",
@@ -437,6 +455,13 @@ def main():
                         "last_training_step": step,
                         "architecture_version": RUSModel.ARCHITECTURE_VERSION,
                         "model": cpu_state,
+                        # Store optimizer and RNG state alongside the best weights.
+                        # Older checkpoints remain resumable without these fields.
+                        "optimizer_state": optimizer.state_dict(),
+                        "torch_rng_state": torch.get_rng_state(),
+                        "cuda_rng_state": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else [],
+                        "python_rng_state": random.getstate(),
+                        "optimizer_state_restored_on_resume": optimizer_restored,
                         "config": config,
                         "parameter_count": sum(parameter.numel() for parameter in model.parameters()),
                         "training_sequence_length": training_sequence_length,
