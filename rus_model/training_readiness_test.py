@@ -29,6 +29,8 @@ def main():
     assert report["recommended_profile"] == "rus-base"
     assert report["unique_words"] >= 4
     assert report["tier_assessments"][0]["parameters"] > 0
+    assert report["tier_assessments"][0]["fp32_adamw_parameter_optimizer_floor_gib"] > 0
+    assert report["tier_assessments"][0]["rough_activation_estimate_gib"] > 0
     print("RUS training-stage and readiness tests passed.")
 
 
