@@ -72,6 +72,22 @@ def main():
         assert "This text must not enter training." not in corpus
         assert corpus.count(END_OF_TURN) == 1
 
+        # A large source cannot monopolize training: sampling is capped and reproducible.
+        (raw / "large.txt").write_text("\\n\\n".join(f"Document number {i} contains enough text." for i in range(30)), encoding="utf-8")
+        with manifest.open("a", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=["filename", "source", "license", "permission_confirmed"])
+            for filename in ("large.txt",):
+                writer.writerow({"filename": filename, "source": "Large test source", "license": "Original test content", "permission_confirmed": "yes"})
+        capped_args = args + ["--max-documents-per-source", "5", "--seed", "17"]
+        with patch("sys.argv", capped_args), contextlib.redirect_stdout(io.StringIO()):
+            prepare_main()
+        first_result = output.read_text(encoding="utf-8")
+        large_count = sum(1 for block in first_result.split("\\n\\n") if block.startswith("Document number "))
+        assert large_count == 5, f"expected exactly five sampled documents, got {large_count}"
+        with patch("sys.argv", capped_args), contextlib.redirect_stdout(io.StringIO()):
+            prepare_main()
+        assert output.read_text(encoding="utf-8") == first_result, "source sampling must be deterministic"
+
     print("RUS data preparation tests passed: permissions, deduplication, and assistant turn markers.")
 
 
