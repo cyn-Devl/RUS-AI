@@ -60,13 +60,13 @@
       "name": "RUS 200M",
       "plan": "Research",
       "price_usd_monthly": 0,
-      "width": 1024,
-      "layers": 15,
+      "width": 960,
+      "layers": 17,
       "heads": 16,
       "context": 2048,
-      "vocab_size": 8192,
+      "vocab_size": 10240,
       "dropout": 0.1,
-      "estimated_parameters": 199665824,
+      "estimated_parameters": 200005120,
       "status": "planned",
       "training_notes": "Fresh initialization only. Uses per-layer gradient checkpointing and batch size 1. Requires a compatible GPU and substantial training data; not yet trained."
     }

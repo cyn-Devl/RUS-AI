@@ -32,11 +32,11 @@ def main():
     assert tiers[0]["status"] == "prototype"
     assert all(tier["status"] == "planned" for tier in tiers[1:])
     large = tiers[-1]
-    assert (large["width"], large["layers"], large["heads"], large["context"], large["vocab_size"]) == (1024, 15, 16, 2048, 8192)
+    assert (large["width"], large["layers"], large["heads"], large["context"], large["vocab_size"]) == (960, 17, 16, 2048, 10240)
     assert estimate_parameter_count(
         large["vocab_size"], large["width"], large["layers"], large["context"]
     ) == large["estimated_parameters"]
-    assert 199_000_000 <= large["estimated_parameters"] <= 200_000_000
+    assert 199_000_000 <= large["estimated_parameters"] <= 201_000_000
     print("RUS tier profile checks passed. Planned tiers are correctly marked as untrained.")
 
 

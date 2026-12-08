@@ -195,11 +195,11 @@ def main():
     if args.profile == "rus-200m":
         # The profile has a unique checkpoint path and exact architecture checks;
         # compatible 200M checkpoints can resume, smaller tiers cannot.
-        args.width = 1024
-        args.layers = 15
+        args.width = 960
+        args.layers = 17
         args.heads = 16
         args.context = 2048
-        args.vocab_size = 8192
+        args.vocab_size = 10240
         args.tokenizer_bytes = max(args.tokenizer_bytes, 2_000_000)
         args.batch_size = 1
         args.learning_rate = min(args.learning_rate, 1e-4)
