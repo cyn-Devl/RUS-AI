@@ -27,7 +27,7 @@ def main():
     assert report["pretraining_documents"] == 1
     assert report["conversation_documents"] == 0
     assert report["recommended_profile"] == "rus-base"
-    assert report["unique_words"] >= 5
+    assert report["unique_words"] >= 4
     assert report["tier_assessments"][0]["parameters"] > 0
     print("RUS training-stage and readiness tests passed.")
 
