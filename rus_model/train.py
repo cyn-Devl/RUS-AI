@@ -158,6 +158,7 @@ def resolve_window_context(train_documents, validation_documents, tokenizer, req
 def main():
     parser = argparse.ArgumentParser(description="Train RUS from random weights.")
     parser.add_argument("--data", default="data/train.txt")
+    parser.add_argument("--profile", choices=("rus-base", "rusaric"), default="rus-base", help="Choose the original Base architecture or the larger RUSaric research architecture. RUSaric starts a separate model from random weights.")
     parser.add_argument("--manifest", default="data/sources.csv", help="Optional source manifest to fingerprint in the checkpoint.")
     parser.add_argument("--steps", type=int, default=500)
     parser.add_argument("--batch-size", type=int, default=8)
@@ -191,6 +192,25 @@ def main():
         raise SystemExit("width must be at least 16; layers and heads must be positive.")
     if args.width % args.heads:
         raise SystemExit("width must be divisible by heads.")
+    if args.profile == "rusaric":
+        if args.resume_checkpoint:
+            raise SystemExit(
+                "RUSaric is a larger, separately initialized model and cannot resume "
+                "a RUS Base checkpoint. Keep the Base checkpoint and start RUSaric "
+                "with its own output and tokenizer files."
+            )
+        # First planned scale-up: 320-wide, 10-layer model with a larger
+        # vocabulary and context. It remains the same RUS architecture family.
+        args.width = 320
+        args.layers = 10
+        args.heads = 10
+        args.context = 1536
+        args.vocab_size = 2048
+        args.tokenizer_bytes = max(args.tokenizer_bytes, 300000)
+        if args.output == "checkpoints/rus-small.pt":
+            args.output = "checkpoints/rusaric.pt"
+        if args.tokenizer_output == "checkpoints/tokenizer.json":
+            args.tokenizer_output = "checkpoints/tokenizer-rusaric.json"
     if not 0.05 <= args.validation_fraction <= 0.3:
         raise SystemExit("validation-fraction must be between 0.05 and 0.30.")
     if not 0.0 <= args.dropout < 1.0:
