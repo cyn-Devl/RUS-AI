@@ -127,13 +127,14 @@ export default function App() {
       const history = [...(existing?.messages ?? messages), userMessage];
       const memoryReply = await handlePersonalMemory(text, AsyncStorage);
       const savedFacts = await readPersonalFacts(AsyncStorage);
+      let neuralWarning = "";
       let reply = memoryReply ?? getPreviewReply(text, history, savedFacts);
       if (!memoryReply && isNeuralEndpointConfigured()) {
         try {
           const neural = await requestNeuralReply(history.map(({ role, text: content }) => ({ role, text: content })));
           if (neural) reply = neural.reply;
         } catch (error) {
-          setNotice(error instanceof Error ? "Neural model unavailable; showing offline preview. " + error.message : "Neural model unavailable; showing offline preview.");
+          neuralWarning = error instanceof Error ? "Neural model unavailable; showing offline preview. " + error.message : "Neural model unavailable; showing offline preview.";
         }
       }
       const assistantMessage = { id: "rus-" + Date.now(), role: "rus" as const, text: reply };
@@ -150,7 +151,7 @@ export default function App() {
         setActiveConversation(conversationId);
         setMessages(chat.messages);
         setPrompt("");
-        setNotice("Saved on this device. Sign in to sync chats across devices.");
+        setNotice(neuralWarning || "Saved on this device. Sign in to sync chats across devices.");
       } catch {
         setMessages((current) => [...current, userMessage, assistantMessage]);
         setNotice("RUS replied, but this chat couldn't be saved on this device.");
@@ -181,13 +182,14 @@ export default function App() {
     const memoryReply = await handlePersonalMemory(text, AsyncStorage);
     const savedFacts = await readPersonalFacts(AsyncStorage);
     const currentHistory = [...messages, { id: "pending-user", role: "user" as const, text }];
+    let neuralWarning = "";
     let reply = memoryReply ?? getPreviewReply(text, currentHistory, savedFacts);
     if (!memoryReply && isNeuralEndpointConfigured()) {
       try {
         const neural = await requestNeuralReply(currentHistory.map(({ role, text: content }) => ({ role, text: content })));
         if (neural) reply = neural.reply;
       } catch (error) {
-        setNotice(error instanceof Error ? "Neural model unavailable; showing offline preview. " + error.message : "Neural model unavailable; showing offline preview.");
+        neuralWarning = error instanceof Error ? "Neural model unavailable; showing offline preview. " + error.message : "Neural model unavailable; showing offline preview.";
       }
     }
     const { data: assistantSaved, error: assistantError } = await supabase.from("messages")
@@ -201,7 +203,7 @@ export default function App() {
       setMessages((current) => [...current, {
         id: assistantSaved.id, role: "rus", text: assistantSaved.content
       }]);
-      setNotice("");
+      setNotice(neuralWarning);
     }
     setBusy(false);
   }
