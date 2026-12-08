@@ -1,8 +1,11 @@
+import contextlib
+import io
 import json
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
-from rus_model.prepare_training_stages import split_stages
+from rus_model.prepare_training_stages import main as prepare_stages_main, split_stages
 from rus_model.training_readiness import analyze
 
 
@@ -31,6 +34,26 @@ def main():
     assert report["tier_assessments"][0]["parameters"] > 0
     assert report["tier_assessments"][0]["fp32_adamw_parameter_optimizer_floor_gib"] > 0
     assert report["tier_assessments"][0]["rough_activation_estimate_gib"] > 0
+
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        source = root / "prepared.txt"
+        pretrain_path = root / "pretrain.txt"
+        chat_path = root / "chat.txt"
+        report_path = root / "stages.json"
+        documents = [f"Plain English knowledge document number {i}." for i in range(10)]
+        documents += [f"User: Question number {i}?\\nRUS: This is a complete answer for example {i}." for i in range(10)]
+        source.write_text("\\n\\n".join(documents), encoding="utf-8")
+        argv = ["prepare_training_stages", "--input", str(source),
+                "--pretrain-output", str(pretrain_path), "--chat-output", str(chat_path),
+                "--report", str(report_path)]
+        with patch("sys.argv", argv), contextlib.redirect_stdout(io.StringIO()):
+            prepare_stages_main()
+        assert len(pretrain_path.read_text(encoding="utf-8").split("\\n\\n")) == 10
+        assert len(chat_path.read_text(encoding="utf-8").split("\\n\\n")) == 10
+        saved_report = json.loads(report_path.read_text(encoding="utf-8"))
+        assert saved_report["pretraining_documents"] == 10
+        assert saved_report["conversation_documents"] == 10
     print("RUS training-stage and readiness tests passed.")
 
 
