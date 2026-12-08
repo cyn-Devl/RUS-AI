@@ -73,7 +73,7 @@ def main():
         assert corpus.count(END_OF_TURN) == 1
 
         # A large source cannot monopolize training: sampling is capped and reproducible.
-        (raw / "large.txt").write_text("\\n\\n".join(f"Document number {i} contains enough text." for i in range(30)), encoding="utf-8")
+        (raw / "large.txt").write_text("\n\n".join(f"Document number {i} contains enough text." for i in range(30)), encoding="utf-8")
         with manifest.open("a", encoding="utf-8", newline="") as handle:
             writer = csv.DictWriter(handle, fieldnames=["filename", "source", "license", "permission_confirmed"])
             for filename in ("large.txt",):
@@ -82,7 +82,7 @@ def main():
         with patch("sys.argv", capped_args), contextlib.redirect_stdout(io.StringIO()):
             prepare_main()
         first_result = output.read_text(encoding="utf-8")
-        large_count = sum(1 for block in first_result.split("\\n\\n") if block.startswith("Document number "))
+        large_count = sum(1 for block in first_result.split("\n\n") if block.startswith("Document number "))
         assert large_count == 5, f"expected exactly five sampled documents, got {large_count}"
         with patch("sys.argv", capped_args), contextlib.redirect_stdout(io.StringIO()):
             prepare_main()
