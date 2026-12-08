@@ -59,10 +59,15 @@ def analyze(text, tiers, tokenizer=None, ratio=10, batch_size=1, context=None):
         required = params * ratio
         available = pretrain_tokens
         enough = available >= required
+        active_context = context or tier["context"]
+        optimizer_floor_bytes = params * 16  # FP32 weights + gradients + two FP32 Adam moments.
+        activation_estimate_bytes = batch_size * active_context * tier["width"] * tier["layers"] * 4
         tier_rows.append({
             "id": tier["id"], "parameters": params, "pretraining_tokens": available,
             "target_tokens_at_ratio": required, "meets_token_target": enough,
-            "estimated_steps_at_batch_context": math.ceil(required / max(1, batch_size * (context or tier["context"]))),
+            "estimated_steps_at_batch_context": math.ceil(required / max(1, batch_size * active_context)),
+            "fp32_adamw_parameter_optimizer_floor_gib": round(optimizer_floor_bytes / (1024 ** 3), 3),
+            "rough_activation_estimate_gib": round(activation_estimate_bytes / (1024 ** 3), 3),
         })
         if enough:
             candidates.append((params, tier["id"]))
@@ -79,6 +84,7 @@ def analyze(text, tiers, tokenizer=None, ratio=10, batch_size=1, context=None):
         "minimum_target_ratio": ratio, "tier_assessments": tier_rows,
         "recommended_profile": recommended,
         "recommended_profile_meets_target": any(row["id"] == recommended and row["meets_token_target"] for row in tier_rows),
+        "memory_warning": "FP32 AdamW floor includes parameters, gradients, and two optimizer moments; it excludes CUDA context, temporary tensors, allocator fragmentation, and most activation memory. Activation estimate is approximate, not a hardware guarantee.",
         "warning": "Token volume is only a rough compute/data planning signal. Data quality, training duration, hardware, and held-out evaluations still determine results."
     }
 
@@ -108,9 +114,12 @@ def main():
     print(f"Unique documents: {report['unique_documents']:,}; unique words: {report['unique_words']:,}")
     print(f"Pretraining tokens ({report['token_count_method']}): {report['pretraining_tokens']:,}")
     print(f"Conversation documents: {report['conversation_documents']:,}")
+    selected = next(row for row in report["tier_assessments"] if row["id"] == report["recommended_profile"])
     print(f"Recommended profile: {report['recommended_profile']} "
           f"({'meets' if report['recommended_profile_meets_target'] else 'does not meet'} "
           f"the {args.tokens_per_parameter:g}:1 planning target)")
+    print(f"Estimated FP32 AdamW parameter/optimizer floor: {selected['fp32_adamw_parameter_optimizer_floor_gib']:.2f} GiB")
+    print(f"Rough activation estimate: {selected['rough_activation_estimate_gib']:.2f} GiB (not a GPU-memory guarantee)")
     print(f"Full report: {destination}")
     print(report["warning"])
 
