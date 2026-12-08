@@ -58,3 +58,28 @@ test("RUS can use explicitly saved facts when answering relevant questions", () 
   ]);
   assert.match(reply, /project is called RUS/i);
 });
+
+
+test("RUS answers foundational AI and computing questions", () => {
+  assert.match(getPreviewReply("What is a GPU?"), /processor built to handle many calculations in parallel/i);
+  assert.match(getPreviewReply("What is a tokenizer?"), /turns text into smaller units/i);
+  assert.match(getPreviewReply("What is a language model?"), /predict likely next tokens/i);
+});
+
+test("RUS gives beginner programming explanations", () => {
+  assert.match(getPreviewReply("Explain variables"), /named place to store a value/i);
+  assert.match(getPreviewReply("How do I learn Python?"), /variables, conditions, loops, and functions/i);
+});
+
+test("RUS responds naturally to simple personal statements", () => {
+  assert.match(getPreviewReply("My name is Alex"), /Nice to meet you, Alex/i);
+  assert.match(getPreviewReply("I like building games"), /interested in building games/i);
+});
+
+test("RUS acknowledges difficult feelings without pretending to diagnose", () => {
+  assert.match(getPreviewReply("I'm frustrated"), /I'm sorry things feel that way/i);
+});
+
+test("RUS is honest when it does not know an answer", () => {
+  assert.match(getPreviewReply("Tell me the exact population of a tiny town"), /don't have a reliable answer stored/i);
+});
