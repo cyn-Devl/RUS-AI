@@ -106,13 +106,24 @@ class RUSModel(nn.Module):
 
     @torch.no_grad()
     def generate(self, tokens, max_new_tokens=160, temperature=0.8,
-                 top_k=40, top_p=0.9, repetition_penalty=1.08):
+                 top_k=40, top_p=0.9, repetition_penalty=1.08,
+                 stop_sequences=None):
         if tokens.ndim != 2 or tokens.shape[1] == 0:
             raise ValueError("generation requires a non-empty [batch, sequence] token tensor")
         if max_new_tokens < 0:
             raise ValueError("max_new_tokens cannot be negative")
         if temperature <= 0:
             raise ValueError("temperature must be positive")
+        normalized_stops = []
+        for sequence in stop_sequences or []:
+            sequence = tuple(int(token) for token in sequence)
+            if not sequence:
+                raise ValueError("stop sequences cannot be empty")
+            if any(token <= 0 or token >= self.vocab_size for token in sequence):
+                raise ValueError("stop sequence token IDs must be valid non-padding vocabulary IDs")
+            normalized_stops.append(sequence)
+        generated_by_row = [[] for _ in range(tokens.size(0))]
+
         for _ in range(max_new_tokens):
             context = tokens[:, -self.context:]
             logits, _ = self(context)
@@ -145,4 +156,15 @@ class RUSModel(nn.Module):
 
             next_token = torch.multinomial(probabilities, num_samples=1)
             tokens = torch.cat((tokens, next_token), dim=1)
+            if normalized_stops:
+                for row, token_id in enumerate(next_token.squeeze(-1).tolist()):
+                    generated_by_row[row].append(int(token_id))
+                def matched(history):
+                    return any(
+                        len(history) >= len(sequence)
+                        and tuple(history[-len(sequence):]) == sequence
+                        for sequence in normalized_stops
+                    )
+                if all(matched(history) for history in generated_by_row):
+                    break
         return tokens
