@@ -50,6 +50,23 @@ def main():
     generated = model.generate(x, max_new_tokens=4, top_k=10)
     assert generated.shape[1] == x.shape[1] + 4
     assert torch.all(generated[:, x.shape[1]:] != 0)
+
+    # A supplied stop sequence must end generation immediately after its token.
+    def force_token_one(tokens, targets=None):
+        logits = torch.full(
+            (tokens.size(0), tokens.size(1), model.vocab_size),
+            float("-inf"), device=tokens.device,
+        )
+        logits[..., 1] = 0.0
+        return logits, None
+
+    model.forward = force_token_one
+    stopped = model.generate(
+        x, max_new_tokens=8, temperature=1.0, top_k=1,
+        top_p=1.0, stop_sequences=[[1]],
+    )
+    assert stopped.shape[1] == x.shape[1] + 1
+    assert int(stopped[0, -1]) == 1
     print(
         "RUS smoke tests passed: multilingual BPE round-trip, save/load, "
         f"expanded Base architecture ({base_parameters:,} parameters), "
