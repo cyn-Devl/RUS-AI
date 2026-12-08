@@ -45,6 +45,8 @@ jobs:
         run: python -m rus_model.learning_test
       - name: Test complete training pipeline
         run: python -m rus_model.pipeline_test
+      - name: Test resumable optimizer and RNG checkpoints
+        run: python -m rus_model.train_recovery_test
       - name: Test neural multi-turn chat and persistent memory
         run: |
           python -m rus_model.chat_test
