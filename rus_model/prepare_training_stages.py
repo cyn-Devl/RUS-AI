@@ -39,10 +39,10 @@ def main():
     if not source.is_file():
         raise SystemExit(f"Prepared corpus not found: {source}")
     pretrain, chat, rejected = split_stages(source.read_text(encoding="utf-8"))
-    if not pretrain:
-        raise SystemExit("No plain-text documents available for language pretraining.")
-    if not chat:
-        raise SystemExit("No complete User/RUS dialogue documents available for conversation fine-tuning.")
+    if len(pretrain) < 10:
+        raise SystemExit(f"Only {len(pretrain)} plain-text documents are available; training requires at least 10 for a held-out split.")
+    if len(chat) < 10:
+        raise SystemExit(f"Only {len(chat)} complete User/RUS dialogue documents are available; fine-tuning requires at least 10 for a held-out split.")
     for filename, documents in ((args.pretrain_output, pretrain), (args.chat_output, chat)):
         path = Path(filename)
         path.parent.mkdir(parents=True, exist_ok=True)
