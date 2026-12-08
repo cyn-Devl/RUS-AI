@@ -16,7 +16,7 @@ Build a useful English-speaking assistant first, then expand its knowledge respo
 These are source families with item-level checks. WordNet is now integrated as described below; the others remain discovery leads, not blanket permission to download or train on every item:
 
 - **Project Gutenberg:** public-domain books where the applicable country and edition permit the intended use. Check each item's rights notice; remove boilerplate and retain title/author/source metadata.
-- **Princeton WordNet 3.0:** a lexical database of English word senses and glosses. RUS has an importer that downloads the database and generates definition-question examples.
+- **Princeton WordNet 3.0 and Open English Wordnet 2025:** lexical databases of English word senses, definitions, and usage examples. RUS has checksum-verifying importers for both and converts entries into definition-question examples.
 - **Open American National Corpus (OANC):** an open 14.6-million-word American English corpus with over 3.2 million words of spoken transcripts. RUS has a checksum-verifying importer for the official UTF-8 archive; it writes bounded text blocks for language-model training. The OANC project permits use and redistribution, including commercial development, subject to preserving attribution.
 - **Wikimedia projects (Wikipedia, Wiktionary, Wikibooks):** content is generally offered under Creative Commons terms that require attribution and may require share-alike distribution. Check the exact project, file, revision, and license; build a complete attribution/ShareAlike plan before importing.
 - **Library of Congress / government publications:** many U.S. federal government works are public domain, but third-party material and individual collections can have different rights. Verify item-level rights.
@@ -31,7 +31,7 @@ Never assume that “free to read,” “available on the internet,” “open a
 - **Webster's Unabridged Dictionary, Project Gutenberg eBook 29765:** the catalog currently identifies this item as public domain in the USA. It is an older historical dictionary, not a modern usage authority; retain the Project Gutenberg rights notice and check territorial rights before redistribution outside the U.S. Catalog: https://www.gutenberg.org/ebooks/29765
 - **Wikimedia text:** do not add until the project has an attribution and share-alike compliance plan for the exact dump and revision.
 
-WordNet is now integrated through `rus_model.import_wordnet` and the Colab training notebook. The database is downloaded and transformed into `data/raw/wordnet_3_0_en.txt` when the user runs the notebook; it is not committed as a large binary dataset. The original multi-turn dialogue curriculum is committed as `data/raw/rus_everyday_english_dialogues.txt` and registered in the source manifest. Neither addition changes existing trained weights until a new training run completes.
+Princeton WordNet 3.0 and Open English Wordnet 2025 are integrated through `rus_model.import_wordnet` and `rus_model.import_open_english_wordnet`, and both run from the Colab training notebook. The database is downloaded and transformed into `data/raw/wordnet_3_0_en.txt` when the user runs the notebook; it is not committed as a large binary dataset. The original multi-turn dialogue curriculum is committed as `data/raw/rus_everyday_english_dialogues.txt` and registered in the source manifest. Neither addition changes existing trained weights until a new training run completes.
 
 ## Import and provenance rules
 
@@ -45,7 +45,7 @@ WordNet is now integrated through `rus_model.import_wordnet` and the Colab train
 - Keep held-out evaluation questions and answers out of training data.
 - Review a sample from every imported source before training. Automated filters cannot verify factual accuracy or licensing.
 
-The existing rus_model.prepare_data command accepts approved UTF-8 text files and deduplicates blank-line-delimited examples. The corpus audit measures size and surface-level quality only; it does not certify factual accuracy, English fluency, or legal rights.
+The existing `rus_model.prepare_data` command accepts approved UTF-8 text files, deduplicates blank-line-delimited examples, and uses deterministic reservoir sampling with a default 12,000-document cap per source so a single large download cannot overwhelm smaller dialogue and curriculum sources. Set `--max-documents-per-source 0` only when intentionally retaining every unique document. The corpus audit measures size and surface-level quality only; it does not certify factual accuracy, English fluency, or legal rights.
 
 ## Training balance
 
@@ -92,3 +92,8 @@ This retrieval layer is not a substitute for a capable language model. RUS still
 ## OANC spoken and written English
 
 The OANC importer is `rus_model.import_oanc`. It downloads the 334 MB UTF-8 XML archive, verifies the official release checksum, extracts primary text without unpacking the archive, and writes `data/raw/oanc_english_open.txt`. The corpus contains both written genres and spoken American English transcripts (including telephone and face-to-face conversations). It provides broad examples of real English usage, but it is not a substitute for assistant-style dialogue data. Keep OANC text distinct from RUS-authored conversations and preserve the source attribution. The importer is included in the CI test suite; the full corpus download is deliberately not performed in CI.
+
+
+## Open English Wordnet 2025
+
+The Open English Wordnet 2025 release is available under CC BY 4.0. Its XML includes lexical entries, senses, definitions, and usage examples. RUS downloads the official 2025 XML gzip archive, verifies its SHA-256, and converts usable lemma/synset pairs into short definition questions. Run `python -m rus_model.import_open_english_wordnet`. The output is `data/raw/open_english_wordnet_2025.txt`; attribution is written to `data/licenses/OPEN-ENGLISH-WORDNET-2025-ATTRIBUTION.txt`. This adds word meaning and example usage, not pretrained neural weights.
