@@ -33,3 +33,7 @@ This downloads Project Gutenberg eBook 29765, removes the Gutenberg header/foote
 ## Original conversation curriculum — Set 4
 
 `rus_practical_conversation_curriculum_04.txt` adds original multi-turn examples for science, research, programming, privacy, budgeting, teamwork, writing, mathematics, and natural conversational follow-up. It is registered in `data/sources.csv`.
+
+## Everyday conversation curriculum — Set 5
+
+`rus_everyday_conversation_curriculum_05.txt` adds original multi-turn examples for greetings, follow-up questions, clarification, tone adjustment, vocabulary practice, writing help, everyday explanations, and feedback. It is registered in the source manifest and included automatically by corpus preparation.
