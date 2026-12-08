@@ -5,6 +5,7 @@ modernized normalization/feed-forward path while retaining causal attention.
 """
 import torch
 from torch import nn
+from torch.utils.checkpoint import checkpoint
 from torch.nn import functional as F
 
 
@@ -72,6 +73,13 @@ class TransformerBlock(nn.Module):
         return x + self.mlp(self.norm2(x))
 
 
+def estimate_parameter_count(vocab_size, width, layers, context):
+    """Exact parameter count for this tied-embedding RMSNorm + SwiGLU architecture."""
+    hidden = ((8 * width // 3 + 7) // 8) * 8
+    per_block = 4 * width * width + 3 * width * hidden + 7 * width + 2 * hidden
+    return vocab_size * width + context * width + width + layers * per_block
+
+
 class RUSModel(nn.Module):
     ARCHITECTURE_VERSION = 2
 
@@ -80,6 +88,7 @@ class RUSModel(nn.Module):
         super().__init__()
         self.context = context
         self.vocab_size = vocab_size
+        self.gradient_checkpointing = False
         self.token_embedding = nn.Embedding(vocab_size, width)
         self.position_embedding = nn.Embedding(context, width)
         self.blocks = nn.Sequential(*[
@@ -95,7 +104,12 @@ class RUSModel(nn.Module):
             raise ValueError(f"Sequence length {length} exceeds context {self.context}")
         positions = torch.arange(length, device=tokens.device)
         x = self.token_embedding(tokens) + self.position_embedding(positions)[None, :, :]
-        logits = self.output(self.final_norm(self.blocks(x)))
+        if self.training and self.gradient_checkpointing:
+            for block in self.blocks:
+                x = checkpoint(block, x, use_reentrant=False)
+        else:
+            x = self.blocks(x)
+        logits = self.output(self.final_norm(x))
         loss = None
         if targets is not None:
             # Token ID 0 is reserved as padding; ignore it in next-token loss.

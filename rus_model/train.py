@@ -158,7 +158,7 @@ def resolve_window_context(train_documents, validation_documents, tokenizer, req
 def main():
     parser = argparse.ArgumentParser(description="Train RUS from random weights.")
     parser.add_argument("--data", default="data/train.txt")
-    parser.add_argument("--profile", choices=("rus-base", "rusaric"), default="rus-base", help="Choose the original Base architecture or the larger RUSaric research architecture. RUSaric starts a separate model from random weights.")
+    parser.add_argument("--profile", choices=("rus-base", "rusaric", "rus-200m"), default="rus-base", help="Choose the original Base architecture or the larger RUSaric research architecture. RUSaric starts a separate model from random weights.")
     parser.add_argument("--manifest", default="data/sources.csv", help="Optional source manifest to fingerprint in the checkpoint.")
     parser.add_argument("--steps", type=int, default=500)
     parser.add_argument("--batch-size", type=int, default=8)
@@ -192,6 +192,24 @@ def main():
         raise SystemExit("width must be at least 16; layers and heads must be positive.")
     if args.width % args.heads:
         raise SystemExit("width must be divisible by heads.")
+    if args.profile == "rus-200m":
+        if args.resume_checkpoint:
+            raise SystemExit(
+                "RUS 200M is a separately initialized model and cannot resume "
+                "a smaller-tier checkpoint. Use its dedicated checkpoint path."
+            )
+        args.width = 1024
+        args.layers = 15
+        args.heads = 16
+        args.context = 2048
+        args.vocab_size = 8192
+        args.tokenizer_bytes = max(args.tokenizer_bytes, 2_000_000)
+        args.batch_size = 1
+        args.learning_rate = min(args.learning_rate, 1e-4)
+        if args.output == "checkpoints/rus-small.pt":
+            args.output = "checkpoints/rus-200m.pt"
+        if args.tokenizer_output == "checkpoints/tokenizer.json":
+            args.tokenizer_output = "checkpoints/tokenizer-rus-200m.json"
     if args.profile == "rusaric":
         if args.resume_checkpoint:
             raise SystemExit(
@@ -302,6 +320,7 @@ def main():
             "dropout": args.dropout,
         }
     model = RUSModel(**config).to(device)
+    model.gradient_checkpointing = args.profile == "rus-200m"
     if resume_checkpoint is not None:
         model.load_state_dict(resume_checkpoint["model"])
     optimizer = torch.optim.AdamW(
@@ -331,6 +350,8 @@ def main():
         flush=True,
     )
     print(f"Parameters: {sum(p.numel() for p in model.parameters()):,}")
+    if model.gradient_checkpointing:
+        print("Gradient checkpointing: enabled (lower activation memory, slower training)", flush=True)
     print(
         f"Tokenizer: {tokenizer.vocab_size} tokens | "
         f"train windows: {len(train_windows):,} | validation windows: {len(val_windows):,} | "

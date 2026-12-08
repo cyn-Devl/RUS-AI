@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "status": "architecture_plan_not_trained",
-  "note": "RUS Base is the current experimental architecture target. Other tiers remain plans only; none are trained or available as product models. Larger profiles require proportionally more approved data and compute.",
+  "note": "RUS Base is the current experimental architecture target. Larger profiles are independently initialized architecture configurations; a planned profile is not a trained or available product model.",
   "tiers": [
     {
       "id": "rus-base",
@@ -54,6 +54,21 @@
       "vocab_size": 8192,
       "dropout": 0.1,
       "status": "planned"
+    },
+    {
+      "id": "rus-200m",
+      "name": "RUS 200M",
+      "plan": "Research",
+      "price_usd_monthly": 0,
+      "width": 1024,
+      "layers": 15,
+      "heads": 16,
+      "context": 2048,
+      "vocab_size": 8192,
+      "dropout": 0.1,
+      "estimated_parameters": 199665824,
+      "status": "planned",
+      "training_notes": "Fresh initialization only. Uses per-layer gradient checkpointing and batch size 1. Requires a compatible GPU and substantial training data; not yet trained."
     }
   ],
   "release_requirements": [
