@@ -38,7 +38,9 @@ jobs:
           python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4.0"
           python -m pip install -r requirements-model.txt
       - name: Test tokenizer and model
-        run: python -m rus_model.smoke_test
+        run: |
+          python -m rus_model.smoke_test
+          python -m rus_model.tokenizer_test
       - name: Verify model weights can learn a simple pattern
         run: python -m rus_model.learning_test
       - name: Test complete training pipeline
