@@ -27,3 +27,15 @@ OASST1 is training data only. RUS continues to initialize its own model weights 
 - The generated examples turn lexical synsets and glosses into short definition questions. WordNet is lexical reference data; it does not provide broad encyclopedic coverage or replace high-quality dialogue training.
 
 Review the generated output and license file before training or distributing a model or dataset.
+
+## Open American National Corpus (OANC)
+
+- Dataset: Open American National Corpus, UTF-8 XML release 1.0.1.
+- Official project description and license: https://anc.org/OANC/
+- Project states that the OANC is freely available for research and development, including commercial development, and is unrestricted in use and redistribution.
+- Download archive: `OANC-1.0.1-UTF8.zip`, published in the ANC project's dataset release archive.
+- SHA-256: `1a5c37b0227c176d2c5a00f23721e70e7489782e31ba14e58e47f56eff04d24f`.
+- Importer: `python -m rus_model.import_oanc`.
+- Output: `data/raw/oanc_english_open.txt`; generated locally and not committed to Git.
+- Contents: contemporary American English across spoken and written genres, including telephone and face-to-face speech transcripts. The official OANC page reports approximately 14.6 million words, including more than 3.2 million spoken words.
+- The importer verifies the archive checksum, extracts text without unpacking untrusted paths, and creates bounded training blocks. Review the generated text and preserve this attribution with redistributed derivatives.
