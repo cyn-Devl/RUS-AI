@@ -104,3 +104,8 @@ The Open English Wordnet 2025 release is available under CC BY 4.0. Its XML incl
 The Colab import cell now runs `rus_model.import_websters_dictionary`, which downloads the Project Gutenberg eBook 29765 plain-text edition over HTTPS, checks the expected Gutenberg body markers, removes the Gutenberg wrapper, and creates bounded dictionary passages. The catalog identifies the underlying historical work as public domain in the USA. The separate generated rights notice records the source URL and downloaded SHA-256. This is not a modern usage dictionary; use it alongside the WordNet resources and original usage examples.
 
 The fourth original conversation curriculum adds multi-turn question/answer examples covering science, research, source evaluation, programming, APIs, databases, privacy, budgeting, teamwork, writing, mathematics, and how an assistant should handle ambiguity, feedback, and uncertainty. It is committed as `data/raw/rus_practical_conversation_curriculum_04.txt` and registered in the source manifest.
+
+
+## Everyday conversation curriculum Set 5
+
+The fifth original dialogue set focuses specifically on the back-and-forth behavior RUS needs: responding to greetings, asking relevant follow-ups, noticing ambiguity, accepting corrections without blindly agreeing, changing answer length when asked, and maintaining context across multiple turns. It also includes ordinary questions about school subjects, programming, writing, research, and daily planning. The file is `data/raw/rus_everyday_conversation_curriculum_05.txt`.
