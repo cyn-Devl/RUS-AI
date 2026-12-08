@@ -37,3 +37,8 @@ This downloads Project Gutenberg eBook 29765, removes the Gutenberg header/foote
 ## Everyday conversation curriculum — Set 5
 
 `rus_everyday_conversation_curriculum_05.txt` adds original multi-turn examples for greetings, follow-up questions, clarification, tone adjustment, vocabulary practice, writing help, everyday explanations, and feedback. It is registered in the source manifest and included automatically by corpus preparation.
+
+
+## English and knowledge curriculum — Set 6
+
+`rus_english_and_knowledge_curriculum_06.txt` adds original paired examples covering grammar in context, natural word usage, phrasal verbs, writing, evidence and reasoning, school-level science and mathematics, geography, computing, and assistant conversation behavior. It is listed in `data/sources.csv` and included by normal corpus preparation.

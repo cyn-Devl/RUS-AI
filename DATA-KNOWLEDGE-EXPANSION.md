@@ -109,3 +109,8 @@ The fourth original conversation curriculum adds multi-turn question/answer exam
 ## Everyday conversation curriculum Set 5
 
 The fifth original dialogue set focuses specifically on the back-and-forth behavior RUS needs: responding to greetings, asking relevant follow-ups, noticing ambiguity, accepting corrections without blindly agreeing, changing answer length when asked, and maintaining context across multiple turns. It also includes ordinary questions about school subjects, programming, writing, research, and daily planning. The file is `data/raw/rus_everyday_conversation_curriculum_05.txt`.
+
+
+## English and knowledge curriculum — Set 6
+
+Set 6 is original project-authored paired dialogue. It broadens grammar in context, natural word usage, phrasal verbs, reading and writing, evidence evaluation, scientific reasoning, mathematics, geography, computing concepts, and assistant behaviors such as uncertainty, correction, clarification, and context tracking. It is registered in `data/sources.csv` and eligible for normal corpus preparation. Inclusion does not itself prove the model has learned it.
