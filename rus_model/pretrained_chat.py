@@ -61,16 +61,17 @@ class RUSPretrainedChat:
             messages, tokenize=False, add_generation_prompt=True
         )
         inputs = self.tokenizer(prompt, return_tensors="pt").to(self.device)
-        output = self.model.generate(
-            **inputs,
-            max_new_tokens=max_new_tokens,
-            do_sample=temperature > 0,
-            temperature=max(temperature, 1e-5),
-            top_p=0.9,
-            repetition_penalty=1.08,
-            pad_token_id=self.tokenizer.eos_token_id,
-            eos_token_id=self.tokenizer.eos_token_id,
-        )
+        generation_options = {
+            "max_new_tokens": max_new_tokens,
+            "do_sample": temperature > 0,
+            "top_p": 0.9,
+            "repetition_penalty": 1.08,
+            "pad_token_id": self.tokenizer.eos_token_id,
+            "eos_token_id": self.tokenizer.eos_token_id,
+        }
+        if temperature > 0:
+            generation_options["temperature"] = temperature
+        output = self.model.generate(**inputs, **generation_options)
         generated = output[0, inputs["input_ids"].shape[1]:]
         return self.tokenizer.decode(generated, skip_special_tokens=True).strip()
 
