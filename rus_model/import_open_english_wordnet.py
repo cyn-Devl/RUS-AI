@@ -84,7 +84,7 @@ def parse_wordnet_xml(root, max_examples=150000):
             answer = f"One meaning of {lemma!r} is: {definition}"
             if examples:
                 answer += f" Example: {examples[0]}"
-            yield f"User: What does {lemma} mean?\\nRUS: {answer} <|end_of_turn|>"
+            yield f"User: What does {lemma} mean?\nRUS: {answer} <|end_of_turn|>"
             emitted += 1
             if emitted >= max_examples:
                 return
