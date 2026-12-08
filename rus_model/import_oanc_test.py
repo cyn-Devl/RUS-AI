@@ -17,6 +17,7 @@ def main():
     cleaned = clean_text(xml)
     assert "Hello there." in cleaned
     assert "Another useful sentence follows." in cleaned
+    assert "\\n\\n" in cleaned, "XML paragraph boundaries should be preserved"
 
     long_text = " ".join(["This is a complete English sentence."] * 100)
     chunks = chunk_document(long_text, max_chars=120)
