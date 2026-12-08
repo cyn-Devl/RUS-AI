@@ -259,8 +259,6 @@ def main():
         tokenizer_training_bytes = len(tokenizer_sample)
         tokenizer = ByteBPETokenizer.train(tokenizer_sample, args.vocab_size)
     print("Tokenizer ready; encoding documents...", flush=True)
-    train_ids = [token_id for document in train_documents for token_id in tokenizer.encode(document)]
-    val_ids = [token_id for document in val_documents for token_id in tokenizer.encode(document)]
     training_sequence_length = resolve_window_context(
         train_documents, val_documents, tokenizer, args.context
     )
