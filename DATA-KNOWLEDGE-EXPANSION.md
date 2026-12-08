@@ -16,7 +16,8 @@ Build a useful English-speaking assistant first, then expand its knowledge respo
 These are source families with item-level checks. WordNet is now integrated as described below; the others remain discovery leads, not blanket permission to download or train on every item:
 
 - **Project Gutenberg:** public-domain books where the applicable country and edition permit the intended use. Check each item's rights notice; remove boilerplate and retain title/author/source metadata.
-- **Princeton WordNet 3.0:** a lexical database of English word senses and glosses. RUS now has an importer that downloads the database, generates definition-question examples, and writes the complete license notice. The importer is wired into the Colab and training workflows; it runs when training is started.
+- **Princeton WordNet 3.0:** a lexical database of English word senses and glosses. RUS has an importer that downloads the database and generates definition-question examples.
+- **Open American National Corpus (OANC):** an open 14.6-million-word American English corpus with over 3.2 million words of spoken transcripts. RUS has a checksum-verifying importer for the official UTF-8 archive; it writes bounded text blocks for language-model training. The OANC project permits use and redistribution, including commercial development, subject to preserving attribution.
 - **Wikimedia projects (Wikipedia, Wiktionary, Wikibooks):** content is generally offered under Creative Commons terms that require attribution and may require share-alike distribution. Check the exact project, file, revision, and license; build a complete attribution/ShareAlike plan before importing.
 - **Library of Congress / government publications:** many U.S. federal government works are public domain, but third-party material and individual collections can have different rights. Verify item-level rights.
 - **Openly licensed educational repositories:** accept only datasets whose exact license allows machine-learning training and the planned redistribution. Record version, URL, license, and access date.
@@ -87,3 +88,7 @@ This retrieval layer is not a substitute for a capable language model. RUS still
 - Train/validation/test leakage check passes.
 - Held-out English and multi-turn benchmarks do not regress.
 - Actual generated conversations are reviewed by a human.
+
+## OANC spoken and written English
+
+The OANC importer is `rus_model.import_oanc`. It downloads the 334 MB UTF-8 XML archive, verifies the official release checksum, extracts primary text without unpacking the archive, and writes `data/raw/oanc_english_open.txt`. The corpus contains both written genres and spoken American English transcripts (including telephone and face-to-face conversations). It provides broad examples of real English usage, but it is not a substitute for assistant-style dialogue data. Keep OANC text distinct from RUS-authored conversations and preserve the source attribution. The importer is included in the CI test suite; the full corpus download is deliberately not performed in CI.
