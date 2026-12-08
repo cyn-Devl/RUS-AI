@@ -152,7 +152,7 @@ def main():
     count = 0
     with output.open("w", encoding="utf-8") as target:
         for example in parse_wordnet_xml(root, args.max_examples):
-            target.write(example + "\\n\\n")
+            target.write(example + "\n\n")
             count += 1
     if count < 100:
         output.unlink(missing_ok=True)
@@ -163,7 +163,7 @@ def main():
     notice = Path(args.license_output)
     notice.parent.mkdir(parents=True, exist_ok=True)
     notice.write_text(
-        ATTRIBUTION + "\\nLicense: CC BY 4.0 (" + LICENSE_URL + ")\\n",
+        ATTRIBUTION + "\nLicense: CC BY 4.0 (" + LICENSE_URL + ")\n",
         encoding="utf-8",
     )
     print(f"Imported {count:,} Open English Wordnet definition examples -> {output}")
