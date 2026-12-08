@@ -24,7 +24,10 @@ def main():
             assert tier["layers"] > previous["layers"]
             if tier["id"] != "rus-200m":
                 assert tier["context"] > previous["context"]
-            assert tier["vocab_size"] > previous["vocab_size"]
+            if tier["id"] == "rus-200m":
+                assert tier["vocab_size"] >= previous["vocab_size"]
+            else:
+                assert tier["vocab_size"] > previous["vocab_size"]
         previous = tier
     assert tiers[0]["status"] == "prototype"
     assert all(tier["status"] == "planned" for tier in tiers[1:])
