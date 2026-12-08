@@ -31,7 +31,7 @@ Never assume that “free to read,” “available on the internet,” “open a
 - **Webster's Unabridged Dictionary, Project Gutenberg eBook 29765:** the catalog currently identifies this item as public domain in the USA. It is an older historical dictionary, not a modern usage authority; retain the Project Gutenberg rights notice and check territorial rights before redistribution outside the U.S. Catalog: https://www.gutenberg.org/ebooks/29765
 - **Wikimedia text:** do not add until the project has an attribution and share-alike compliance plan for the exact dump and revision.
 
-Princeton WordNet 3.0 and Open English Wordnet 2025 are integrated through `rus_model.import_wordnet` and `rus_model.import_open_english_wordnet`, and both run from the Colab training notebook. The database is downloaded and transformed into `data/raw/wordnet_3_0_en.txt` when the user runs the notebook; it is not committed as a large binary dataset. The original multi-turn dialogue curriculum is committed as `data/raw/rus_everyday_english_dialogues.txt` and registered in the source manifest. Neither addition changes existing trained weights until a new training run completes.
+Princeton WordNet 3.0 and Open English Wordnet 2025 are integrated through `rus_model.import_wordnet` and `rus_model.import_open_english_wordnet`, and both run from the Colab training notebook. The database is downloaded and transformed into `data/raw/wordnet_3_0_en.txt` when the user runs the notebook; it is not committed as a large binary dataset. The original multi-turn dialogue curriculum is committed as `data/raw/rus_everyday_english_dialogues.txt` and `data/raw/rus_practical_conversation_curriculum_03.txt`, both registered in the source manifest. Neither addition changes existing trained weights until a new training run completes.
 
 ## Import and provenance rules
 
@@ -56,7 +56,7 @@ Do not let encyclopedia pages overwhelm conversation examples. For early English
 - 20% factual reference text and question-answer examples with verified answers
 - 10% reasoning, math, coding, safety, and general helpfulness
 
-These are initial experiment weights, not a universal optimum. Track the actual token mix, not just file counts. Avoid repeating small datasets to make the corpus appear larger.
+These are initial experiment weights, not a universal optimum. Track the actual token mix, not just file counts. The current deterministic 12,000-document-per-source cap prevents a single large file from dominating, but it does not yet enforce these exact category percentages. Avoid repeating small datasets to make the corpus appear larger.
 
 ## Important product architecture
 
