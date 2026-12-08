@@ -42,15 +42,15 @@ def main():
         chat_path = root / "chat.txt"
         report_path = root / "stages.json"
         documents = [f"Plain English knowledge document number {i}." for i in range(10)]
-        documents += [f"User: Question number {i}?\\nRUS: This is a complete answer for example {i}." for i in range(10)]
-        source.write_text("\\n\\n".join(documents), encoding="utf-8")
+        documents += [f"User: Question number {i}?\nRUS: This is a complete answer for example {i}." for i in range(10)]
+        source.write_text("\n\n".join(documents), encoding="utf-8")
         argv = ["prepare_training_stages", "--input", str(source),
                 "--pretrain-output", str(pretrain_path), "--chat-output", str(chat_path),
                 "--report", str(report_path)]
         with patch("sys.argv", argv), contextlib.redirect_stdout(io.StringIO()):
             prepare_stages_main()
-        assert len(pretrain_path.read_text(encoding="utf-8").split("\\n\\n")) == 10
-        assert len(chat_path.read_text(encoding="utf-8").split("\\n\\n")) == 10
+        assert len(pretrain_path.read_text(encoding="utf-8").split("\n\n")) == 10
+        assert len(chat_path.read_text(encoding="utf-8").split("\n\n")) == 10
         saved_report = json.loads(report_path.read_text(encoding="utf-8"))
         assert saved_report["pretraining_documents"] == 10
         assert saved_report["conversation_documents"] == 10
