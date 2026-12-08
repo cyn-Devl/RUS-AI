@@ -51,6 +51,25 @@ def main():
     assert generated.shape[1] == x.shape[1] + 4
     assert torch.all(generated[:, x.shape[1]:] != 0)
 
+    # The memory-saving path must preserve gradients during training.
+    checkpointed = RUSModel(
+        vocab_size=tokenizer.vocab_size,
+        width=32,
+        layers=2,
+        heads=4,
+        context=64,
+        dropout=0.0,
+    )
+    checkpointed.gradient_checkpointing = True
+    checkpointed.train()
+    _, checkpoint_loss = checkpointed(x, x)
+    checkpoint_loss.backward()
+    assert all(
+        parameter.grad is not None and torch.isfinite(parameter.grad).all()
+        for parameter in checkpointed.parameters()
+        if parameter.requires_grad
+    )
+
     # A supplied stop sequence must end generation immediately after its token.
     def force_token_one(tokens, targets=None):
         logits = torch.full(
@@ -70,7 +89,7 @@ def main():
     print(
         "RUS smoke tests passed: multilingual BPE round-trip, save/load, "
         f"expanded Base architecture ({base_parameters:,} parameters), "
-        "forward pass, loss, and generation."
+        "forward pass, loss, generation, and gradient-checkpointed backward pass."
     )
 
 

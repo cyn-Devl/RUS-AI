@@ -193,11 +193,8 @@ def main():
     if args.width % args.heads:
         raise SystemExit("width must be divisible by heads.")
     if args.profile == "rus-200m":
-        if args.resume_checkpoint:
-            raise SystemExit(
-                "RUS 200M is a separately initialized model and cannot resume "
-                "a smaller-tier checkpoint. Use its dedicated checkpoint path."
-            )
+        # The profile has a unique checkpoint path and exact architecture checks;
+        # compatible 200M checkpoints can resume, smaller tiers cannot.
         args.width = 1024
         args.layers = 15
         args.heads = 16
