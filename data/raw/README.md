@@ -11,3 +11,9 @@ This downloads the official ready-for-export message file, filters for reviewed 
 Do not add scraped books, copyrighted websites, private conversations, personal records, credentials, or sensitive information without clear permission. Keep source notes so the corpus can be audited. Automated filters are imperfect; inspect imported data before use.
 
 Run `python -m rus_model.prepare_data` from the repository root. It combines approved files, skips unlisted or duplicate files, and checks the minimum size. This verifies provenance fields and basic formatting, not factual quality or model capability.
+
+The project also includes an importer for the Open American National Corpus (OANC):
+
+    python -m rus_model.import_oanc
+
+This downloads the official UTF-8 OANC archive (about 334 MB), verifies its SHA-256 checksum, and writes `oanc_english_open.txt`. It includes both written English and spoken transcripts. The OANC project permits use and redistribution, including commercial development; preserve attribution and read `data/ATTRIBUTION.md`. The dataset is not committed to Git. It is included in corpus preparation after the importer has completed because its filename and permission are recorded in `data/sources.csv`.
