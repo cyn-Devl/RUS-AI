@@ -37,7 +37,7 @@ def clean_text(raw):
                     if paragraph:
                         paragraphs.append(paragraph)
             if paragraphs:
-                decoded = "\\n\\n".join(paragraphs)
+                decoded = "\n\n".join(paragraphs)
             else:
                 decoded = " ".join(part.strip() for part in root.itertext() if part.strip())
         except ET.ParseError:
