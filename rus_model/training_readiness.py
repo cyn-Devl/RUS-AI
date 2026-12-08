@@ -30,7 +30,7 @@ def parameter_count(tier):
     return vocab * width + context * width + width + layers * per_block
 
 
-def analyze(text, tiers, tokenizer=None, ratio=10, batch_size=1, context=None):
+def analyze(text, tiers, tokenizer=None, ratio=10, batch_size=1, context=None, max_steps=15000):
     docs = [part.strip() for part in re.split(r"\n\s*\n", text) if part.strip()]
     normalized = [" ".join(doc.casefold().split()) for doc in docs]
     unique_docs = list(dict.fromkeys(docs))
@@ -58,14 +58,20 @@ def analyze(text, tiers, tokenizer=None, ratio=10, batch_size=1, context=None):
         params = tier.get("estimated_parameters") or parameter_count(tier)
         required = params * ratio
         available = pretrain_tokens
-        enough = available >= required
         active_context = context or tier["context"]
+        tier_batch_size = min(batch_size, {"rusaric": 4, "rus-200m": 1}.get(tier["id"], batch_size))
+        compute_budget = max_steps * tier_batch_size * active_context
+        effective_tokens = min(available, compute_budget)
+        enough = effective_tokens >= required
         optimizer_floor_bytes = params * 16  # FP32 weights + gradients + two FP32 Adam moments.
-        activation_estimate_bytes = batch_size * active_context * tier["width"] * tier["layers"] * 4
+        activation_estimate_bytes = tier_batch_size * active_context * tier["width"] * tier["layers"] * 4
         tier_rows.append({
             "id": tier["id"], "parameters": params, "pretraining_tokens": available,
+            "effective_training_token_budget": effective_tokens,
+            "max_training_tokens_at_step_budget": compute_budget,
+            "batch_size_assumed": tier_batch_size,
             "target_tokens_at_ratio": required, "meets_token_target": enough,
-            "estimated_steps_at_batch_context": math.ceil(required / max(1, batch_size * active_context)),
+            "estimated_steps_at_batch_context": math.ceil(required / max(1, tier_batch_size * active_context)),
             "fp32_adamw_parameter_optimizer_floor_gib": round(optimizer_floor_bytes / (1024 ** 3), 3),
             "rough_activation_estimate_gib": round(activation_estimate_bytes / (1024 ** 3), 3),
         })
@@ -81,7 +87,7 @@ def analyze(text, tiers, tokenizer=None, ratio=10, batch_size=1, context=None):
         "pretraining_tokens": pretrain_tokens, "conversation_tokens": chat_tokens,
         "token_count_method": token_method, "tokenizer_vocab_size": tokenizer.vocab_size if tokenizer else None,
         "token_parameter_ratio_for_base": round(pretrain_tokens / max(1, base["parameters"]), 4),
-        "minimum_target_ratio": ratio, "tier_assessments": tier_rows,
+        "minimum_target_ratio": ratio, "max_training_steps": max_steps, "tier_assessments": tier_rows,
         "recommended_profile": recommended,
         "recommended_profile_meets_target": any(row["id"] == recommended and row["meets_token_target"] for row in tier_rows),
         "memory_warning": "FP32 AdamW floor includes parameters, gradients, and two optimizer moments; it excludes CUDA context, temporary tensors, allocator fragmentation, and most activation memory. Activation estimate is approximate, not a hardware guarantee.",
@@ -98,16 +104,17 @@ def main():
     parser.add_argument("--tokens-per-parameter", type=float, default=10.0)
     parser.add_argument("--batch-size", type=int, default=1)
     parser.add_argument("--context", type=int)
+    parser.add_argument("--max-steps", type=int, default=15000)
     args = parser.parse_args()
-    if args.tokens_per_parameter <= 0 or args.batch_size < 1:
-        raise SystemExit("tokens-per-parameter and batch-size must be positive.")
+    if args.tokens_per_parameter <= 0 or args.batch_size < 1 or args.max_steps < 1:
+        raise SystemExit("tokens-per-parameter, batch-size, and max-steps must be positive.")
     source = Path(args.input)
     if not source.is_file():
         raise SystemExit(f"Pretraining corpus not found: {source}")
     tokenizer = ByteBPETokenizer.load(args.tokenizer) if args.tokenizer else None
     tiers = json.loads(Path(args.tiers).read_text(encoding="utf-8"))
     report = analyze(source.read_text(encoding="utf-8"), tiers, tokenizer,
-                     args.tokens_per_parameter, args.batch_size, args.context)
+                     args.tokens_per_parameter, args.batch_size, args.context, args.max_steps)
     destination = Path(args.output)
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
