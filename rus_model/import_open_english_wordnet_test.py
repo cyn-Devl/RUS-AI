@@ -29,7 +29,7 @@ def main():
     </LexicalResource>"""
     examples = list(parse_wordnet_xml(ET.fromstring(xml)))
     assert len(examples) == 2
-    assert examples[0].startswith("User: What does bright mean?\\nRUS:")
+    assert examples[0].startswith("User: What does bright mean?\nRUS:")
     assert "A source of light or intelligence." in examples[0]
     assert "a bright idea" in examples[0]
     assert any("What does shine mean?" in item for item in examples)
