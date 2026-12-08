@@ -28,10 +28,10 @@ Never assume that “free to read,” “available on the internet,” “open a
 ### Specific English reference candidates checked
 
 - **WordNet 3.0 (Princeton):** the official license page says commercial use is permitted if the license notice and disclaimer are preserved on copies and distributions. Keep the complete LICENSE file with any imported data and have an adult/legal reviewer check the intended commercial distribution before release. Official terms: https://wordnet.princeton.edu/license-and-commercial-use
-- **Webster's Unabridged Dictionary, Project Gutenberg eBook 29765:** the catalog currently identifies this item as public domain in the USA. It is an older historical dictionary, not a modern usage authority; retain the Project Gutenberg rights notice and check territorial rights before redistribution outside the U.S. Catalog: https://www.gutenberg.org/ebooks/29765
+- **Webster's Unabridged Dictionary, Project Gutenberg eBook 29765:** integrated through `rus_model.import_websters_dictionary`. The importer strips Project Gutenberg headers and trademark references from the training text, records the source hash, and keeps a separate rights note. The catalog identifies the underlying work as public domain in the USA. It is an older historical dictionary, not a modern usage authority; check territorial rights before redistribution outside the U.S. Catalog: https://www.gutenberg.org/ebooks/29765
 - **Wikimedia text:** do not add until the project has an attribution and share-alike compliance plan for the exact dump and revision.
 
-Princeton WordNet 3.0 and Open English Wordnet 2025 are integrated through `rus_model.import_wordnet` and `rus_model.import_open_english_wordnet`, and both run from the Colab training notebook. The database is downloaded and transformed into `data/raw/wordnet_3_0_en.txt` when the user runs the notebook; it is not committed as a large binary dataset. The original multi-turn dialogue curriculum is committed as `data/raw/rus_everyday_english_dialogues.txt` and `data/raw/rus_practical_conversation_curriculum_03.txt`, both registered in the source manifest. Neither addition changes existing trained weights until a new training run completes.
+Princeton WordNet 3.0 and Open English Wordnet 2025 are integrated through `rus_model.import_wordnet` and `rus_model.import_open_english_wordnet`, and both run from the Colab training notebook. The database is downloaded and transformed into `data/raw/wordnet_3_0_en.txt` when the user runs the notebook; it is not committed as a large binary dataset. The original multi-turn dialogue curriculum is committed as `data/raw/rus_everyday_english_dialogues.txt`, `data/raw/rus_practical_conversation_curriculum_03.txt`, and `data/raw/rus_practical_conversation_curriculum_04.txt`, both registered in the source manifest. Neither addition changes existing trained weights until a new training run completes.
 
 ## Import and provenance rules
 
@@ -97,3 +97,10 @@ The OANC importer is `rus_model.import_oanc`. It downloads the 334 MB UTF-8 XML 
 ## Open English Wordnet 2025
 
 The Open English Wordnet 2025 release is available under CC BY 4.0. Its XML includes lexical entries, senses, definitions, and usage examples. RUS downloads the official 2025 XML gzip archive, verifies its SHA-256, and converts usable lemma/synset pairs into short definition questions. Run `python -m rus_model.import_open_english_wordnet`. The output is `data/raw/open_english_wordnet_2025.txt`; attribution is written to `data/licenses/OPEN-ENGLISH-WORDNET-2025-ATTRIBUTION.txt`. This adds word meaning and example usage, not pretrained neural weights.
+
+
+## Webster dictionary and conversation curriculum Set 4
+
+The Colab import cell now runs `rus_model.import_websters_dictionary`, which downloads the Project Gutenberg eBook 29765 plain-text edition over HTTPS, checks the expected Gutenberg body markers, removes the Gutenberg wrapper, and creates bounded dictionary passages. The catalog identifies the underlying historical work as public domain in the USA. The separate generated rights notice records the source URL and downloaded SHA-256. This is not a modern usage dictionary; use it alongside the WordNet resources and original usage examples.
+
+The fourth original conversation curriculum adds multi-turn question/answer examples covering science, research, source evaluation, programming, APIs, databases, privacy, budgeting, teamwork, writing, mathematics, and how an assistant should handle ambiguity, feedback, and uncertainty. It is committed as `data/raw/rus_practical_conversation_curriculum_04.txt` and registered in the source manifest.
