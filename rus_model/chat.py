@@ -91,6 +91,7 @@ class RUSChat:
             temperature=temperature,
             top_k=40,
             top_p=0.9,
+            stop_sequences=[self.tokenizer.encode(END_OF_TURN)],
         )[0]
         generated = output[len(input_ids[0]):]
         return extract_reply(self.tokenizer.decode(generated.tolist()))
