@@ -53,3 +53,16 @@ Review the generated output and license file before training or distributing a m
 - Attribution: Open English Wordnet 2025, Global Wordnet Association community, https://github.com/globalwordnet/english-wordnet, CC BY 4.0. The importer writes an attribution notice to `data/licenses/OPEN-ENGLISH-WORDNET-2025-ATTRIBUTION.txt`.
 
 The importer verifies the official release SHA-256 before parsing. These definitions expand word senses and usage examples, but they are not a replacement for natural dialogue or factual encyclopedic material.
+
+
+## Webster's Unabridged Dictionary — Project Gutenberg eBook 29765
+
+- Catalog: https://www.gutenberg.org/ebooks/29765
+- Text URL: https://www.gutenberg.org/ebooks/29765.txt.utf-8
+- The current catalog identifies the underlying work as public domain in the United States; the book is a late-19th-century historical dictionary.
+- Rights explanation: https://www.gutenberg.org/policy/license.html
+- Importer: `python -m rus_model.import_websters_dictionary`.
+- Output: `data/raw/websters_unabridged_29765.txt`; generated locally and not committed to Git.
+- The importer strips the Project Gutenberg header, footer, and trademark references from the training text, while retaining a separate source/rights note in `data/licenses/WEBSTERS-29765-RIGHTS.txt`.
+- The importer prints and records the downloaded file's SHA-256 for provenance. It does not claim the historical dictionary is a modern usage authority.
+- Rights are recorded as U.S.-public-domain only. Check the relevant country's law before redistribution outside the USA.
