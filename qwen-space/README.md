@@ -17,7 +17,7 @@ RUS's own backend calls this engine. RUS owns user authentication, identity, ret
 
 ## Hardware
 
-Select **ZeroGPU** in the Space hardware settings. Free personal accounts in good standing can host up to two ZeroGPU Gradio Spaces. Free ZeroGPU quota is limited (currently 5 GPU minutes per day for an authenticated free account); this is suitable for a proof-of-concept, not a production service with many users. Requests through a single RUS service token consume that account's quota.
+Create this as a **private Gradio Space** and select **ZeroGPU** in its hardware settings. Keep it private: the RUS server will authenticate to it using a Hugging Face read token. Free personal accounts in good standing can host up to two ZeroGPU Gradio Spaces. Free ZeroGPU quota is limited (currently 5 GPU minutes per day for an authenticated free account); this is suitable for a proof-of-concept, not a production service with many users. Requests through a single RUS service token consume that account's quota.
 
 ## Connect to RUS
 
@@ -30,7 +30,7 @@ In the RUS Render service, configure:
 
 Keep the Hugging Face token in Render's secret environment variables only. Do not commit it to GitHub or the Android app.
 
-The RUS API must have the `gradio_client` dependency and use this Space's `/chat` API endpoint. See `QWEN-RUS-ARCHITECTURE.md`.
+Create a Hugging Face read token that has access to this private Space, then store it only as `QWEN_API_KEY` in Render. The RUS API uses `gradio_client` and this Space's `/chat` API endpoint. Never paste the token into ChatGPT, commit it, or put it in the Android app. See `QWEN-RUS-ARCHITECTURE.md`.
 
 ## Model
 
