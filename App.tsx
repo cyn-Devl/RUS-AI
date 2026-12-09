@@ -3,7 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ActivityIndicator, Animated, Easing, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, Linking, StyleSheet, Text, TextInput, View, Vibration, useWindowDimensions } from "react-native";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./src/lib/supabase";
-import { getPreviewReply } from "./src/ai/localReply";
+import { getPreviewReply, isDeterministicReply } from "./src/ai/localReply";
 import { isNeuralEndpointConfigured, requestNeuralReply } from "./src/ai/neuralClient";
 import { deleteGuestChat, readGuestChats, upsertGuestChat, type GuestConversation } from "./src/ai/chatMemory";
 import { handlePersonalMemory, readPersonalFacts } from "./src/ai/personalMemory";
@@ -17,6 +17,8 @@ type Conversation = { id: string; title: string; updated_at: string };
 export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [booting, setBooting] = useState(true);
+  const splashOpacity = useRef(new Animated.Value(0)).current;
+  const mascotScale = useRef(new Animated.Value(0.82)).current;
   const { width: screenWidth } = useWindowDimensions();
   const drawerWidth = Math.min(screenWidth * 0.88, 360);
   const drawerX = useRef(new Animated.Value(-drawerWidth)).current;
@@ -29,6 +31,20 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [quotaText, setQuotaText] = useState("5 guest messages · Sign in for 75 / 10 min");
   const messagesRef = useRef<ScrollView>(null);
+
+  useEffect(() => {
+    const entrance = Animated.parallel([
+      Animated.timing(splashOpacity, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.spring(mascotScale, { toValue: 1, speed: 1.8, bounciness: 9, useNativeDriver: true })
+    ]);
+    entrance.start();
+    const idle = Animated.loop(Animated.sequence([
+      Animated.timing(mascotScale, { toValue: 1.055, duration: 850, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(mascotScale, { toValue: 1, duration: 850, easing: Easing.inOut(Easing.sin), useNativeDriver: true })
+    ]));
+    idle.start();
+    return () => idle.stop();
+  }, [mascotScale, splashOpacity]);
 
   useEffect(() => {
     const completeRedirect = async (url: string) => {
@@ -165,6 +181,7 @@ export default function App() {
     if (!text || busy) return;
     setBusy(true); setNotice("");
     Vibration.vibrate(12);
+    try {
     let guestDeviceId = "";
     if (!session) {
       const guestUsed = Number((await AsyncStorage.getItem("rus_guest_message_count")) ?? "0");
@@ -190,7 +207,7 @@ export default function App() {
       const savedFacts = await readPersonalFacts(AsyncStorage);
       let neuralWarning = "";
       let reply = memoryReply ?? getPreviewReply(text, history, savedFacts);
-      if (isNeuralEndpointConfigured()) {
+      if (isNeuralEndpointConfigured() && !isDeterministicReply(text)) {
         try {
           const neural = await requestNeuralReply(history.map(({ role, text: content }) => ({ role, text: content })), undefined, guestDeviceId);
           if (neural) { if (!memoryReply) reply = neural.reply; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 5 guest messages left"); }
@@ -215,7 +232,7 @@ export default function App() {
         setPrompt("");
         setNotice(neuralWarning || "Saved on this device. Sign in to sync chats across devices.");
       } catch {
-        setMessages((current) => [...current, userMessage, assistantMessage]);
+        setMessages((current) => [...current, assistantMessage]);
         setNotice("RUS replied, but this chat couldn't be saved on this device.");
       }
       setBusy(false);
@@ -247,7 +264,7 @@ export default function App() {
     const currentHistory = [...messages, { id: "pending-user", role: "user" as const, text }];
     let neuralWarning = "";
     let reply = memoryReply ?? getPreviewReply(text, currentHistory, savedFacts);
-    if (!memoryReply && isNeuralEndpointConfigured()) {
+    if (!memoryReply && !isDeterministicReply(text) && isNeuralEndpointConfigured()) {
       try {
         const neural = await requestNeuralReply(currentHistory.map(({ role, text: content }) => ({ role, text: content })), session?.access_token);
         if (neural) { reply = neural.reply; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 75 messages left · resets every 10 min"); }
@@ -269,8 +286,13 @@ export default function App() {
       }]);
       setNotice(neuralWarning);
     }
-    setBusy(false);
     Vibration.vibrate(18);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Something went wrong while RUS was replying.";
+      setNotice("RUS hit an unexpected error. Your app is still safe to use. " + message.slice(0, 180));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function deleteConversation(id: string) {
@@ -288,7 +310,7 @@ export default function App() {
     if (activeConversation === id) newConversation();
   }
 
-  if (booting) return <View style={styles.loadingScreen}><StatusBar barStyle="light-content" backgroundColor="#050507" /><Image source={RUS_ICON} style={styles.loadingMascot} /><Text style={styles.loadingBrand}>RUS</Text><ActivityIndicator size="small" color="#E8E8EF" style={{ marginTop: 26 }} /><Text style={styles.loadingCaption}>Preparing your space…</Text></View>;
+  if (booting) return <Animated.View style={[styles.loadingScreen, { opacity: splashOpacity }]}><StatusBar barStyle="light-content" backgroundColor="#050507" /><Animated.Image source={RUS_ICON} style={[styles.loadingMascot, { transform: [{ scale: mascotScale }] }]} /><Text style={styles.loadingBrand}>RUS</Text><ActivityIndicator size="small" color="#E8E8EF" style={{ marginTop: 26 }} /><Text style={styles.loadingCaption}>Waking up your crab…</Text></Animated.View>;
 
   return (
     <View style={styles.root}>
