@@ -45,6 +45,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    Animated.timing(drawerX, { toValue: drawerOpen ? 0 : -drawerWidth, duration: drawerOpen ? 280 : 220, easing: drawerOpen ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic), useNativeDriver: true }).start();
+  }, [drawerOpen, drawerWidth, drawerX]);
+
+  useEffect(() => {
     if (!session) {
       let cancelled = false;
       void readGuestChats(AsyncStorage).then((chats) => {
@@ -227,6 +231,8 @@ export default function App() {
     if (activeConversation === id) newConversation();
   }
 
+  if (booting) return <View style={styles.loadingScreen}><StatusBar barStyle="light-content" backgroundColor="#050507" /><Image source={RUS_ICON} style={styles.loadingMascot} /><Text style={styles.loadingBrand}>RUS</Text><ActivityIndicator size="small" color="#E8E8EF" style={{ marginTop: 26 }} /><Text style={styles.loadingCaption}>Preparing your space…</Text></View>;
+
   return (
     <View style={styles.root}>
       <StatusBar barStyle="light-content" backgroundColor="#000000" />
@@ -237,7 +243,7 @@ export default function App() {
         {session ? <Pressable style={styles.accountButton} onPress={() => setDrawerOpen(true)}><Text style={styles.accountInitial}>{(session.user.email ?? "R")[0].toUpperCase()}</Text></Pressable> :
           <Pressable style={styles.signInTop} onPress={signIn} disabled={busy}><Text style={styles.signInTopText}>Sign in</Text></Pressable>}
       </View>
-      <KeyboardAvoidingView style={styles.content} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+      <KeyboardAvoidingView style={styles.content} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView ref={messagesRef} style={styles.messages} contentContainerStyle={messages.length ? styles.messageList : styles.welcome}
           keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
           onContentSizeChange={() => messagesRef.current?.scrollToEnd({ animated: true })}>
@@ -266,7 +272,7 @@ export default function App() {
       </KeyboardAvoidingView>
       {drawerOpen && <View style={styles.drawerLayer}>
         <Pressable style={styles.scrim} onPress={() => setDrawerOpen(false)} />
-        <View style={styles.drawer}>
+        <Animated.View style={[styles.drawer, { width: drawerWidth, transform: [{ translateX: drawerX }] }]}>
           <View style={styles.drawerBrand}><Image source={RUS_ICON} style={styles.drawerMascot} /><Text style={styles.drawerTitle}>RUS</Text><Text style={styles.drawerVersion}>Personal AI · Preview</Text></View>
           {session ? <View style={styles.profileCard}>
             <Text style={styles.profileName}>{session.user.user_metadata?.full_name ?? "Signed in"}</Text>
@@ -290,7 +296,7 @@ export default function App() {
           <View style={styles.drawerBottom}><Text style={styles.statusLabel}>SYSTEM STATUS</Text><Text style={styles.statusValue}>●  Ready</Text>
             <Pressable style={styles.drawerItem} onPress={() => setDrawerOpen(false)}><Text style={styles.drawerItemText}>⚙   Settings</Text></Pressable>
           </View>
-        </View>
+        </Animated.View>
       </View>}
     </View>
   );
