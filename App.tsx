@@ -25,6 +25,7 @@ export default function App() {
   const [booting, setBooting] = useState(true);
   const splashOpacity = useRef(new Animated.Value(0)).current;
   const mascotScale = useRef(new Animated.Value(0.82)).current;
+  const mascotTilt = useRef(new Animated.Value(0)).current;
   const { width: screenWidth } = useWindowDimensions();
   const drawerWidth = Math.min(screenWidth * 0.88, 360);
   const drawerX = useRef(new Animated.Value(-drawerWidth)).current;
@@ -55,13 +56,20 @@ export default function App() {
       Animated.spring(mascotScale, { toValue: 1, speed: 1.8, bounciness: 9, useNativeDriver: true })
     ]);
     entrance.start();
-    const idle = Animated.loop(Animated.sequence([
-      Animated.timing(mascotScale, { toValue: 1.055, duration: 850, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      Animated.timing(mascotScale, { toValue: 1, duration: 850, easing: Easing.inOut(Easing.sin), useNativeDriver: true })
+    const idle = Animated.loop(Animated.parallel([
+      Animated.sequence([
+        Animated.timing(mascotScale, { toValue: 1.055, duration: 850, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(mascotScale, { toValue: 1, duration: 850, easing: Easing.inOut(Easing.sin), useNativeDriver: true })
+      ]),
+      Animated.sequence([
+        Animated.timing(mascotTilt, { toValue: 1, duration: 850, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(mascotTilt, { toValue: -1, duration: 850, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(mascotTilt, { toValue: 0, duration: 500, easing: Easing.inOut(Easing.sin), useNativeDriver: true })
+      ])
     ]));
     idle.start();
     return () => idle.stop();
-  }, [booting, mascotScale, splashOpacity]);
+  }, [booting, mascotScale, mascotTilt, splashOpacity]);
 
   useEffect(() => {
     const completeRedirect = async (url: string) => {
@@ -109,10 +117,14 @@ export default function App() {
   }, [session]);
 
   useEffect(() => {
-    supabase.auth.getSession()
+    let cancelled = false;
+    const sessionReady = supabase.auth.getSession()
       .then(({ data }) => setSession(data.session))
-      .catch(() => setNotice("Couldn't restore your sign-in session. You can still use RUS as a guest."))
-      .finally(() => setBooting(false));
+      .catch(() => setNotice("Couldn't restore your sign-in session. You can still use RUS as a guest."));
+    const minimumSplash = new Promise((resolve) => setTimeout(resolve, 950));
+    void Promise.all([sessionReady, minimumSplash]).finally(() => {
+      if (!cancelled) setBooting(false);
+    });
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
       setActiveConversation(null);
@@ -120,7 +132,7 @@ export default function App() {
       setConversations([]);
       setNotice("");
     });
-    return () => data.subscription.unsubscribe();
+    return () => { cancelled = true; data.subscription.unsubscribe(); };
   }, []);
 
   function closeDrawer() { Animated.timing(drawerX, { toValue: -drawerWidth, duration: 220, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => setDrawerOpen(false)); }
@@ -456,7 +468,7 @@ export default function App() {
     if (activeConversation === id) newConversation();
   }
 
-  if (booting) return <Animated.View style={[styles.loadingScreen, { opacity: splashOpacity }]}><StatusBar barStyle="light-content" backgroundColor="#050507" /><Animated.Image source={RUS_ICON} style={[styles.loadingMascot, { transform: [{ scale: mascotScale }] }]} /><Text style={styles.loadingBrand}>RUS</Text><ActivityIndicator size="small" color="#E8E8EF" style={{ marginTop: 26 }} /><Text style={styles.loadingCaption}>Waking up your crab…</Text></Animated.View>;
+  if (booting) return <Animated.View style={[styles.loadingScreen, { opacity: splashOpacity }]}><StatusBar barStyle="light-content" backgroundColor="#050507" /><Animated.Image source={RUS_ICON} style={[styles.loadingMascot, { transform: [{ scale: mascotScale }, { rotate: mascotTilt.interpolate({ inputRange: [-1, 1], outputRange: ["-5deg", "5deg"] }) }] }]} /><Text style={styles.loadingBrand}>RUS</Text><ActivityIndicator size="small" color="#E8E8EF" style={{ marginTop: 26 }} /><Text style={styles.loadingCaption}>Waking up your crab…</Text></Animated.View>;
 
   return (
     <View style={styles.root}>
