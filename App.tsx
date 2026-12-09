@@ -319,16 +319,16 @@ export default function App() {
       try {
         parseMcpInput(text);
         setPrompt("");
-        await addMcpInput(text);
         setMcpOpen(true);
+        await addMcpInput(text);
         return;
       } catch { /* Ordinary JSON/code remains a normal RUS message. */ }
     }
     const mcpUrl = text.match(/^connect mcp\s+(https?:\/\/\S+)$/i);
     if (mcpUrl) {
       setPrompt("");
-      await addMcpInput(mcpUrl[1]);
       setMcpOpen(true);
+      await addMcpInput(mcpUrl[1]);
       return;
     }
     const chosenAttachments = attachments;
