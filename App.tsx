@@ -304,9 +304,10 @@ export default function App() {
           const extension = name.split(".").pop()?.toLowerCase() ?? "";
           const isText = /^(txt|md|json|csv|py|lua|luau|html|htm|css|js|ts|tsx|jsx|xml|rbxmx|rbxlx|anim|yaml|yml|toml|sql|log|sh)$/i.test(extension);
           let textContent: string | undefined;
-          if (isText && file.size != null && file.size <= 250000 && uri.startsWith("file://")) {
+          const maxTextFileBytes = /^(rbxmx|rbxlx|anim)$/i.test(extension) ? 1500000 : 250000;
+          if (isText && file.size != null && file.size <= maxTextFileBytes && uri.startsWith("file://")) {
             const encoded = await RNFS.readFile(uri.replace("file://", ""), "base64");
-            textContent = decodeBase64(encoded).slice(0, 12000);
+            textContent = decodeBase64(encoded).slice(0, 30000);
           }
           additions.push({ id: "file-" + Date.now() + "-" + additions.length, name, mimeType, kind: "file", uri, textContent });
         }
