@@ -121,7 +121,7 @@ export default function App() {
     const sessionReady = supabase.auth.getSession()
       .then(({ data }) => setSession(data.session))
       .catch(() => setNotice("Couldn't restore your sign-in session. You can still use RUS as a guest."));
-    const minimumSplash = new Promise((resolve) => setTimeout(resolve, 950));
+    const minimumSplash = new Promise<void>((resolve) => setTimeout(() => resolve(), 950));
     void Promise.all([sessionReady, minimumSplash]).finally(() => {
       if (!cancelled) setBooting(false);
     });
@@ -275,7 +275,7 @@ export default function App() {
   async function pickAttachments(kind: "image" | "file") {
     try {
       if (kind === "image") {
-        const result = await launchImageLibrary({ mediaType: "photo", selectionLimit: 2, includeBase64: true, quality: 0.65, maxWidth: 1280, maxHeight: 1280 });
+        const result = await launchImageLibrary({ mediaType: "photo", selectionLimit: 2, includeBase64: true, quality: 0.7, maxWidth: 1280, maxHeight: 1280 });
         if (result.didCancel) return;
         if (result.errorCode) throw new Error(result.errorMessage ?? "Couldn't open the photo library.");
         const selected = (result.assets ?? []).filter((asset) => asset.base64 && asset.uri && ["image/jpeg", "image/png", "image/webp"].includes(asset.type ?? "image/jpeg") && asset.base64.length <= 2800000).map((asset, index) => ({
@@ -298,7 +298,7 @@ export default function App() {
           const extension = name.split(".").pop()?.toLowerCase() ?? "";
           const isText = /^(txt|md|json|csv|py|lua|luau|html|htm|css|js|ts|tsx|jsx|xml|rbxmx|rbxlx|anim|yaml|yml|toml|sql|log|sh)$/i.test(extension);
           let textContent: string | undefined;
-          if (isText && file.size !== undefined && file.size <= 250000 && uri.startsWith("file://")) {
+          if (isText && file.size != null && file.size <= 250000 && uri.startsWith("file://")) {
             const encoded = await RNFS.readFile(uri.replace("file://", ""), "base64");
             textContent = decodeBase64(encoded).slice(0, 12000);
           }
