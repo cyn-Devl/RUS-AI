@@ -248,7 +248,6 @@ async def usage(account_key: str = Depends(authorize)):
 
 @app.post("/chat")
 async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
-    quota = _consume_message_quota(account_key)
     base, model, api_key, backend = _qwen_config()
     has_images = any(turn.attachments for turn in request.history)
     if has_images:
@@ -270,6 +269,7 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
         raise HTTPException(status_code=503, detail="RUS's Qwen inference engine is not connected. Configure QWEN_BASE_URL.")
     if request.history[-1].role != "user":
         raise HTTPException(status_code=422, detail="The final conversation turn must be a user message.")
+    quota = _consume_message_quota(account_key)
     knowledge = _knowledge(request.history[-1].text)
     system = SYSTEM_PROMPT
     if knowledge:
