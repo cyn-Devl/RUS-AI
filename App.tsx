@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Animated, Easing, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { makeRedirectUri } from "expo-auth-session";
 import type { Session } from "@supabase/supabase-js";
@@ -19,6 +19,10 @@ type Conversation = { id: string; title: string; updated_at: string };
 
 export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [booting, setBooting] = useState(true);
+  const { width: screenWidth } = useWindowDimensions();
+  const drawerWidth = Math.min(screenWidth * 0.88, 360);
+  const drawerX = useRef(new Animated.Value(-drawerWidth)).current;
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -29,7 +33,7 @@ export default function App() {
   const messagesRef = useRef<ScrollView>(null);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    supabase.auth.getSession().then(({ data }) => setSession(data.session)).finally(() => setBooting(false));
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
       setActiveConversation(null);
@@ -39,6 +43,12 @@ export default function App() {
     });
     return () => data.subscription.unsubscribe();
   }, []);
+
+  function closeDrawer() { Animated.timing(drawerX, { toValue: -drawerWidth, duration: 220, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => setDrawerOpen(false)); }
+
+  useEffect(() => {
+    Animated.timing(drawerX, { toValue: drawerOpen ? 0 : -drawerWidth, duration: drawerOpen ? 280 : 220, easing: drawerOpen ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic), useNativeDriver: true }).start();
+  }, [drawerOpen, drawerWidth, drawerX]);
 
   useEffect(() => {
     if (!session) {
@@ -109,11 +119,11 @@ export default function App() {
     setBusy(true);
     const { error } = await supabase.auth.signOut();
     if (error) setNotice(error.message);
-    setDrawerOpen(false); setBusy(false);
+    closeDrawer(); setBusy(false);
   }
 
   function newConversation() {
-    setActiveConversation(null); setMessages([]); setPrompt(""); setNotice(""); setDrawerOpen(false);
+    setActiveConversation(null); setMessages([]); setPrompt(""); setNotice(""); closeDrawer();
   }
 
   async function sendMessage() {
@@ -223,6 +233,8 @@ export default function App() {
     if (activeConversation === id) newConversation();
   }
 
+  if (booting) return <View style={styles.loadingScreen}><StatusBar barStyle="light-content" backgroundColor="#050507" /><Image source={RUS_ICON} style={styles.loadingMascot} /><Text style={styles.loadingBrand}>RUS</Text><ActivityIndicator size="small" color="#E8E8EF" style={{ marginTop: 26 }} /><Text style={styles.loadingCaption}>Preparing your space…</Text></View>;
+
   return (
     <View style={styles.root}>
       <StatusBar barStyle="light-content" backgroundColor="#000000" />
@@ -233,7 +245,7 @@ export default function App() {
         {session ? <Pressable style={styles.accountButton} onPress={() => setDrawerOpen(true)}><Text style={styles.accountInitial}>{(session.user.email ?? "R")[0].toUpperCase()}</Text></Pressable> :
           <Pressable style={styles.signInTop} onPress={signIn} disabled={busy}><Text style={styles.signInTopText}>Sign in</Text></Pressable>}
       </View>
-      <KeyboardAvoidingView style={styles.content} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+      <KeyboardAvoidingView style={styles.content} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView ref={messagesRef} style={styles.messages} contentContainerStyle={messages.length ? styles.messageList : styles.welcome}
           keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
           onContentSizeChange={() => messagesRef.current?.scrollToEnd({ animated: true })}>
@@ -252,17 +264,17 @@ export default function App() {
               multiline blurOnSubmit={false} maxLength={6000} returnKeyType="default" />
             <View style={styles.composerActions}>
               <Pressable style={styles.actionButton} onPress={() => {}}><Text style={styles.actionIcon}>＋</Text></Pressable>
-              <Text style={styles.composerHint}>{busy ? "Generating…" : isNeuralEndpointConfigured() ? "RUS neural · API" : "Offline preview"}</Text><View style={styles.actionSpacer} />
+              <Text style={styles.composerHint}>{busy ? "Generating…" : isNeuralEndpointConfigured() ? "RUS · Connection configured" : "RUS · Offline mode"}</Text><View style={styles.actionSpacer} />
               <Pressable style={[styles.sendButton, (!prompt.trim() || busy) && styles.sendDisabled]} onPress={sendMessage} disabled={!prompt.trim() || busy}><Text style={styles.sendIcon}>↑</Text></Pressable>
             </View>
           </View>
           {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-          <Text style={styles.disclaimer}>{isNeuralEndpointConfigured() ? "RUS neural endpoint configured · checkpoint required" : "RUS offline preview · neural endpoint not configured"}</Text>
+          <Text style={styles.disclaimer}>{isNeuralEndpointConfigured() ? "Connection settings loaded · send a message to test RUS" : "RUS · Offline mode · RUS response engine not configured"}</Text>
         </View>
       </KeyboardAvoidingView>
       {drawerOpen && <View style={styles.drawerLayer}>
-        <Pressable style={styles.scrim} onPress={() => setDrawerOpen(false)} />
-        <View style={styles.drawer}>
+        <Pressable style={styles.scrim} onPress={closeDrawer} />
+        <Animated.View style={[styles.drawer, { width: drawerWidth, transform: [{ translateX: drawerX }] }]}>
           <View style={styles.drawerBrand}><Image source={RUS_ICON} style={styles.drawerMascot} /><Text style={styles.drawerTitle}>RUS</Text><Text style={styles.drawerVersion}>Personal AI · Preview</Text></View>
           {session ? <View style={styles.profileCard}>
             <Text style={styles.profileName}>{session.user.user_metadata?.full_name ?? "Signed in"}</Text>
@@ -275,7 +287,7 @@ export default function App() {
           <Text style={styles.historyLabel}>SAVED CONVERSATIONS</Text>
           <ScrollView style={styles.historyList}>
             {conversations.map((c) => <View key={c.id} style={styles.historyRow}>
-              <Pressable style={styles.historyOpen} onPress={() => { setActiveConversation(c.id); setDrawerOpen(false); }}>
+              <Pressable style={styles.historyOpen} onPress={() => { setActiveConversation(c.id); closeDrawer(); }}>
                 <Text numberOfLines={1} style={styles.historyTitle}>{c.title}</Text>
               </Pressable>
               <Pressable style={styles.historyDelete} onPress={() => deleteConversation(c.id)}><Text style={styles.historyDeleteText}>×</Text></Pressable>
@@ -284,30 +296,30 @@ export default function App() {
             {!session ? <Text style={styles.emptyHistory}>Your chats are saved on this device. Sign in to sync across devices.</Text> : null}
           </ScrollView>
           <View style={styles.drawerBottom}><Text style={styles.statusLabel}>SYSTEM STATUS</Text><Text style={styles.statusValue}>●  Ready</Text>
-            <Pressable style={styles.drawerItem} onPress={() => setDrawerOpen(false)}><Text style={styles.drawerItemText}>⚙   Settings</Text></Pressable>
+            <Pressable style={styles.drawerItem} onPress={() => closeDrawer()}><Text style={styles.drawerItemText}>⚙   Settings</Text></Pressable>
           </View>
-        </View>
+        </Animated.View>
       </View>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root:{flex:1,backgroundColor:"#000"},topBar:{height:58,paddingHorizontal:12,flexDirection:"row",alignItems:"center",borderBottomWidth:1,borderBottomColor:"#111114"},
+  root:{flex:1,backgroundColor:"#050507",paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0},loadingScreen:{flex:1,backgroundColor:"#050507",alignItems:"center",justifyContent:"center",padding:28},loadingMascot:{width:104,height:104,resizeMode:"contain"},loadingBrand:{color:"#F4F4F6",fontSize:26,fontWeight:"600",letterSpacing:5,marginTop:12},loadingCaption:{color:"#777780",fontSize:13,marginTop:12},topBar:{height:58,paddingHorizontal:12,flexDirection:"row",alignItems:"center",borderBottomWidth:1,borderBottomColor:"#111114"},
   topButton:{width:48,height:46,alignItems:"center",justifyContent:"center"},brandIcon:{width:34,height:34,resizeMode:"contain",borderRadius:17},topIcon:{color:"#C5C5CC",fontSize:27},topSpacer:{flex:1},
   accountButton:{width:34,height:34,borderRadius:17,backgroundColor:"#283653",alignItems:"center",justifyContent:"center"},accountInitial:{color:"#E4ECFF",fontWeight:"700"},
   signInTop:{paddingHorizontal:14,paddingVertical:8,borderRadius:18,backgroundColor:"#E7E7EB"},signInTopText:{color:"#111115",fontSize:12,fontWeight:"700"},
   content:{flex:1},messages:{flex:1},welcome:{flexGrow:1,justifyContent:"center",alignItems:"center",padding:28},welcomeContent:{alignItems:"center",width:"100%",marginTop:-20},
   mascot:{width:150,height:150,resizeMode:"contain",marginBottom:28},greeting:{color:"#F4F4F6",fontSize:25,lineHeight:34,textAlign:"center"},subtitle:{color:"#777780",fontSize:14,marginTop:12},
   messageList:{padding:18,paddingBottom:28,gap:14},messageBubble:{maxWidth:"88%",borderRadius:20,padding:14},userBubble:{alignSelf:"flex-end",backgroundColor:"#242428"},rusBubble:{alignSelf:"flex-start",backgroundColor:"#101013"},
-  messageText:{color:"#F3F3F5",fontSize:16,lineHeight:23},composerWrap:{paddingHorizontal:14,paddingBottom:12,paddingTop:8},composerMeta:{flexDirection:"row",gap:18,paddingHorizontal:12,paddingBottom:10},
+  messageText:{color:"#F3F3F5",fontSize:16,lineHeight:23},composerWrap:{paddingHorizontal:16,paddingBottom:Platform.OS === "android" ? 28 : 12,paddingTop:10},composerMeta:{flexDirection:"row",gap:18,paddingHorizontal:12,paddingBottom:10},
   metaText:{color:"#8E8E98",fontSize:13},composer:{minHeight:118,borderWidth:1,borderColor:"#34343B",borderRadius:25,backgroundColor:"#111115",paddingHorizontal:16,paddingTop:14,paddingBottom:10},
   input:{color:"#F5F5F7",fontSize:16,minHeight:38,maxHeight:110,textAlignVertical:"top"},composerActions:{flexDirection:"row",alignItems:"center",marginTop:8},
   actionButton:{width:34,height:34,alignItems:"center",justifyContent:"center"},actionIcon:{color:"#D7D7DE",fontSize:25},composerHint:{color:"#8E8E98",fontSize:12,marginLeft:7},actionSpacer:{flex:1},
   sendButton:{width:38,height:38,borderRadius:19,backgroundColor:"#E7E7EB",alignItems:"center",justifyContent:"center"},sendDisabled:{backgroundColor:"#34343B"},sendIcon:{color:"#111115",fontSize:24,fontWeight:"600",marginTop:-2},
   disclaimer:{color:"#55555D",fontSize:10,textAlign:"center",marginTop:9},notice:{color:"#E4BD83",fontSize:11,lineHeight:16,textAlign:"center",marginTop:8,paddingHorizontal:10},
-  drawerLayer:{...StyleSheet.absoluteFillObject,flexDirection:"row"},scrim:{...StyleSheet.absoluteFillObject,backgroundColor:"rgba(0,0,0,0.62)"},
-  drawer:{width:"84%",maxWidth:340,height:"100%",backgroundColor:"#09090B",paddingHorizontal:18,paddingTop:58,paddingBottom:18,borderRightWidth:1,borderRightColor:"#242429"},
+  drawerLayer:{...StyleSheet.absoluteFillObject,flexDirection:"row",zIndex:20},scrim:{...StyleSheet.absoluteFillObject,backgroundColor:"rgba(0,0,0,0.68)"},
+  drawer:{height:"100%",backgroundColor:"#0A0A0D",paddingHorizontal:20,paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) + 24 : 58,paddingBottom:Platform.OS === "android" ? 30 : 18,borderRightWidth:1,borderRightColor:"#242429",elevation:18},
   drawerBrand:{alignItems:"flex-start",marginBottom:22},drawerMascot:{width:70,height:70,resizeMode:"contain",marginBottom:8},drawerTitle:{color:"#F4F4F6",fontSize:22,fontWeight:"600"},drawerVersion:{color:"#777780",fontSize:12,marginTop:3},
   profileCard:{padding:13,borderRadius:13,borderWidth:1,borderColor:"#303039",backgroundColor:"#141419",marginBottom:14},profileName:{color:"#F2F2F4",fontSize:14,fontWeight:"600"},profileEmail:{color:"#888892",fontSize:11,marginTop:4},
   signOutButton:{marginTop:12,alignSelf:"flex-start",paddingVertical:7,paddingHorizontal:12,borderRadius:8,backgroundColor:"#292930"},signOutText:{color:"#E2E2E8",fontSize:12},
