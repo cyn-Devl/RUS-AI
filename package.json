@@ -29,6 +29,7 @@
     "@react-native/typescript-config": "0.81.5",
     "@types/react": "~19.1.10",
     "typescript": "~5.9.2",
-    "@types/jest": "^29.5.14"
+    "@types/jest": "^29.5.14",
+    "@types/base-64": "^1.0.2"
   }
 }
