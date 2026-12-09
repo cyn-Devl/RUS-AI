@@ -52,7 +52,7 @@ function normalizeUrl(value: string): string {
 }
 
 export function parseMcpInput(input: string): { name: string; url: string } {
-  const raw = input.trim();
+  const raw = input.trim().replace(/^\`\`\`(?:json)?\\s*/i, "").replace(/\\s*\`\`\`$/, "");
   if (!raw) throw new Error("Paste an MCP endpoint URL or its JSON configuration.");
   if (/^https?:\/\//i.test(raw)) return { name: "MCP server", url: normalizeUrl(raw) };
   let data: any;
@@ -61,9 +61,9 @@ export function parseMcpInput(input: string): { name: string; url: string } {
   const candidates: Array<[string, any]> = [
     ["url", data.url], ["endpoint", data.endpoint], ["serverUrl", data.serverUrl],
     ["endpointUrl", data.endpointUrl], ["remoteRelayEndpointUrl", data.remoteRelayEndpointUrl],
-    ["streamableHttp", data.streamableHttp?.url ?? data.streamableHttp?.endpoint ?? data.streamableHttp],
-    ["remoteStreamableHttp", data.remoteStreamableHttp?.url ?? data.remoteStreamableHttp?.endpoint ?? data.remoteStreamableHttp],
-    ["localStreamableHttp", data.localStreamableHttp?.url ?? data.localStreamableHttp?.endpoint ?? data.localStreamableHttp],
+    ["streamableHttp", data.streamableHttp?.url ?? data.streamableHttp?.endpoint ?? data.streamable_http?.url ?? data.streamable_http?.endpoint ?? data.streamableHttp ?? data.streamable_http],
+    ["remoteStreamableHttp", data.remoteStreamableHttp?.url ?? data.remoteStreamableHttp?.endpoint ?? data.remote_streamable_http?.url ?? data.remote_streamable_http?.endpoint ?? data.remoteStreamableHttp ?? data.remote_streamable_http],
+    ["localStreamableHttp", data.localStreamableHttp?.url ?? data.localStreamableHttp?.endpoint ?? data.local_streamable_http?.url ?? data.local_streamable_http?.endpoint ?? data.localStreamableHttp ?? data.local_streamable_http],
     ["transport", data.transport?.url ?? data.transport?.endpoint],
     ["remoteRelay", data.remoteRelay?.url ?? data.remoteRelay?.endpoint],
     ["relay", data.relay?.url ?? data.relay?.endpoint ?? data.relay],
