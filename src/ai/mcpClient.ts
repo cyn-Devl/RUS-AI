@@ -60,7 +60,9 @@ export function parseMcpInput(input: string): { name: string; url: string } {
     ["streamableHttp", data.streamableHttp?.url ?? data.streamableHttp],
     ["remoteStreamableHttp", data.remoteStreamableHttp?.url ?? data.remoteStreamableHttp],
     ["localStreamableHttp", data.localStreamableHttp?.url ?? data.localStreamableHttp],
-    ["relay", data.relay?.url ?? data.relay],
+    ["transport", data.transport?.url ?? data.transport?.endpoint],
+    ["remoteRelay", data.remoteRelay?.url ?? data.remoteRelay?.endpoint],
+    ["relay", data.relay?.url ?? data.relay?.endpoint ?? data.relay],
   ];
   let endpoint = candidates.find(([, value]) => typeof value === "string" && /^https?:\/\//i.test(value.trim()))?.[1];
   if (!endpoint && data.mcpServers && typeof data.mcpServers === "object") {
