@@ -307,7 +307,7 @@ export default function App() {
         return;
       } catch { /* Ordinary JSON/code remains a normal RUS message. */ }
     }
-    const mcpUrl = text.match(/^connect mcp\\s+(https?:\\/\\/\\S+)$/i);
+    const mcpUrl = text.match(/^connect mcp\s+(https?:\/\/\S+)$/i);
     if (mcpUrl) {
       setPrompt("");
       await addMcpInput(mcpUrl[1]);
@@ -316,7 +316,7 @@ export default function App() {
     }
     const chosenAttachments = attachments;
     const imagePayload = chosenAttachments.filter((item) => item.kind === "image" && item.dataBase64).map((item) => ({ filename: item.name, mime_type: item.mimeType, data_base64: item.dataBase64! }));
-    const fileContext = chosenAttachments.filter((item) => item.kind === "file" && item.textContent).map((item) => "\n\n[File: " + item.name + "]\\n" + item.textContent).join("");
+    const fileContext = chosenAttachments.filter((item) => item.kind === "file" && item.textContent).map((item) => "\n\n[File: " + item.name + "]\n" + item.textContent).join("");
     const attachmentLabels = chosenAttachments.map((item) => "[Attachment: " + item.name + "]");
     const requestText = text + fileContext + (attachmentLabels.length ? "\n\n" + attachmentLabels.join("\n") : "");
     setAttachments([]);
