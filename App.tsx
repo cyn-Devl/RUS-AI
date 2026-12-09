@@ -316,9 +316,9 @@ export default function App() {
     }
     const chosenAttachments = attachments;
     const imagePayload = chosenAttachments.filter((item) => item.kind === "image" && item.dataBase64).map((item) => ({ filename: item.name, mime_type: item.mimeType, data_base64: item.dataBase64! }));
-    const fileContext = chosenAttachments.filter((item) => item.kind === "file" && item.textContent).map((item) => "\\n\\n[File: " + item.name + "]\\n" + item.textContent).join("");
+    const fileContext = chosenAttachments.filter((item) => item.kind === "file" && item.textContent).map((item) => "\n\n[File: " + item.name + "]\\n" + item.textContent).join("");
     const attachmentLabels = chosenAttachments.map((item) => "[Attachment: " + item.name + "]");
-    const requestText = text + fileContext + (attachmentLabels.length ? "\\n\\n" + attachmentLabels.join("\\n") : "");
+    const requestText = text + fileContext + (attachmentLabels.length ? "\n\n" + attachmentLabels.join("\n") : "");
     setAttachments([]);
     setBusy(true); setNotice("");
     Vibration.vibrate(12);
@@ -340,7 +340,7 @@ export default function App() {
       }
       const conversationId = activeConversation ?? "guest-" + Date.now();
       const existing = (await readGuestChats(AsyncStorage)).find((chat) => chat.id === conversationId);
-      const userMessage = { id: "user-" + Date.now(), role: "user" as const, text: requestText, displayText: text + (attachmentLabels.length ? "\\n" + attachmentLabels.join(" · ") : "") };
+      const userMessage = { id: "user-" + Date.now(), role: "user" as const, text: requestText, displayText: text + (attachmentLabels.length ? "\n" + attachmentLabels.join(" · ") : "") };
       const history = [...(existing?.messages ?? messages), userMessage];
       setMessages(history);
       setPrompt("");
@@ -391,10 +391,10 @@ export default function App() {
       setConversations((current) => [data, ...current]);
     }
     const { data: saved, error: saveError } = await supabase.from("messages")
-      .insert({ conversation_id: conversationId, role: "user", content: text })
+      .insert({ conversation_id: conversationId, role: "user", content: requestText })
       .select("id,role,content").single();
     if (saveError || !saved) { setNotice("Couldn't save your message."); setBusy(false); return; }
-    setMessages((current) => [...current, { id: saved.id, role: "user", text: saved.content, displayText: text + (attachmentLabels.length ? "\\n" + attachmentLabels.join(" · ") : "") }]);
+    setMessages((current) => [...current, { id: saved.id, role: "user", text: saved.content, displayText: text + (attachmentLabels.length ? "\n" + attachmentLabels.join(" · ") : "") }]);
     setPrompt("");
     const updatedAt = new Date().toISOString();
     const title = text.slice(0, 48) || "New chat";
