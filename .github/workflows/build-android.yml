@@ -62,9 +62,12 @@ jobs:
           source = re.sub(r'applicationId\s+"[^"]+"', 'applicationId "com.cyndevl.rus"', source, count=1)
           source = re.sub(r'versionCode\s+\d+', 'versionCode 7', source, count=1)
           source = re.sub(r'versionName\s+"[^"]+"', 'versionName "0.0.4"', source, count=1)
-          config_line = 'apply from: project(\':react-native-config\').projectDir.getPath() + "/dotenv.gradle"\n'
+          config_line = 'apply from: project(\':react-native-config\').projectDir.getPath() + "/dotenv.gradle"'
+          plugin_line = 'apply plugin: "com.android.application"'
           if config_line not in source:
-              source = config_line + source
+              if plugin_line not in source:
+                  raise SystemExit("Could not find Android application plugin line in app/build.gradle")
+              source = source.replace(plugin_line, plugin_line + "\\n" + config_line, 1)
           gradle.write_text(source)
 
           import xml.etree.ElementTree as ET
