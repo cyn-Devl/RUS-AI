@@ -23,6 +23,7 @@
     "@react-native/metro-config": "0.81.5",
     "@react-native/typescript-config": "0.81.5",
     "@types/react": "~19.1.10",
-    "typescript": "~5.9.2"
+    "typescript": "~5.9.2",
+    "@types/jest": "^29.5.14"
   }
 }
