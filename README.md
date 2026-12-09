@@ -4,7 +4,7 @@ RUS is an Android assistant project with a custom language model being developed
 
 ## Project status
 
-- Android app: Expo / React Native chat preview.
+- Android app: bare React Native (no Expo), built as an Android APK with Gradle in GitHub Actions.
 - Language model: experimental 6M+ parameter decoder-only Transformer; capability is not yet established.
 - Tokenizer: byte-level BPE trained only on the training split of the approved corpus.
 - Neural chat runner: a local Python multi-turn chat loop uses the trained RUS checkpoint directly.
@@ -85,8 +85,7 @@ Configure `RUS_API_TOKEN` (at least 24 characters), `RUS_CHECKPOINT`, and
 
     python -m uvicorn rus_model.api:app --host 127.0.0.1 --port 8000
 
-For a development build, set `EXPO_PUBLIC_RUS_API_URL` and
-`EXPO_PUBLIC_RUS_API_TOKEN` in the app environment and rebuild the app.
+For a development build, set `RUS_API_URL` and `RUS_API_TOKEN` in the app's `.env` file and rebuild the app. GitHub Actions reads these values from repository Actions secrets with the same names.
 The API token embedded in a mobile build can be extracted; this shared-token
 setup is for private development only, not a public production deployment.
 Use an authenticated server-side gateway before exposing the service publicly.
