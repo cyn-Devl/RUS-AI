@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Animated, Easing, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { makeRedirectUri } from "expo-auth-session";
 import type { Session } from "@supabase/supabase-js";
@@ -19,6 +19,10 @@ type Conversation = { id: string; title: string; updated_at: string };
 
 export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [booting, setBooting] = useState(true);
+  const { width: screenWidth } = useWindowDimensions();
+  const drawerWidth = Math.min(screenWidth * 0.88, 360);
+  const drawerX = useRef(new Animated.Value(-drawerWidth)).current;
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -29,7 +33,7 @@ export default function App() {
   const messagesRef = useRef<ScrollView>(null);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    supabase.auth.getSession().then(({ data }) => setSession(data.session)).finally(() => setBooting(false));
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
       setActiveConversation(null);
