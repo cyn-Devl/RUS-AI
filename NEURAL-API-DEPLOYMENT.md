@@ -37,9 +37,9 @@ Set these Android build environment variables:
 - `RUS_API_URL`: the HTTPS base URL of the deployed API (no trailing slash).
 - `RUS_API_TOKEN`: the same bearer token configured as `RUS_API_TOKEN` on the server.
 
-Add both values as GitHub repository Actions secrets named `EXPO_PUBLIC_RUS_API_URL` and `EXPO_PUBLIC_RUS_API_TOKEN`. The Android workflow now checks that both are present and injects them into the app bundle. Then build a new APK. An already-installed APK does not receive these settings or code changes.
+Add both values as GitHub repository Actions secrets named `RUS_API_URL` and `RUS_API_TOKEN`. The bare React Native Android workflow checks that both are present and injects them into the app bundle with react-native-config. Then build a new APK. An already-installed APK does not receive these settings or code changes.
 
-**Security note:** The API token bundled into the app and can be extracted. This bearer token is suitable only for a private prototype with limited access. Before a public release, put user authentication and rate limiting in front of the neural service rather than relying on a shared app-embedded secret.
+**Security note:** The API token bundled into the app can be extracted. This bearer token is suitable only for a private prototype with limited access. Before a public release, put user authentication and rate limiting in front of the neural service rather than relying on a shared app-embedded secret.
 
 ## Verify before connecting the app
 
