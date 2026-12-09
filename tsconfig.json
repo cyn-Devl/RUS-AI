@@ -4,5 +4,14 @@
     "strict": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["App.tsx", "index.js", "src/**/*.ts", "src/**/*.tsx"]
+  "include": [
+    "App.tsx",
+    "index.js",
+    "src/**/*.ts",
+    "src/**/*.tsx"
+  ],
+  "exclude": [
+    "node_modules",
+    "src/**/*.test.ts"
+  ]
 }
