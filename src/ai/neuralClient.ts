@@ -1,8 +1,10 @@
+import Config from "react-native-config";
+
 export type NeuralTurn = { role: "user" | "rus"; text: string };
 export type NeuralReply = { reply: string; usage?: { input_tokens: number; output_tokens: number; rus_tokens_used: number } };
 
-const API_URL = (process.env.EXPO_PUBLIC_RUS_API_URL ?? "").replace(/\/$/, "");
-const API_TOKEN = process.env.EXPO_PUBLIC_RUS_API_TOKEN ?? "";
+const API_URL = (Config.RUS_API_URL ?? "").replace(/\/$/, "");
+const API_TOKEN = Config.RUS_API_TOKEN ?? "";
 
 export function isNeuralEndpointConfigured(): boolean {
   return Boolean(API_URL && API_TOKEN);
