@@ -195,7 +195,7 @@ export default function App() {
   }
 
   function newConversation() {
-    setActiveConversation(null); setMessages([]); setPrompt(""); setNotice(""); closeDrawer();
+    setActiveConversation(null); setMessages([]); setPrompt(""); setAttachments([]); setNotice(""); closeDrawer();
   }
 
   async function addMcpInput(raw: string) {
@@ -279,7 +279,7 @@ export default function App() {
           const name = file.name ?? "attachment";
           const mimeType = file.type ?? "application/octet-stream";
           const extension = name.split(".").pop()?.toLowerCase() ?? "";
-          const isText = /^(txt|md|json|csv|py|lua|luau|html|htm|css|js|ts|tsx|jsx|xml|yaml|yml|toml|sql|log|sh)$/i.test(extension);
+          const isText = /^(txt|md|json|csv|py|lua|luau|html|htm|css|js|ts|tsx|jsx|xml|rbxmx|rbxlx|anim|yaml|yml|toml|sql|log|sh)$/i.test(extension);
           let textContent: string | undefined;
           if (isText && file.size !== undefined && file.size <= 250000 && uri.startsWith("file://")) {
             const encoded = await RNFS.readFile(uri.replace("file://", ""), "base64");
@@ -478,11 +478,14 @@ export default function App() {
         </ScrollView>
         <View style={styles.composerWrap}>
           <View style={styles.composerMeta}><Text style={styles.metaText}>{session ? "◉  Chats synced" : "▣  This Device"}</Text><Text style={styles.metaText}>{session ? quotaText : "RUS Base  ·  " + quotaText}</Text></View>
+          {attachments.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.attachmentStrip} contentContainerStyle={styles.attachmentStripContent}>
+            {attachments.map((item) => <View key={item.id} style={styles.attachmentChip}><Text numberOfLines={1} style={styles.attachmentName}>{item.kind === "image" ? "▧ " : "▤ "}{item.name}</Text><Pressable onPress={() => setAttachments((current) => current.filter((entry) => entry.id !== item.id))}><Text style={styles.attachmentRemove}>×</Text></Pressable></View>)}
+          </ScrollView> : null}
           <View style={styles.composer}>
             <TextInput value={prompt} onChangeText={setPrompt} placeholder="Message RUS..." placeholderTextColor="#777780" style={styles.input}
               multiline blurOnSubmit={false} maxLength={6000} returnKeyType="default" />
             <View style={styles.composerActions}>
-              <Pressable style={styles.actionButton} onPress={() => {}}><Text style={styles.actionIcon}>＋</Text></Pressable>
+              <Pressable style={styles.actionButton} onPress={() => Alert.alert("Add to RUS", "Choose what you'd like to attach.", [{ text: "Cancel", style: "cancel" }, { text: "Photo or image", onPress: () => { void pickAttachments("image"); } }, { text: "File or code", onPress: () => { void pickAttachments("file"); } }])}><Text style={styles.actionIcon}>＋</Text></Pressable>
               <Text style={styles.composerHint}>{busy ? "Generating…" : isNeuralEndpointConfigured() ? "RUS · Connection configured" : "RUS · Offline mode"}</Text><View style={styles.actionSpacer} />
               <Pressable style={[styles.sendButton, (!prompt.trim() || busy) && styles.sendDisabled]} onPress={sendMessage} disabled={!prompt.trim() || busy}><Text style={styles.sendIcon}>↑</Text></Pressable>
             </View>
@@ -515,15 +518,57 @@ export default function App() {
             {!session ? <Text style={styles.emptyHistory}>Your chats are saved on this device. Sign in to sync across devices.</Text> : null}
           </ScrollView>
           <View style={styles.drawerBottom}><Text style={styles.statusLabel}>SYSTEM STATUS</Text><Text style={styles.statusValue}>●  Ready</Text>
-            <Pressable style={styles.drawerItem} onPress={() => closeDrawer()}><Text style={styles.drawerItemText}>⚙   Settings</Text></Pressable>
+            <Pressable style={styles.drawerItem} onPress={() => { closeDrawer(); setMcpOpen(true); }}><Text style={styles.drawerItemText}>⚙   Settings & MCP Servers</Text></Pressable>
           </View>
         </Animated.View>
       </View>}
+      <Modal visible={mcpOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setMcpOpen(false)}>
+        <View style={styles.mcpScreen}>
+          <View style={styles.mcpHeader}>
+            <View><Text style={styles.mcpTitle}>MCP Connections</Text><Text style={styles.mcpSubtitle}>Connect Rustudio bridges and other Streamable HTTP tools.</Text></View>
+            <Pressable style={styles.mcpClose} onPress={() => setMcpOpen(false)}><Text style={styles.mcpCloseText}>×</Text></Pressable>
+          </View>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.mcpContent}>
+            <Text style={styles.mcpSection}>ADD A SERVER</Text>
+            <Text style={styles.mcpHelp}>Paste an HTTPS endpoint, a trusted local Streamable HTTP URL, or JSON containing url, endpoint, serverUrl, remoteRelayEndpointUrl, or streamableHttp.url. Desktop stdio configs cannot run directly on Android.</Text>
+            <TextInput value={mcpInput} onChangeText={setMcpInput} multiline placeholder="https://your-mcp-relay.example/mcp or paste JSON…" placeholderTextColor="#777B88" style={styles.mcpInput} autoCapitalize="none" />
+            <Pressable style={[styles.mcpPrimary, mcpBusy && styles.mcpDisabled]} disabled={mcpBusy || !mcpInput.trim()} onPress={() => { void addMcpInput(mcpInput); }}><Text style={styles.mcpPrimaryText}>{mcpBusy ? "Connecting…" : "Add & connect"}</Text></Pressable>
+            {mcpOutput ? <Text style={styles.mcpOutput}>{mcpOutput}</Text> : null}
+            <Text style={styles.mcpSection}>SAVED SERVERS · {mcpServers.length}</Text>
+            {mcpServers.map((server) => <View key={server.id} style={styles.mcpServerCard}>
+              <View style={styles.mcpServerTop}><Text style={styles.mcpServerName}>{server.name}</Text><Text style={styles.mcpServerStatus}>{server.status.toUpperCase()}</Text></View>
+              <Text numberOfLines={2} style={styles.mcpServerUrl}>{server.url}</Text>
+              {server.error ? <Text style={styles.mcpError}>{server.error}</Text> : null}
+              <View style={styles.mcpServerActions}>
+                <Pressable onPress={() => { void reconnectMcp(server); }} style={styles.mcpSmallButton}><Text style={styles.mcpSmallText}>Connect</Text></Pressable>
+                <Pressable onPress={() => { void removeMcpServer(server.id).then(setMcpServers); }} style={styles.mcpSmallButton}><Text style={styles.mcpSmallText}>Remove</Text></Pressable>
+              </View>
+              {server.tools.map((tool) => <View key={tool.name} style={styles.mcpToolRow}>
+                <View style={styles.mcpToolInfo}><Text style={styles.mcpToolName}>{tool.name}</Text>{tool.description ? <Text style={styles.mcpToolDescription}>{tool.description}</Text> : null}</View>
+                <Pressable onPress={() => { setSelectedMcpTool({ server, name: tool.name }); setMcpArgs("{}"); }} style={styles.mcpRunButton}><Text style={styles.mcpRunText}>Prepare</Text></Pressable>
+              </View>)}
+            </View>)}
+            {mcpServers.length === 0 ? <Text style={styles.mcpEmpty}>No MCP servers added yet.</Text> : null}
+            {selectedMcpTool ? <View style={styles.mcpServerCard}>
+              <Text style={styles.mcpSection}>TOOL APPROVAL</Text>
+              <Text style={styles.mcpToolName}>{selectedMcpTool.server.name} · {selectedMcpTool.name}</Text>
+              <Text style={styles.mcpHelp}>Review the JSON arguments. RUS will not run this tool until you explicitly approve it.</Text>
+              <TextInput value={mcpArgs} onChangeText={setMcpArgs} multiline autoCapitalize="none" style={styles.mcpInput} />
+              <View style={styles.mcpServerActions}>
+                <Pressable style={styles.mcpSmallButton} onPress={() => setSelectedMcpTool(null)}><Text style={styles.mcpSmallText}>Cancel</Text></Pressable>
+                <Pressable style={styles.mcpPrimary} onPress={() => void runMcpTool(selectedMcpTool.server, selectedMcpTool.name)}><Text style={styles.mcpPrimaryText}>Review & run</Text></Pressable>
+              </View>
+            </View> : null}
+            <Text style={styles.mcpSecurity}>Security: only connect to servers you trust. Use HTTPS for remote servers. Local HTTP endpoints should stay on your trusted Wi-Fi. Tool calls can change data, so RUS asks before running them. Never paste private keys or passwords into server JSON.</Text>
+          </ScrollView>
+        </View>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  mcpScreen:{flex:1,backgroundColor:"#0B0D13",paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0)+18 : 22},mcpHeader:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:20,paddingBottom:16,borderBottomWidth:1,borderBottomColor:"#242833"},mcpTitle:{color:"#F6F6FA",fontSize:22,fontWeight:"700"},mcpSubtitle:{color:"#969BAA",fontSize:12,marginTop:5},mcpClose:{width:36,height:36,borderRadius:18,backgroundColor:"#202431",alignItems:"center",justifyContent:"center"},mcpCloseText:{color:"#FFFFFF",fontSize:25},mcpContent:{padding:18,paddingBottom:40,gap:12},mcpSection:{color:"#E76A78",fontSize:11,fontWeight:"800",letterSpacing:1.3,marginTop:10},mcpHelp:{color:"#A1A6B3",fontSize:12,lineHeight:18},mcpInput:{minHeight:88,maxHeight:180,borderRadius:14,borderWidth:1,borderColor:"#333A49",backgroundColor:"#141923",color:"#F4F5F8",padding:13,textAlignVertical:"top",fontSize:13},mcpPrimary:{alignSelf:"flex-start",paddingHorizontal:16,paddingVertical:11,borderRadius:12,backgroundColor:"#E85B68"},mcpPrimaryText:{color:"#FFFFFF",fontSize:13,fontWeight:"700"},mcpDisabled:{opacity:0.5},mcpOutput:{color:"#B8D9C1",fontSize:12,lineHeight:18},mcpServerCard:{padding:14,borderRadius:16,borderWidth:1,borderColor:"#2B3140",backgroundColor:"#121721",gap:9},mcpServerTop:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},mcpServerName:{color:"#F1F3F7",fontSize:15,fontWeight:"700",flex:1},mcpServerStatus:{color:"#B9C4D8",fontSize:10,fontWeight:"800"},mcpServerUrl:{color:"#929AAA",fontSize:11},mcpError:{color:"#E7A0A0",fontSize:11},mcpServerActions:{flexDirection:"row",gap:8,alignItems:"center",marginTop:5},mcpSmallButton:{paddingHorizontal:12,paddingVertical:8,borderRadius:9,backgroundColor:"#262D3B"},mcpSmallText:{color:"#DDE2EB",fontSize:12,fontWeight:"600"},mcpToolRow:{flexDirection:"row",alignItems:"center",gap:8,borderTopWidth:1,borderTopColor:"#252C39",paddingTop:10},mcpToolInfo:{flex:1},mcpToolName:{color:"#F2F3F7",fontSize:12,fontWeight:"700"},mcpToolDescription:{color:"#969DAC",fontSize:11,lineHeight:16,marginTop:3},mcpRunButton:{paddingHorizontal:10,paddingVertical:7,borderRadius:8,backgroundColor:"#303A50"},mcpRunText:{color:"#E5EBF7",fontSize:11,fontWeight:"700"},mcpEmpty:{color:"#8B92A0",fontSize:13,paddingVertical:12},mcpSecurity:{color:"#858D9C",fontSize:11,lineHeight:17,marginTop:8},attachmentStrip:{maxHeight:40,marginBottom:8},attachmentStripContent:{gap:7,alignItems:"center"},attachmentChip:{flexDirection:"row",alignItems:"center",gap:7,paddingHorizontal:10,paddingVertical:7,borderRadius:12,backgroundColor:"#202634",borderWidth:1,borderColor:"#343D50",maxWidth:220},attachmentName:{color:"#DDE3EE",fontSize:11,maxWidth:175},attachmentRemove:{color:"#F08A94",fontSize:17,fontWeight:"700"},
   root:{flex:1,backgroundColor:"#08090D",paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0},loadingScreen:{flex:1,backgroundColor:"#050507",alignItems:"center",justifyContent:"center",padding:28},loadingMascot:{width:104,height:104,resizeMode:"contain"},loadingBrand:{color:"#F4F4F6",fontSize:26,fontWeight:"600",letterSpacing:5,marginTop:12},loadingCaption:{color:"#777780",fontSize:13,marginTop:12},topBar:{height:62,paddingHorizontal:14,flexDirection:"row",alignItems:"center",backgroundColor:"#0C0D12",borderBottomWidth:1,borderBottomColor:"#20222B"},
   topButton:{width:48,height:46,alignItems:"center",justifyContent:"center"},brandIcon:{width:34,height:34,resizeMode:"contain",borderRadius:17},topIcon:{color:"#F06A76",fontSize:28,fontWeight:"500"},topSpacer:{flex:1},
   accountButton:{width:34,height:34,borderRadius:17,backgroundColor:"#283653",alignItems:"center",justifyContent:"center"},accountInitial:{color:"#E4ECFF",fontWeight:"700"},
