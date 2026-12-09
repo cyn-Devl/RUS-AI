@@ -4,6 +4,7 @@ import hmac
 import os
 import sqlite3
 import time
+import asyncio
 from pathlib import Path
 from typing import Literal
 
@@ -148,13 +149,14 @@ async def _usage(account_key: str, input_tokens: int = 0, output_tokens: int = 0
 def _qwen_config():
     return (os.environ.get("QWEN_BASE_URL", "").rstrip("/"),
             os.environ.get("QWEN_MODEL", "Qwen/Qwen3-0.6B"),
-            os.environ.get("QWEN_API_KEY", ""))
+            os.environ.get("QWEN_API_KEY", ""),
+            os.environ.get("QWEN_BACKEND", "openai").lower())
 
 
 @app.get("/health")
 def health():
-    base, model, _ = _qwen_config()
-    return {"service": "rus-api", "generator": "qwen" if base else None,
+    base, model, _, backend = _qwen_config()
+    return {"service": "rus-api", "generator": "qwen" if base else None, "qwen_backend": backend if base else None,
             "qwen_configured": bool(base), "qwen_model": model if base else None,
             "ready": bool(base and os.environ.get("RUS_API_TOKEN")),
             "usage_storage": "supabase" if os.environ.get("SUPABASE_SERVICE_ROLE_KEY") else "temporary-sqlite"}
@@ -167,7 +169,7 @@ async def usage(account_key: str = Depends(authorize)):
 
 @app.post("/chat")
 async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
-    base, model, api_key = _qwen_config()
+    base, model, api_key, backend = _qwen_config()
     if not base:
         raise HTTPException(status_code=503, detail="RUS's Qwen inference engine is not connected. Configure QWEN_BASE_URL.")
     if request.history[-1].role != "user":
@@ -186,14 +188,21 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
                "temperature": request.temperature, "stream": False,
                "chat_template_kwargs": {"enable_thinking": False}}
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(180, connect=15)) as client:
-            response = await client.post(base + "/chat/completions", headers=headers, json=payload)
-            response.raise_for_status()
-            result = response.json()
+        if backend == "gradio":
+            from gradio_client import Client
+            def call_space():
+                client = Client(base, hf_token=api_key or None, verbose=False)
+                return client.predict(messages, request.max_new_tokens, request.temperature, api_name="/chat")
+            result = await asyncio.to_thread(call_space)
+        else:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(180, connect=15)) as client:
+                response = await client.post(base + "/chat/completions", headers=headers, json=payload)
+                response.raise_for_status()
+                result = response.json()
     except httpx.HTTPStatusError as exc:
         raise HTTPException(status_code=502, detail=f"Qwen engine returned HTTP {exc.response.status_code}: {exc.response.text[:500]}") from exc
-    except (httpx.HTTPError, ValueError) as exc:
-        raise HTTPException(status_code=502, detail=f"RUS could not reach its Qwen engine: {exc}") from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"RUS could not reach its Qwen engine: {str(exc)[:500]}") from exc
     try:
         reply = result["choices"][0]["message"]["content"]
         if isinstance(reply, list):
