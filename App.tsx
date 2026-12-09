@@ -198,9 +198,122 @@ export default function App() {
     setActiveConversation(null); setMessages([]); setPrompt(""); setNotice(""); closeDrawer();
   }
 
+  async function addMcpInput(raw: string) {
+    setMcpBusy(true); setMcpOutput("");
+    try {
+      const parsed = parseMcpInput(raw);
+      const candidate: McpServer = {
+        id: "mcp-" + Date.now().toString(36),
+        name: parsed.name,
+        url: parsed.url,
+        status: "saved",
+        tools: [],
+      };
+      const saved = await saveMcpServer(candidate);
+      setMcpServers(saved);
+      try {
+        const connected = await connectMcpServer(candidate);
+        setMcpServers(await saveMcpServer(connected));
+        setMcpOutput("Connected to " + connected.name + ". Discovered " + connected.tools.length + " tools. RUS will ask before running any tool.");
+      } catch (error) {
+        const failed = { ...candidate, status: "error" as const, error: error instanceof Error ? error.message : "Connection failed." };
+        setMcpServers(await saveMcpServer(failed));
+        setMcpOutput("Saved the endpoint, but could not connect: " + failed.error);
+      }
+      setMcpInput("");
+    } catch (error) {
+      setMcpOutput(error instanceof Error ? error.message : "Invalid MCP configuration.");
+    } finally { setMcpBusy(false); }
+  }
+
+  async function reconnectMcp(server: McpServer) {
+    setMcpBusy(true); setMcpOutput("");
+    try {
+      const connected = await connectMcpServer(server);
+      setMcpServers(await saveMcpServer(connected));
+      setMcpOutput("Connected. Discovered " + connected.tools.length + " tools.");
+    } catch (error) {
+      setMcpOutput(error instanceof Error ? error.message : "MCP connection failed.");
+    } finally { setMcpBusy(false); }
+  }
+
+  async function runMcpTool(server: McpServer, toolName: string) {
+    let args: Record<string, unknown>;
+    try {
+      const parsed = JSON.parse(mcpArgs || "{}");
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
+      args = parsed;
+    } catch {
+      setMcpOutput("Tool arguments must be a JSON object.");
+      return;
+    }
+    Alert.alert("Approve MCP tool call?", "RUS will send arguments to " + server.name + " and run " + toolName + ". Only continue if you trust this server and understand the action.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Run tool", onPress: () => {
+        setMcpBusy(true);
+        void callMcpTool(server, toolName, args).then(setMcpOutput).catch((error) => setMcpOutput(error instanceof Error ? error.message : "Tool call failed.")).finally(() => setMcpBusy(false));
+      } },
+    ]);
+  }
+
+  async function pickAttachments(kind: "image" | "file") {
+    try {
+      if (kind === "image") {
+        const result = await launchImageLibrary({ mediaType: "photo", selectionLimit: 4, includeBase64: true, quality: 0.75, maxWidth: 1800, maxHeight: 1800 });
+        if (result.didCancel) return;
+        if (result.errorCode) throw new Error(result.errorMessage ?? "Couldn't open the photo library.");
+        const selected = (result.assets ?? []).filter((asset) => asset.base64 && asset.uri).map((asset, index) => ({
+          id: "image-" + Date.now() + "-" + index,
+          name: asset.fileName ?? "image-" + (index + 1) + ".jpg",
+          mimeType: asset.type ?? "image/jpeg",
+          kind: "image" as const,
+          uri: asset.uri,
+          dataBase64: asset.base64,
+        }));
+        setAttachments((current) => [...current, ...selected].slice(0, 4));
+      } else {
+        const selected = await DocumentPicker.pick({ type: [DocumentPicker.types.allFiles], allowMultiSelection: true, copyTo: "cachesDirectory" });
+        const additions: PickedAttachment[] = [];
+        for (const file of selected.slice(0, 4)) {
+          const uri = file.fileCopyUri ?? file.uri;
+          const name = file.name ?? "attachment";
+          const mimeType = file.type ?? "application/octet-stream";
+          const extension = name.split(".").pop()?.toLowerCase() ?? "";
+          const isText = /^(txt|md|json|csv|py|lua|luau|html|htm|css|js|ts|tsx|jsx|xml|yaml|yml|toml|sql|log|sh)$/i.test(extension);
+          let textContent: string | undefined;
+          if (isText && file.size !== undefined && file.size <= 250000 && uri.startsWith("file://")) {
+            const encoded = await RNFS.readFile(uri.replace("file://", ""), "base64");
+            textContent = decodeBase64(encoded).slice(0, 180000);
+          }
+          additions.push({ id: "file-" + Date.now() + "-" + additions.length, name, mimeType, kind: "file", uri, textContent });
+        }
+        setAttachments((current) => [...current, ...additions].slice(0, 4));
+      }
+    } catch (error) {
+      if (DocumentPicker.isCancel(error)) return;
+      setNotice(error instanceof Error ? error.message : "Couldn't add that attachment.");
+    }
+  }
+
   async function sendMessage() {
     const text = prompt.trim();
     if (!text || busy) return;
+    if (text.startsWith("{")) {
+      try {
+        parseMcpInput(text);
+        setPrompt("");
+        await addMcpInput(text);
+        setMcpOpen(true);
+        return;
+      } catch { /* Ordinary JSON/code remains a normal RUS message. */ }
+    }
+    const mcpUrl = text.match(/^connect mcp\\s+(https?:\\/\\/\\S+)$/i);
+    if (mcpUrl) {
+      setPrompt("");
+      await addMcpInput(mcpUrl[1]);
+      setMcpOpen(true);
+      return;
+    }
     setBusy(true); setNotice("");
     Vibration.vibrate(12);
     try {
