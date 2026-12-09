@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getPreviewReply } from "./localReply.ts";
+import { getPreviewReply, isDeterministicReply } from "./localReply.ts";
 
 test("RUS responds to a first greeting", () => {
   assert.match(getPreviewReply("hello"), /^Hey! I'm RUS\./);
@@ -82,4 +82,12 @@ test("RUS acknowledges difficult feelings without pretending to diagnose", () =>
 
 test("RUS is honest when it does not know an answer", () => {
   assert.match(getPreviewReply("Tell me the exact population of a tiny town"), /don't have a reliable answer stored/i);
+});
+
+test("RUS calculates natural-language arithmetic exactly and bypasses neural guessing", () => {
+  assert.equal(getPreviewReply("what's 6+6"), "That equals 12.");
+  assert.equal(getPreviewReply("what is 6 + 6?"), "That equals 12.");
+  assert.equal(getPreviewReply("calculate 12 * 3"), "That equals 36.");
+  assert.equal(isDeterministicReply("what's 6+6"), true);
+  assert.equal(isDeterministicReply("explain how Python works"), false);
 });
