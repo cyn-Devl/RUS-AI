@@ -17,3 +17,9 @@ services:
         value: Qwen/Qwen3-0.6B
       - key: QWEN_API_KEY
         sync: false
+      - key: SUPABASE_URL
+        value: https://dkpxcnpwoucvdfgncshr.supabase.co
+      - key: SUPABASE_ANON_KEY
+        value: sb_publishable_2HEOYmYyK-RPmImK6jruBg_YMPtq2eX
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
