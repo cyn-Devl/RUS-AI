@@ -353,6 +353,12 @@ export default function App() {
       } catch { /* A normal JSON file should remain a regular attachment. */ }
     }
     const imagePayload = chosenAttachments.filter((item) => item.kind === "image" && item.dataBase64).map((item) => ({ filename: item.name, mime_type: item.mimeType, data_base64: item.dataBase64! }));
+    const mcpToolContext = mcpServers.flatMap((server) => server.tools.map((tool) => ({
+      server_name: server.name + (server.status === "connected" ? "" : " (saved; reconnect first)"),
+      name: tool.name,
+      description: tool.description ?? "",
+      input_schema: tool.inputSchema ?? {},
+    }))).slice(0, 60);
     const fileContext = chosenAttachments.filter((item) => item.kind === "file" && item.textContent).map((item) => "\n\n[File: " + item.name + "]\n" + item.textContent).join("").slice(0, 24000);
     const attachmentLabels = chosenAttachments.map((item) => "[Attachment: " + item.name + "]");
     const requestText = text + fileContext + (attachmentLabels.length ? "\n\n" + attachmentLabels.join("\n") : "");
@@ -387,7 +393,7 @@ export default function App() {
       let reply = memoryReply ?? getPreviewReply(text || "Please inspect my attachments.", history, savedFacts);
       if (isNeuralEndpointConfigured() && (!isDeterministicReply(text) || imagePayload.length > 0)) {
         try {
-          const neural = await requestNeuralReply(history.map(({ role, text: content }) => ({ role, text: content })), undefined, guestDeviceId, imagePayload);
+          const neural = await requestNeuralReply(history.map(({ role, text: content }) => ({ role, text: content })), undefined, guestDeviceId, imagePayload, mcpToolContext);
           if (neural) { if (!memoryReply || imagePayload.length > 0) reply = neural.reply; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 5 guest messages left"); }
         } catch (error) {
           neuralWarning = error instanceof Error ? error.message : "RUS could not reach its neural model.";
@@ -444,7 +450,7 @@ export default function App() {
     let reply = memoryReply ?? getPreviewReply(text || "Please inspect my attachments.", currentHistory, savedFacts);
     if ((!memoryReply || imagePayload.length > 0) && (!isDeterministicReply(text) || imagePayload.length > 0) && isNeuralEndpointConfigured()) {
       try {
-        const neural = await requestNeuralReply(currentHistory.map(({ role, text: content }) => ({ role, text: content })), session?.access_token, undefined, imagePayload);
+        const neural = await requestNeuralReply(currentHistory.map(({ role, text: content }) => ({ role, text: content })), session?.access_token, undefined, imagePayload, mcpToolContext);
         if (neural) { reply = neural.reply; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 75 messages left · resets every 10 min"); }
       } catch (error) {
         neuralWarning = error instanceof Error ? error.message : "RUS could not reach its neural model.";
