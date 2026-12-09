@@ -580,7 +580,7 @@ export default function App() {
                 <Pressable onPress={() => { void removeMcpCredential(server.id).then(() => removeMcpServer(server.id)).then(setMcpServers); }} style={styles.mcpSmallButton}><Text style={styles.mcpSmallText}>Remove</Text></Pressable>
               </View>
               {server.tools.map((tool) => <View key={tool.name} style={styles.mcpToolRow}>
-                <View style={styles.mcpToolInfo}><Text style={styles.mcpToolName}>{tool.name}</Text>{tool.description ? <Text style={styles.mcpToolDescription}>{tool.description}</Text> : null}<Text numberOfLines={5} style={styles.mcpToolSchema}>{JSON.stringify(tool.inputSchema ?? {})}</Text></View>
+                <View style={styles.mcpToolInfo}><Text style={styles.mcpToolName}>{tool.name}</Text>{tool.description ? <Text style={styles.mcpToolDescription}>{tool.description}</Text> : null}<Text numberOfLines={5} style={styles.mcpToolSchema}>{JSON.stringify(tool.inputSchema ?? {}).slice(0, 1200)}</Text></View>
                 <Pressable onPress={() => { setSelectedMcpTool({ server, name: tool.name }); setMcpArgs("{}"); }} style={styles.mcpRunButton}><Text style={styles.mcpRunText}>Prepare</Text></Pressable>
               </View>)}
             </View>)}
