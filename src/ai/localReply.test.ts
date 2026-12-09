@@ -91,3 +91,10 @@ test("RUS calculates natural-language arithmetic exactly and bypasses neural gue
   assert.equal(isDeterministicReply("what's 6+6"), true);
   assert.equal(isDeterministicReply("explain how Python works"), false);
 });
+
+test("RUS has foundational web and Roblox scripting knowledge offline", () => {
+  assert.match(getPreviewReply("What is Luau?"), /used by Roblox/i);
+  assert.match(getPreviewReply("What is HTML?"), /structure web pages/i);
+  assert.match(getPreviewReply("What is CSS?"), /look/i);
+  assert.match(getPreviewReply("What is SQL?"), /relational databases/i);
+});
