@@ -93,7 +93,7 @@ test("RUS calculates natural-language arithmetic exactly and bypasses neural gue
 });
 
 test("RUS has foundational web and Roblox scripting knowledge offline", () => {
-  assert.match(getPreviewReply("What is Luau?"), /used by Roblox/i);
+  assert.match(getPreviewReply("What is Luau?"), /Roblox's scripting language/i);
   assert.match(getPreviewReply("What is HTML?"), /structure web pages/i);
   assert.match(getPreviewReply("What is CSS?"), /look/i);
   assert.match(getPreviewReply("What is SQL?"), /relational databases/i);
