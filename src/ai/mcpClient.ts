@@ -132,7 +132,7 @@ export async function connectMcpServer(server: McpServer): Promise<McpServer> {
     protocolVersion: PROTOCOL_VERSION,
     capabilities: {},
     clientInfo: { name: "RUS", version: "0.0.4-RT" },
-  });
+  }, undefined, false, token);
   await rpc(server.url, "notifications/initialized", {}, initialized.sessionId, true);
   const listed = await rpc(server.url, "tools/list", {}, initialized.sessionId);
   const tools = Array.isArray(listed.result?.tools) ? listed.result.tools.map((tool: any) => ({
