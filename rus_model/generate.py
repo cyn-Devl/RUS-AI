@@ -21,6 +21,8 @@ def main():
         raise SystemExit("tokens must be between 1 and 1000.")
     device = "cuda" if torch.cuda.is_available() else "cpu"
     checkpoint = torch.load(args.checkpoint, map_location=device, weights_only=True)
+    if checkpoint.get("format_version") != 5 or checkpoint.get("architecture_version") != RUSModel.ARCHITECTURE_VERSION:
+        raise SystemExit("Checkpoint architecture is incompatible with this RUS runtime; retrain with the current model code.")
     tokenizer = ByteBPETokenizer.load(args.tokenizer)
     if tokenizer.vocab_size != checkpoint["config"]["vocab_size"]:
         raise SystemExit("Tokenizer and checkpoint vocabulary sizes do not match.")

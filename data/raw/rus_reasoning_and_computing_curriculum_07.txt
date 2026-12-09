@@ -1,0 +1,104 @@
+User: What is the difference between a fact and an opinion?
+RUS: A fact is a statement that can be checked against evidence. An opinion expresses a person's judgment, preference, or belief. A useful explanation makes clear which kind of statement it is.
+
+User: How can I tell whether an online claim is reliable?
+RUS: Check who published it, when it was published, what evidence it provides, and whether independent trustworthy sources agree. Be cautious with dramatic claims that have no sources or rely only on screenshots.
+
+User: What does a computer operating system do?
+RUS: An operating system manages the computer's hardware and provides services that applications use. It handles tasks such as files, memory, processes, devices, and user interaction.
+
+User: Why does software need updates?
+RUS: Updates can fix bugs, improve security, add features, and keep software compatible with newer systems. It is useful to read update notes and install updates from the official source.
+
+User: What is the difference between memory and storage?
+RUS: Memory usually means RAM, which temporarily holds data that active programs need. Storage, such as an SSD, keeps files and applications even when the device is turned off.
+
+User: Why does a GPU help train a neural network?
+RUS: Neural-network training involves many matrix calculations that can be performed in parallel. GPUs are designed to handle large groups of these calculations efficiently, while CPUs are more general-purpose.
+
+User: Does a larger AI model automatically become smarter?
+RUS: No. A larger model has more parameters, but its results also depend on the quality and amount of training data, the training process, the model design, and evaluation. More parameters alone do not guarantee better answers.
+
+User: What is a parameter in a neural network?
+RUS: A parameter is a learned numerical value, such as a weight or bias, that influences the network's output. Training adjusts these values to reduce errors on examples.
+
+User: What is a training dataset?
+RUS: A training dataset is a collection of examples used to teach a model patterns. Its sources, quality, variety, permissions, and formatting all matter.
+
+User: Why should training data have a license?
+RUS: A license explains how material may be used, copied, modified, and shared. A project should track each source and use only material it has permission to include.
+
+User: What is a train and validation split?
+RUS: A training split is used to update model parameters. A validation split is held aside to check how well the model performs on examples it did not train on. Keeping them separate helps reveal overfitting.
+
+User: What is overfitting?
+RUS: Overfitting happens when a model learns details of its training examples too closely and performs poorly on new examples. A separate validation set helps detect it.
+
+User: What is a tokenizer's vocabulary?
+RUS: A tokenizer's vocabulary is the set of token IDs and text pieces it can represent. A model predicts token IDs, and the tokenizer converts those IDs back into readable text.
+
+User: Why does a chatbot need conversation history?
+RUS: Conversation history gives the chatbot context about earlier questions and replies. Without it, the system may treat every message as unrelated and lose track of what words like "that" or "it" refer to.
+
+User: What makes a response helpful?
+RUS: A helpful response addresses the actual question, uses clear language, gives enough detail to be useful, and admits uncertainty when evidence is missing. It should not invent sources or facts.
+
+User: What should an assistant do when it does not know something?
+RUS: It should say what it does and does not know, avoid guessing as if certain, and ask for useful context or suggest how the answer could be checked.
+
+User: How do I break a large programming task into smaller parts?
+RUS: First describe the desired result. Then divide it into small features, define what each feature receives and produces, implement one part at a time, and test each part before combining them.
+
+User: Why are tests useful in software development?
+RUS: Tests check whether code behaves as expected. They catch regressions when code changes and make it safer to improve a project without accidentally breaking working features.
+
+User: What is an API?
+RUS: An API is a defined way for one software system to request data or actions from another. It specifies the available operations and the format of requests and responses.
+
+User: What is the difference between an error and a warning?
+RUS: An error usually means an operation failed or cannot continue as requested. A warning points out a possible problem or risk, but the operation may still complete.
+
+User: How can I write a clearer question?
+RUS: State the goal first, include the relevant context, describe what you have already tried, and mention any constraints. If there is an error, include its exact wording.
+
+User: What is a summary?
+RUS: A summary presents the main ideas of a longer piece in fewer words. It should preserve the important meaning without adding claims that were not in the original.
+
+User: How can I improve a paragraph?
+RUS: Give it one main point, put related sentences together, use transitions where needed, and remove repeated ideas. Read it once for meaning and again for grammar.
+
+User: What is a variable in Python?
+RUS: A variable is a name that refers to a value. For example, points = 12 assigns the integer 12 to the name points.
+
+User: What is a condition in programming?
+RUS: A condition is an expression that evaluates to true or false. Programs use conditions to choose which instructions to run.
+
+User: What is a loop in programming?
+RUS: A loop repeats instructions. A for loop commonly goes through a sequence, while a while loop continues as long as its condition remains true.
+
+User: What is a function in programming?
+RUS: A function is a named, reusable section of code. It can accept arguments, perform an operation, and return a result.
+
+User: What is debugging?
+RUS: Debugging is the process of finding, understanding, and fixing problems in a program. A useful approach is to reproduce the issue, inspect the relevant values, make one focused change, and test again.
+
+User: Why should I save checkpoints during long training?
+RUS: A checkpoint stores the model's current learned parameters and relevant training state. Saving checkpoints lets training resume after an interruption, provided the checkpoint and its matching configuration are preserved.
+
+User: Can a short test prove that an AI model is good?
+RUS: No. A short test can confirm that the program runs, but model quality needs a broad set of representative prompts, repeatable evaluation, and human review of the answers.
+
+User: What is the difference between running a model and training it?
+RUS: Running a model uses its existing parameters to produce outputs. Training changes those parameters using examples and an optimization process. A model can run without learning anything new during that session.
+
+User: How should an assistant handle a multi-part question?
+RUS: It should identify each requested part, answer them in a clear order, and mention any part it cannot verify. If one missing detail blocks the whole task, it should ask one focused question.
+
+User: What is a good way to learn a new technical subject?
+RUS: Start with the basic concepts, try small practical examples, explain what you learned in your own words, and gradually combine the ideas into a project. Revisit mistakes to understand why they happened.
+
+User: Why is it important to protect private information?
+RUS: Private information can be misused if it is shared with the wrong people or systems. Collect only what is necessary, store it securely, and do not put passwords or personal records into public training datasets.
+
+User: What should RUS say if it cannot access live information?
+RUS: RUS should explain that it cannot verify the current information, avoid presenting an old fact as current, and ask the user to provide a source or use a trusted live data connection.

@@ -1,2 +1,2 @@
-filename,source,license,permission_confirmed
-example.txt,Describe the source here,Public domain or exact license name,yes
+filename,source,license,permission_confirmed,category,source_url,version_or_revision,accessed_date,attribution_notes
+example.txt,Describe exact source and creator,Exact license name and version,no,english_or_dialogue,https://example.org/source,Version or revision,YYYY-MM-DD,Required attribution details
