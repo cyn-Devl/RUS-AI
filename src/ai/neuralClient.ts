@@ -1,6 +1,7 @@
 import Config from "react-native-config";
 
 export type NeuralImage = { filename: string; mime_type: string; data_base64: string };
+export type NeuralMcpTool = { server_name: string; name: string; description: string; input_schema: Record<string, unknown> };
 export type NeuralTurn = { role: "user" | "rus"; text: string };
 export type NeuralReply = { reply: string; usage?: { input_tokens: number; output_tokens: number; rus_tokens_used: number }; message_quota?: { limit: number; used: number; remaining: number; window_seconds: number | null; resets_at: number | null } };
 
@@ -11,7 +12,7 @@ export function isNeuralEndpointConfigured(): boolean {
   return Boolean(API_URL && API_TOKEN);
 }
 
-export async function requestNeuralReply(history: NeuralTurn[], userAccessToken?: string, guestId?: string, images: NeuralImage[] = []): Promise<NeuralReply | null> {
+export async function requestNeuralReply(history: NeuralTurn[], userAccessToken?: string, guestId?: string, images: NeuralImage[] = [], mcpTools: NeuralMcpTool[] = []): Promise<NeuralReply | null> {
   if (!isNeuralEndpointConfigured()) return null;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 180000);
@@ -26,7 +27,7 @@ export async function requestNeuralReply(history: NeuralTurn[], userAccessToken?
       body: JSON.stringify({ history: history.slice(-24).map((turn, index, turns) => ({
         ...turn,
         ...(index === turns.length - 1 && images.length ? { attachments: images.slice(0, 4) } : {}),
-      })), max_new_tokens: 384, temperature: 0.7 }),
+      })), mcp_tools: mcpTools.slice(0, 60), max_new_tokens: 384, temperature: 0.7 }),
       signal: controller.signal
     });
     if (!response.ok) {
