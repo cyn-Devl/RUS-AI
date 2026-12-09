@@ -66,7 +66,7 @@ export async function removeMcpServer(id: string): Promise<McpServer[]> {
   return next;
 }
 
-async function rpc(url: string, method: string, params: Record<string, unknown> = {}, sessionId?: string): Promise<{ result?: any; sessionId?: string }> {
+async function rpc(url: string, method: string, params: Record<string, unknown> = {}, sessionId?: string, notification = false): Promise<{ result?: any; sessionId?: string }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
   try {
@@ -78,7 +78,7 @@ async function rpc(url: string, method: string, params: Record<string, unknown> 
         "MCP-Protocol-Version": PROTOCOL_VERSION,
         ...(sessionId ? { "MCP-Session-Id": sessionId } : {}),
       },
-      body: JSON.stringify({ jsonrpc: "2.0", id: Date.now(), method, params }),
+      body: JSON.stringify({ jsonrpc: "2.0", ...(notification ? {} : { id: Date.now() }), method, params }),
       signal: controller.signal,
     });
     if (!response.ok) throw new Error("MCP server returned HTTP " + response.status + ".");
@@ -104,7 +104,7 @@ export async function connectMcpServer(server: McpServer): Promise<McpServer> {
     capabilities: {},
     clientInfo: { name: "RUS", version: "0.0.4-RT" },
   });
-  await rpc(server.url, "notifications/initialized", {}, initialized.sessionId);
+  await rpc(server.url, "notifications/initialized", {}, initialized.sessionId, true);
   const listed = await rpc(server.url, "tools/list", {}, initialized.sessionId);
   const tools = Array.isArray(listed.result?.tools) ? listed.result.tools.map((tool: any) => ({
     name: String(tool.name ?? "").slice(0, 100),
