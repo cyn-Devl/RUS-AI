@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { ActivityIndicator, Animated, Easing, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
-import * as WebBrowser from "expo-web-browser";
-import { makeRedirectUri } from "expo-auth-session";
+import { ActivityIndicator, Animated, Easing, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, Linking, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./src/lib/supabase";
 import { getPreviewReply } from "./src/ai/localReply";
@@ -10,9 +8,8 @@ import { isNeuralEndpointConfigured, requestNeuralReply } from "./src/ai/neuralC
 import { deleteGuestChat, readGuestChats, upsertGuestChat, type GuestConversation } from "./src/ai/chatMemory";
 import { handlePersonalMemory, readPersonalFacts } from "./src/ai/personalMemory";
 
-WebBrowser.maybeCompleteAuthSession();
 const RUS_ICON = require("./assets/rus-crab.png");
-const REDIRECT_URI = makeRedirectUri({ scheme: "rusai", path: "auth/callback" });
+const REDIRECT_URI = "rusai://auth/callback";
 
 type Message = { id: string; role: "user" | "rus"; text: string };
 type Conversation = { id: string; title: string; updated_at: string };
@@ -31,6 +28,43 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const messagesRef = useRef<ScrollView>(null);
+
+  useEffect(() => {
+    const completeRedirect = async (url: string) => {
+      if (!url.startsWith(REDIRECT_URI)) return;
+      try {
+        const query = url.split("?")[1]?.split("#")[0] ?? "";
+        const params: Record<string, string> = {};
+        for (const part of query.split("&")) {
+          if (!part) continue;
+          const [rawKey, ...rawValue] = part.split("=");
+          const decode = (value: string) => decodeURIComponent(value.replace(/\\+/g, " "));
+          params[decode(rawKey)] = decode(rawValue.join("="));
+        }
+        const code = params.code;
+        const authError = params.error_description;
+        if (authError) {
+          setNotice(authError);
+        } else if (code) {
+          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          if (error) setNotice(error.message);
+        } else {
+          setNotice("Google didn't return an authorization code.");
+        }
+      } catch {
+        setNotice("Couldn't complete Google sign-in.");
+      } finally {
+        setBusy(false);
+      }
+    };
+    const subscription = Linking.addEventListener("url", ({ url }) => {
+      void completeRedirect(url);
+    });
+    void Linking.getInitialURL().then((url) => {
+      if (url) void completeRedirect(url);
+    });
+    return () => subscription.remove();
+  }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session)).finally(() => setBooting(false));
@@ -97,20 +131,15 @@ export default function App() {
       options: { redirectTo: REDIRECT_URI, skipBrowserRedirect: true }
     });
     if (error || !data.url) {
-      setNotice(error?.message ?? "Google sign-in couldn't start."); setBusy(false); return;
+      setNotice(error?.message ?? "Google sign-in couldn't start.");
+      setBusy(false);
+      return;
     }
-    const result = await WebBrowser.openAuthSessionAsync(data.url, REDIRECT_URI);
-    if (result.type === "success") {
-      const returned = new URL(result.url);
-      const code = returned.searchParams.get("code");
-      const authError = returned.searchParams.get("error_description");
-      if (authError) setNotice(authError);
-      else if (code) {
-        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-        if (exchangeError) setNotice(exchangeError.message);
-      } else setNotice("Google didn't return an authorization code.");
-    } else if (result.type === "cancel" || result.type === "dismiss") {
-      setNotice("Sign-in was cancelled.");
+    try {
+      await Linking.openURL(data.url);
+      setNotice("Finish signing in in your browser. RUS will return here automatically.");
+    } catch {
+      setNotice("Couldn't open the Google sign-in page.");
     }
     setBusy(false);
   }
