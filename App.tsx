@@ -131,7 +131,7 @@ export default function App() {
       let reply = memoryReply ?? getPreviewReply(text, history, savedFacts);
       if (!memoryReply && isNeuralEndpointConfigured()) {
         try {
-          const neural = await requestNeuralReply(history.map(({ role, text: content }) => ({ role, text: content })), session?.access_token);
+          const neural = await requestNeuralReply(history.map(({ role, text: content }) => ({ role, text: content })));
           if (neural) reply = neural.reply;
         } catch (error) {
           neuralWarning = error instanceof Error ? "Neural model unavailable; showing offline preview. " + error.message : "Neural model unavailable; showing offline preview.";
