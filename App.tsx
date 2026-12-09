@@ -540,7 +540,7 @@ export default function App() {
             <TextInput value={mcpToken} onChangeText={setMcpToken} placeholder="Optional MCP bearer token (stored securely)" placeholderTextColor="#777B88" style={styles.mcpTokenInput} secureTextEntry autoCapitalize="none" />
             <Pressable style={[styles.mcpPrimary, mcpBusy && styles.mcpDisabled]} disabled={mcpBusy || !mcpInput.trim()} onPress={() => { void addMcpInput(mcpInput); }}><Text style={styles.mcpPrimaryText}>{mcpBusy ? "Connecting…" : "Add & connect"}</Text></Pressable>
             {mcpOutput ? <Text style={styles.mcpOutput}>{mcpOutput}</Text> : null}
-            {mcpHasToolResult ? <Pressable style={styles.mcpSmallButton} onPress={() => { setPrompt("Please analyze this MCP tool result and help me with the next step:\\n" + mcpOutput); setMcpOpen(false); }}><Text style={styles.mcpSmallText}>Ask RUS to analyze result</Text></Pressable> : null}
+            {mcpHasToolResult ? <Pressable style={styles.mcpSmallButton} onPress={() => { setPrompt("Please analyze this MCP tool result and help me with the next step:\n" + mcpOutput); setMcpOpen(false); }}><Text style={styles.mcpSmallText}>Ask RUS to analyze result</Text></Pressable> : null}
             <Text style={styles.mcpSection}>SAVED SERVERS · {mcpServers.length}</Text>
             {mcpServers.map((server) => <View key={server.id} style={styles.mcpServerCard}>
               <View style={styles.mcpServerTop}><Text style={styles.mcpServerName}>{server.name}</Text><Text style={styles.mcpServerStatus}>{server.status.toUpperCase()}</Text></View>
