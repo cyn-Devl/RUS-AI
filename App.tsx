@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { ActivityIndicator, Animated, Easing, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, Linking, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { ActivityIndicator, Animated, Easing, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, Linking, StyleSheet, Text, TextInput, View, Vibration, useWindowDimensions } from "react-native";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./src/lib/supabase";
 import { getPreviewReply } from "./src/ai/localReply";
@@ -27,6 +27,7 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [quotaText, setQuotaText] = useState("5 guest messages · Sign in for 75 / 10 min");
   const messagesRef = useRef<ScrollView>(null);
 
   useEffect(() => {
@@ -159,7 +160,14 @@ export default function App() {
     const text = prompt.trim();
     if (!text || busy) return;
     setBusy(true); setNotice("");
+    Vibration.vibrate(12);
+    let guestDeviceId = "";
     if (!session) {
+      guestDeviceId = (await AsyncStorage.getItem("rus_guest_device_id")) ?? "";
+      if (!guestDeviceId) {
+        guestDeviceId = "rus-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+        await AsyncStorage.setItem("rus_guest_device_id", guestDeviceId);
+      }
       const conversationId = activeConversation ?? "guest-" + Date.now();
       const existing = (await readGuestChats(AsyncStorage)).find((chat) => chat.id === conversationId);
       const userMessage = { id: "user-" + Date.now(), role: "user" as const, text };
@@ -170,10 +178,11 @@ export default function App() {
       let reply = memoryReply ?? getPreviewReply(text, history, savedFacts);
       if (!memoryReply && isNeuralEndpointConfigured()) {
         try {
-          const neural = await requestNeuralReply(history.map(({ role, text: content }) => ({ role, text: content })));
-          if (neural) reply = neural.reply;
+          const neural = await requestNeuralReply(history.map(({ role, text: content }) => ({ role, text: content })), undefined, guestDeviceId);
+          if (neural) { reply = neural.reply; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 5 guest messages left"); }
         } catch (error) {
-          neuralWarning = error instanceof Error ? "Neural model unavailable; showing offline preview. " + error.message : "Neural model unavailable; showing offline preview.";
+          neuralWarning = error instanceof Error ? error.message : "RUS could not reach its neural model.";
+          reply = "I could not generate a response because the RUS model is temporarily unavailable. Your message is saved; please try again shortly.";
         }
       }
       const assistantMessage = { id: "rus-" + Date.now(), role: "rus" as const, text: reply };
@@ -226,9 +235,10 @@ export default function App() {
     if (!memoryReply && isNeuralEndpointConfigured()) {
       try {
         const neural = await requestNeuralReply(currentHistory.map(({ role, text: content }) => ({ role, text: content })), session?.access_token);
-        if (neural) reply = neural.reply;
+        if (neural) { reply = neural.reply; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 75 messages left · resets every 10 min"); }
       } catch (error) {
-        neuralWarning = error instanceof Error ? "Neural model unavailable; showing offline preview. " + error.message : "Neural model unavailable; showing offline preview.";
+        neuralWarning = error instanceof Error ? error.message : "RUS could not reach its neural model.";
+        reply = "I could not generate a response because the RUS model is temporarily unavailable. Your message is saved; please try again shortly.";
       }
     }
     const { data: assistantSaved, error: assistantError } = await supabase.from("messages")
@@ -245,6 +255,7 @@ export default function App() {
       setNotice(neuralWarning);
     }
     setBusy(false);
+    Vibration.vibrate(18);
   }
 
   async function deleteConversation(id: string) {
@@ -274,7 +285,7 @@ export default function App() {
         {session ? <Pressable style={styles.accountButton} onPress={() => setDrawerOpen(true)}><Text style={styles.accountInitial}>{(session.user.email ?? "R")[0].toUpperCase()}</Text></Pressable> :
           <Pressable style={styles.signInTop} onPress={signIn} disabled={busy}><Text style={styles.signInTopText}>Sign in</Text></Pressable>}
       </View>
-      <KeyboardAvoidingView style={styles.content} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={styles.content} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <ScrollView ref={messagesRef} style={styles.messages} contentContainerStyle={messages.length ? styles.messageList : styles.welcome}
           keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
           onContentSizeChange={() => messagesRef.current?.scrollToEnd({ animated: true })}>
@@ -285,9 +296,10 @@ export default function App() {
           </View> : messages.map((m) => <View key={m.id} style={[styles.messageBubble, m.role === "user" ? styles.userBubble : styles.rusBubble]}>
             <Text style={styles.messageText}>{m.text}</Text>
           </View>)}
+          {busy ? <View style={[styles.messageBubble, styles.rusBubble, styles.typingBubble]}><ActivityIndicator size="small" color="#D8D8E0" /><Text style={styles.typingText}>RUS is thinking…</Text></View> : null}
         </ScrollView>
         <View style={styles.composerWrap}>
-          <View style={styles.composerMeta}><Text style={styles.metaText}>{session ? "◉  Chats synced" : "▣  This Device"}</Text><Text style={styles.metaText}>RUS Base  ▾</Text></View>
+          <View style={styles.composerMeta}><Text style={styles.metaText}>{session ? "◉  Chats synced" : "▣  This Device"}</Text><Text style={styles.metaText}>{session ? quotaText : "RUS Base  ·  " + quotaText}</Text></View>
           <View style={styles.composer}>
             <TextInput value={prompt} onChangeText={setPrompt} placeholder="Message RUS..." placeholderTextColor="#777780" style={styles.input}
               multiline blurOnSubmit={false} maxLength={6000} returnKeyType="default" />
@@ -341,7 +353,7 @@ const styles = StyleSheet.create({
   content:{flex:1},messages:{flex:1},welcome:{flexGrow:1,justifyContent:"center",alignItems:"center",padding:28},welcomeContent:{alignItems:"center",width:"100%",marginTop:-20},
   mascot:{width:150,height:150,resizeMode:"contain",marginBottom:28},greeting:{color:"#F4F4F6",fontSize:25,lineHeight:34,textAlign:"center"},subtitle:{color:"#777780",fontSize:14,marginTop:12},
   messageList:{padding:18,paddingBottom:28,gap:14},messageBubble:{maxWidth:"88%",borderRadius:20,padding:14},userBubble:{alignSelf:"flex-end",backgroundColor:"#242428"},rusBubble:{alignSelf:"flex-start",backgroundColor:"#101013"},
-  messageText:{color:"#F3F3F5",fontSize:16,lineHeight:23},composerWrap:{paddingHorizontal:16,paddingBottom:Platform.OS === "android" ? 28 : 12,paddingTop:10},composerMeta:{flexDirection:"row",gap:18,paddingHorizontal:12,paddingBottom:10},
+  messageText:{color:"#F3F3F5",fontSize:16,lineHeight:23},typingBubble:{flexDirection:"row",alignItems:"center",gap:10,minWidth:150},typingText:{color:"#A5A5AF",fontSize:13},composerWrap:{paddingHorizontal:16,paddingBottom:Platform.OS === "android" ? 28 : 12,paddingTop:10},composerMeta:{flexDirection:"row",gap:18,paddingHorizontal:12,paddingBottom:10},
   metaText:{color:"#8E8E98",fontSize:13},composer:{minHeight:118,borderWidth:1,borderColor:"#34343B",borderRadius:25,backgroundColor:"#111115",paddingHorizontal:16,paddingTop:14,paddingBottom:10},
   input:{color:"#F5F5F7",fontSize:16,minHeight:38,maxHeight:110,textAlignVertical:"top"},composerActions:{flexDirection:"row",alignItems:"center",marginTop:8},
   actionButton:{width:34,height:34,alignItems:"center",justifyContent:"center"},actionIcon:{color:"#D7D7DE",fontSize:25},composerHint:{color:"#8E8E98",fontSize:12,marginLeft:7},actionSpacer:{flex:1},
