@@ -322,7 +322,7 @@ export default function App() {
   async function sendMessage() {
     const text = prompt.trim();
     if ((!text && attachments.length === 0) || busy) return;
-    if (text.startsWith("{")) {
+    if (text.startsWith("{") || text.startsWith("```")) {
       try {
         parseMcpInput(text);
         setPrompt("");
