@@ -30,21 +30,25 @@ export async function removeMcpCredential(id: string): Promise<void> {
 }
 
 function normalizeUrl(value: string): string {
-  const url = new URL(value.trim());
-  if (!["http:", "https:"].includes(url.protocol)) throw new Error("MCP endpoints must use HTTP or HTTPS. Local stdio configs cannot run inside the Android app.");
-  if (url.username || url.password) throw new Error("Do not put credentials inside an MCP URL.");
-  if (url.hash) throw new Error("Remove the URL fragment and try again.");
-  if (url.hostname === "0.0.0.0") throw new Error("Use your computer's LAN IP address, not 0.0.0.0.");
-  if (url.protocol === "http:") {
-    const host = url.hostname.toLowerCase();
-    const octets = host.split(".").map(Number);
-    const privateIp = octets.length === 4 && octets.every((part) => Number.isInteger(part) && part >= 0 && part <= 255) &&
-      (octets[0] === 10 || (octets[0] === 192 && octets[1] === 168) ||
-       (octets[0] === 172 && octets[1] >= 16 && octets[1] <= 31));
-    const localHost = host === "localhost" || host.endsWith(".local") || host === "::1" || privateIp;
+  const raw = value.trim();
+  const match = raw.match(/^(https?):\\/\\/([^/?#]+)([^#]*)$/i);
+  if (!match) throw new Error("Enter a valid HTTP or HTTPS MCP endpoint URL.");
+  const protocol = match[1].toLowerCase();
+  const authority = match[2];
+  if (authority.includes("@")) throw new Error("Do not put credentials inside an MCP URL.");
+  const hostname = authority.startsWith("[")
+    ? authority.slice(1, authority.indexOf("]")).toLowerCase()
+    : authority.split(":")[0].toLowerCase();
+  if (hostname === "0.0.0.0") throw new Error("Use your computer's LAN IP address, not 0.0.0.0.");
+  if (protocol === "http") {
+    const octets = hostname.split(".").map(Number);
+    const validIpv4 = octets.length === 4 && octets.every((part: number) => Number.isInteger(part) && part >= 0 && part <= 255);
+    const privateIp = validIpv4 && (octets[0] === 10 || (octets[0] === 192 && octets[1] === 168) ||
+      (octets[0] === 172 && octets[1] >= 16 && octets[1] <= 31) || octets[0] === 127);
+    const localHost = hostname === "localhost" || hostname.endsWith(".local") || hostname === "::1" || privateIp;
     if (!localHost) throw new Error("Use HTTPS for remote MCP servers. Unencrypted HTTP is allowed only for local/private-network endpoints.");
   }
-  return url.toString().replace(/\/$/, "");
+  return (protocol + "://" + authority + match[3]).replace(/\\/$/, "");
 }
 
 export function parseMcpInput(input: string): { name: string; url: string } {
