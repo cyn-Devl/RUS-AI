@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: rus-neural-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.neural
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: RUS_API_TOKEN
+        generateValue: true
+      - key: RUS_CHECKPOINT
+        value: /app/checkpoints/rus-small.pt
+      - key: RUS_TOKENIZER
+        value: /app/checkpoints/tokenizer.json
