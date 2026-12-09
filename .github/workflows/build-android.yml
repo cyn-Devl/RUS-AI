@@ -67,25 +67,36 @@ jobs:
               source = config_line + source
           gradle.write_text(source)
 
+          import xml.etree.ElementTree as ET
+
           manifest = Path("android/app/src/main/AndroidManifest.xml")
-          source = manifest.read_text()
-          activity_start = source.find('<activity android:name=".MainActivity"')
-          if activity_start < 0:
-              raise SystemExit("Could not find MainActivity in AndroidManifest.xml")
-          activity_end = source.find("</activity>", activity_start)
-          if activity_end < 0:
-              raise SystemExit("Could not find MainActivity closing tag")
-          intent_filter = '''
-                  <intent-filter>
-                      <action android:name="android.intent.action.VIEW" />
-                      <category android:name="android.intent.category.DEFAULT" />
-                      <category android:name="android.intent.category.BROWSABLE" />
-                      <data android:scheme="rusai" android:host="auth" android:pathPrefix="/callback" />
-                  </intent-filter>
-          '''
-          if 'android:scheme="rusai"' not in source:
-              source = source[:activity_end] + intent_filter + "\n        " + source[activity_end:]
-          manifest.write_text(source)
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          android_ns = "{http://schemas.android.com/apk/res/android}"
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          main_activity = next(
+              (node for node in root.findall(".//activity")
+               if node.get(android_ns + "name", "").endswith("MainActivity")),
+              None,
+          )
+          if main_activity is None:
+              names = [node.get(android_ns + "name", "") for node in root.findall(".//activity")]
+              raise SystemExit("Could not find MainActivity; found activities: " + repr(names))
+          if not any(
+              data.get(android_ns + "scheme") == "rusai"
+              for intent in main_activity.findall("intent-filter")
+              for data in intent.findall("data")
+          ):
+              intent = ET.SubElement(main_activity, "intent-filter")
+              ET.SubElement(intent, "action", {android_ns + "name": "android.intent.action.VIEW"})
+              ET.SubElement(intent, "category", {android_ns + "name": "android.intent.category.DEFAULT"})
+              ET.SubElement(intent, "category", {android_ns + "name": "android.intent.category.BROWSABLE"})
+              ET.SubElement(intent, "data", {
+                  android_ns + "scheme": "rusai",
+                  android_ns + "host": "auth",
+                  android_ns + "pathPrefix": "/callback",
+              })
+          tree.write(manifest, encoding="utf-8", xml_declaration=True)
 
           for path in Path("android").rglob("*"):
               if path.is_file() and path.suffix in {".kt", ".java", ".xml", ".gradle"}:
