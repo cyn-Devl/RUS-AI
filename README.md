@@ -4,7 +4,7 @@ RUS is an Android assistant project with a custom language model being developed
 
 ## Project status
 
-- Android app: bare React Native (no Expo), built as an Android APK with Gradle in GitHub Actions.
+- Android app: bare React Native, built as an Android APK with Gradle in GitHub Actions.
 - Language model: experimental 6M+ parameter decoder-only Transformer; capability is not yet established.
 - Tokenizer: byte-level BPE trained only on the training split of the approved corpus.
 - Neural chat runner: a local Python multi-turn chat loop uses the trained RUS checkpoint directly.
