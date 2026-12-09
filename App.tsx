@@ -267,7 +267,13 @@ export default function App() {
       { text: "Cancel", style: "cancel" },
       { text: "Run tool", onPress: () => {
         setMcpBusy(true);
-        void callMcpTool(server, toolName, args).then((result) => { setMcpOutput(result); setMcpHasToolResult(true); }).catch((error) => setMcpOutput(error instanceof Error ? error.message : "Tool call failed.")).finally(() => setMcpBusy(false));
+        void (async () => {
+          const liveServer = await connectMcpServer(server);
+          setMcpServers(await saveMcpServer(liveServer));
+          const result = await callMcpTool(liveServer, toolName, args);
+          setMcpOutput(result);
+          setMcpHasToolResult(true);
+        })().catch((error) => setMcpOutput(error instanceof Error ? error.message : "Tool call failed.")).finally(() => setMcpBusy(false));
       } },
     ]);
   }
