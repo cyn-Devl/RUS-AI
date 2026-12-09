@@ -85,6 +85,11 @@ jobs:
           if main_activity is None:
               names = [node.get(android_ns + "name", "") for node in root.findall(".//activity")]
               raise SystemExit("Could not find MainActivity; found activities: " + repr(names))
+          application = root.find("application")
+          if application is None:
+              raise SystemExit("Could not find Android application manifest node")
+          # The app's MCP URL validator permits cleartext only for local/private LAN hosts.
+          application.set(android_ns + "usesCleartextTraffic", "true")
           if not any(
               data.get(android_ns + "scheme") == "rusai"
               for intent in main_activity.findall("intent-filter")
