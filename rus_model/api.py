@@ -37,13 +37,15 @@ def _hash(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
-async def authorize(authorization: str | None = Header(default=None)) -> str:
+async def authorize(authorization: str | None = Header(default=None), guest_id: str | None = Header(default=None, alias="X-RUS-Guest-ID")) -> str:
     expected = os.environ.get("RUS_API_TOKEN", "")
     if len(expected) < 24:
         raise HTTPException(status_code=503, detail="RUS_API_TOKEN is not configured.")
     supplied = authorization.removeprefix("Bearer ").strip() if authorization else ""
     if hmac.compare_digest(supplied, expected):
-        return "guest:shared"
+        if not guest_id or len(guest_id) < 16 or len(guest_id) > 128:
+            raise HTTPException(status_code=400, detail="A valid guest device ID is required.")
+        return "guest:" + _hash(guest_id)
     # Signed-in RUS users use their own Supabase session token, never the shared app secret.
     supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
     supabase_key = os.environ.get("SUPABASE_ANON_KEY", "")
@@ -146,6 +148,64 @@ async def _usage(account_key: str, input_tokens: int = 0, output_tokens: int = 0
             "requests": row[2], "storage": "temporary-sqlite"}
 
 
+
+def _quota_status(account_key: str) -> dict:
+    guest = account_key.startswith("guest:")
+    limit = 5 if guest else 75
+    now = int(time.time())
+    conn = sqlite3.connect(USAGE_DB, timeout=10)
+    try:
+        conn.execute("""CREATE TABLE IF NOT EXISTS message_quota (
+            account_key TEXT PRIMARY KEY, window_started INTEGER NOT NULL,
+            message_count INTEGER NOT NULL DEFAULT 0)""")
+        row = conn.execute("SELECT window_started,message_count FROM message_quota WHERE account_key=?", (account_key,)).fetchone()
+        if not row:
+            return {"limit": limit, "used": 0, "remaining": limit, "window_seconds": None if guest else 600, "resets_at": None}
+        started, count = row
+        if not guest and now - started >= 600:
+            started, count = now, 0
+        return {"limit": limit, "used": count, "remaining": max(0, limit-count),
+                "window_seconds": None if guest else 600, "resets_at": None if guest else started+600}
+    finally:
+        conn.close()
+
+
+def _consume_message_quota(account_key: str) -> dict:
+    guest = account_key.startswith("guest:")
+    limit = 5 if guest else 75
+    now = int(time.time())
+    USAGE_DB.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(USAGE_DB, timeout=10, isolation_level=None)
+    try:
+        conn.execute("""CREATE TABLE IF NOT EXISTS message_quota (
+            account_key TEXT PRIMARY KEY, window_started INTEGER NOT NULL,
+            message_count INTEGER NOT NULL DEFAULT 0)""")
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute("SELECT window_started,message_count FROM message_quota WHERE account_key=?", (account_key,)).fetchone()
+        if row is None:
+            started, count = now, 0
+            conn.execute("INSERT INTO message_quota VALUES(?,?,0)", (account_key, now))
+        else:
+            started, count = row
+            if not guest and now-started >= 600:
+                started, count = now, 0
+                conn.execute("UPDATE message_quota SET window_started=?,message_count=0 WHERE account_key=?", (now, account_key))
+        if count >= limit:
+            retry = max(1, 600-(now-started)) if not guest else None
+            conn.execute("COMMIT")
+            raise HTTPException(status_code=429, detail={
+                "code": "message_limit_reached",
+                "message": "You've used your 5 guest messages. Sign in to continue." if guest else "You've reached the 75-message limit. Try again when your 10-minute window resets.",
+                "limit": limit, "used": count, "remaining": 0, "retry_after_seconds": retry})
+        count += 1
+        conn.execute("UPDATE message_quota SET message_count=? WHERE account_key=?", (count, account_key))
+        conn.execute("COMMIT")
+        return {"limit": limit, "used": count, "remaining": max(0, limit-count),
+                "window_seconds": None if guest else 600, "resets_at": None if guest else started+600}
+    finally:
+        conn.close()
+
+
 def _qwen_config():
     return (os.environ.get("QWEN_BASE_URL", "").rstrip("/"),
             os.environ.get("QWEN_MODEL", "Qwen/Qwen3-0.6B"),
@@ -164,11 +224,14 @@ def health():
 
 @app.get("/usage")
 async def usage(account_key: str = Depends(authorize)):
-    return await _usage(account_key)
+    account = await _usage(account_key)
+    account["message_quota"] = _quota_status(account_key)
+    return account
 
 
 @app.post("/chat")
 async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
+    quota = _consume_message_quota(account_key)
     base, model, api_key, backend = _qwen_config()
     if not base:
         raise HTTPException(status_code=503, detail="RUS's Qwen inference engine is not connected. Configure QWEN_BASE_URL.")
@@ -217,4 +280,4 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
     account = await _usage(account_key, input_tokens, output_tokens)
     return {"reply": reply, "model": "RUS", "engine": "Qwen",
             "usage": {"input_tokens": input_tokens, "output_tokens": output_tokens,
-                      "rus_tokens_used": output_tokens, "account": account}}
+                      "rus_tokens_used": output_tokens, "account": account}, "message_quota": quota}
