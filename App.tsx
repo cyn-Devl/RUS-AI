@@ -33,6 +33,7 @@ export default function App() {
   const messagesRef = useRef<ScrollView>(null);
 
   useEffect(() => {
+    if (!booting) return;
     const entrance = Animated.parallel([
       Animated.timing(splashOpacity, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
       Animated.spring(mascotScale, { toValue: 1, speed: 1.8, bounciness: 9, useNativeDriver: true })
@@ -44,7 +45,7 @@ export default function App() {
     ]));
     idle.start();
     return () => idle.stop();
-  }, [mascotScale, splashOpacity]);
+  }, [booting, mascotScale, splashOpacity]);
 
   useEffect(() => {
     const completeRedirect = async (url: string) => {
@@ -88,7 +89,10 @@ export default function App() {
   }, [session]);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session)).finally(() => setBooting(false));
+    supabase.auth.getSession()
+      .then(({ data }) => setSession(data.session))
+      .catch(() => setNotice("Couldn't restore your sign-in session. You can still use RUS as a guest."))
+      .finally(() => setBooting(false));
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
       setActiveConversation(null);
