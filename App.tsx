@@ -11,7 +11,7 @@ import { getPreviewReply, isDeterministicReply } from "./src/ai/localReply";
 import { isNeuralEndpointConfigured, requestNeuralReply } from "./src/ai/neuralClient";
 import { deleteGuestChat, readGuestChats, upsertGuestChat, type GuestConversation } from "./src/ai/chatMemory";
 import { handlePersonalMemory, readPersonalFacts } from "./src/ai/personalMemory";
-import { callMcpTool, connectMcpServer, parseMcpInput, readMcpServers, removeMcpServer, saveMcpServer, type McpServer } from "./src/ai/mcpClient";
+import { callMcpTool, connectMcpServer, parseMcpInput, readMcpServers, removeMcpCredential, removeMcpServer, saveMcpCredential, saveMcpServer, type McpServer } from "./src/ai/mcpClient";
 
 const RUS_ICON = require("./assets/rus-crab.png");
 const REDIRECT_URI = "rusai://auth/callback";
@@ -39,6 +39,7 @@ export default function App() {
   const [attachments, setAttachments] = useState<PickedAttachment[]>([]);
   const [mcpOpen, setMcpOpen] = useState(false);
   const [mcpInput, setMcpInput] = useState("");
+  const [mcpToken, setMcpToken] = useState("");
   const [mcpArgs, setMcpArgs] = useState("{}");
   const [mcpServers, setMcpServers] = useState<McpServer[]>([]);
   const [mcpBusy, setMcpBusy] = useState(false);
@@ -203,12 +204,13 @@ export default function App() {
     try {
       const parsed = parseMcpInput(raw);
       const candidate: McpServer = {
-        id: "mcp-" + Date.now().toString(36),
+        id: mcpServers.find((item) => item.url === parsed.url)?.id ?? "mcp-" + Date.now().toString(36),
         name: parsed.name,
         url: parsed.url,
         status: "saved",
         tools: [],
       };
+      if (mcpToken.trim()) await saveMcpCredential(candidate.id, mcpToken);
       const saved = await saveMcpServer(candidate);
       setMcpServers(saved);
       try {
@@ -221,6 +223,7 @@ export default function App() {
         setMcpOutput("Saved the endpoint, but could not connect: " + failed.error);
       }
       setMcpInput("");
+      setMcpToken("");
     } catch (error) {
       setMcpOutput(error instanceof Error ? error.message : "Invalid MCP configuration.");
     } finally { setMcpBusy(false); }
@@ -532,6 +535,7 @@ export default function App() {
             <Text style={styles.mcpSection}>ADD A SERVER</Text>
             <Text style={styles.mcpHelp}>Paste an HTTPS endpoint, a trusted local Streamable HTTP URL, or JSON containing url, endpoint, serverUrl, remoteRelayEndpointUrl, or streamableHttp.url. Desktop stdio configs cannot run directly on Android.</Text>
             <TextInput value={mcpInput} onChangeText={setMcpInput} multiline placeholder="https://your-mcp-relay.example/mcp or paste JSON…" placeholderTextColor="#777B88" style={styles.mcpInput} autoCapitalize="none" />
+            <TextInput value={mcpToken} onChangeText={setMcpToken} placeholder="Optional MCP bearer token (stored securely)" placeholderTextColor="#777B88" style={styles.mcpTokenInput} secureTextEntry autoCapitalize="none" />
             <Pressable style={[styles.mcpPrimary, mcpBusy && styles.mcpDisabled]} disabled={mcpBusy || !mcpInput.trim()} onPress={() => { void addMcpInput(mcpInput); }}><Text style={styles.mcpPrimaryText}>{mcpBusy ? "Connecting…" : "Add & connect"}</Text></Pressable>
             {mcpOutput ? <Text style={styles.mcpOutput}>{mcpOutput}</Text> : null}
             <Text style={styles.mcpSection}>SAVED SERVERS · {mcpServers.length}</Text>
@@ -541,7 +545,7 @@ export default function App() {
               {server.error ? <Text style={styles.mcpError}>{server.error}</Text> : null}
               <View style={styles.mcpServerActions}>
                 <Pressable onPress={() => { void reconnectMcp(server); }} style={styles.mcpSmallButton}><Text style={styles.mcpSmallText}>Connect</Text></Pressable>
-                <Pressable onPress={() => { void removeMcpServer(server.id).then(setMcpServers); }} style={styles.mcpSmallButton}><Text style={styles.mcpSmallText}>Remove</Text></Pressable>
+                <Pressable onPress={() => { void removeMcpCredential(server.id).then(() => removeMcpServer(server.id)).then(setMcpServers); }} style={styles.mcpSmallButton}><Text style={styles.mcpSmallText}>Remove</Text></Pressable>
               </View>
               {server.tools.map((tool) => <View key={tool.name} style={styles.mcpToolRow}>
                 <View style={styles.mcpToolInfo}><Text style={styles.mcpToolName}>{tool.name}</Text>{tool.description ? <Text style={styles.mcpToolDescription}>{tool.description}</Text> : null}</View>
