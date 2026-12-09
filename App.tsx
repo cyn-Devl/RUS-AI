@@ -314,6 +314,12 @@ export default function App() {
       setMcpOpen(true);
       return;
     }
+    const chosenAttachments = attachments;
+    const imagePayload = chosenAttachments.filter((item) => item.kind === "image" && item.dataBase64).map((item) => ({ filename: item.name, mime_type: item.mimeType, data_base64: item.dataBase64! }));
+    const fileContext = chosenAttachments.filter((item) => item.kind === "file" && item.textContent).map((item) => "\\n\\n[File: " + item.name + "]\\n" + item.textContent).join("");
+    const attachmentLabels = chosenAttachments.map((item) => "[Attachment: " + item.name + "]");
+    const requestText = text + fileContext + (attachmentLabels.length ? "\\n\\n" + attachmentLabels.join("\\n") : "");
+    setAttachments([]);
     setBusy(true); setNotice("");
     Vibration.vibrate(12);
     try {
@@ -334,7 +340,7 @@ export default function App() {
       }
       const conversationId = activeConversation ?? "guest-" + Date.now();
       const existing = (await readGuestChats(AsyncStorage)).find((chat) => chat.id === conversationId);
-      const userMessage = { id: "user-" + Date.now(), role: "user" as const, text };
+      const userMessage = { id: "user-" + Date.now(), role: "user" as const, text: requestText, displayText: text + (attachmentLabels.length ? "\\n" + attachmentLabels.join(" · ") : "") };
       const history = [...(existing?.messages ?? messages), userMessage];
       setMessages(history);
       setPrompt("");
@@ -344,7 +350,7 @@ export default function App() {
       let reply = memoryReply ?? getPreviewReply(text, history, savedFacts);
       if (isNeuralEndpointConfigured() && !isDeterministicReply(text)) {
         try {
-          const neural = await requestNeuralReply(history.map(({ role, text: content }) => ({ role, text: content })), undefined, guestDeviceId);
+          const neural = await requestNeuralReply(history.map(({ role, text: content }) => ({ role, text: content })), undefined, guestDeviceId, imagePayload);
           if (neural) { if (!memoryReply) reply = neural.reply; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 5 guest messages left"); }
         } catch (error) {
           neuralWarning = error instanceof Error ? error.message : "RUS could not reach its neural model.";
@@ -388,7 +394,7 @@ export default function App() {
       .insert({ conversation_id: conversationId, role: "user", content: text })
       .select("id,role,content").single();
     if (saveError || !saved) { setNotice("Couldn't save your message."); setBusy(false); return; }
-    setMessages((current) => [...current, { id: saved.id, role: "user", text: saved.content }]);
+    setMessages((current) => [...current, { id: saved.id, role: "user", text: saved.content, displayText: text + (attachmentLabels.length ? "\\n" + attachmentLabels.join(" · ") : "") }]);
     setPrompt("");
     const updatedAt = new Date().toISOString();
     const title = text.slice(0, 48) || "New chat";
@@ -396,12 +402,12 @@ export default function App() {
     setConversations((current) => current.map((c) => c.id === conversationId ? { ...c, title, updated_at: updatedAt } : c));
     const memoryReply = await handlePersonalMemory(text, AsyncStorage);
     const savedFacts = await readPersonalFacts(AsyncStorage);
-    const currentHistory = [...messages, { id: "pending-user", role: "user" as const, text }];
+    const currentHistory = [...messages, { id: "pending-user", role: "user" as const, text: requestText }];
     let neuralWarning = "";
     let reply = memoryReply ?? getPreviewReply(text, currentHistory, savedFacts);
     if (!memoryReply && !isDeterministicReply(text) && isNeuralEndpointConfigured()) {
       try {
-        const neural = await requestNeuralReply(currentHistory.map(({ role, text: content }) => ({ role, text: content })), session?.access_token);
+        const neural = await requestNeuralReply(currentHistory.map(({ role, text: content }) => ({ role, text: content })), session?.access_token, undefined, imagePayload);
         if (neural) { reply = neural.reply; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 75 messages left · resets every 10 min"); }
       } catch (error) {
         neuralWarning = error instanceof Error ? error.message : "RUS could not reach its neural model.";
@@ -466,7 +472,7 @@ export default function App() {
             <Text style={styles.greeting}>Hey there. What should we build today?</Text>
             <Text style={styles.subtitle}>I'm RUS. Ready when you are.</Text>
           </View> : messages.map((m) => <View key={m.id} style={[styles.messageBubble, m.role === "user" ? styles.userBubble : styles.rusBubble]}>
-            <Text style={styles.messageText}>{m.text}</Text>
+            <Text style={styles.messageText}>{m.displayText ?? m.text}</Text>
           </View>)}
           {busy ? <View style={[styles.messageBubble, styles.rusBubble, styles.typingBubble]}><ActivityIndicator size="small" color="#D8D8E0" /><Text style={styles.typingText}>RUS is thinking…</Text></View> : null}
         </ScrollView>
