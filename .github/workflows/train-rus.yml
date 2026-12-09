@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   train:
@@ -101,22 +101,26 @@ jobs:
           --seed 2026
       - name: Reject obviously unreadable generated output
         run: python -m rus_model.quality_gate --sample rus-sample.txt --conversation rus-conversation.txt --benchmark evaluation/rus-benchmark.jsonl
-      - name: Export ONNX model and verify runtime parity
-        run: >-
-          python -m rus_model.export_onnx
-          --checkpoint checkpoints/rus-small.pt
-          --tokenizer checkpoints/tokenizer.json
-          --output artifacts/rus-model.onnx
-          --manifest artifacts/rus-model.json
-      - name: Upload model, tokenizer, and evaluation
+      - name: Commit verified PyTorch checkpoint for Render deployment
+        run: |
+          test -s checkpoints/rus-small.pt
+          test -s checkpoints/tokenizer.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add checkpoints/rus-small.pt checkpoints/tokenizer.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Add quality-gated RUS neural checkpoint"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo "Checkpoint files are unchanged."
+          fi
+      - name: Upload PyTorch model and evaluation
         uses: actions/upload-artifact@v4
         with:
           name: rus-training-results
           path: |
             checkpoints/rus-small.pt
             checkpoints/tokenizer.json
-            artifacts/rus-model.onnx
-            artifacts/rus-model.json
             rus-sample.txt
             rus-conversation.txt
             evaluation/rus-benchmark.jsonl
