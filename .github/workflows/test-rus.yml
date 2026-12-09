@@ -7,6 +7,7 @@ on:
       - "rus_model/**"
       - "data/**"
       - "requirements-model.txt"
+      - "requirements-api.txt"
       - ".github/workflows/test-rus.yml"
   pull_request:
     paths:
@@ -37,6 +38,8 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4.0"
           python -m pip install -r requirements-model.txt
+      - name: Syntax-check RUS API
+        run: python -m py_compile rus_model/api.py
       - name: Test tokenizer and model
         run: |
           python -m rus_model.smoke_test
