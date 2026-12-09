@@ -158,9 +158,9 @@ jobs:
           values = res / "values"
           values.mkdir(parents=True, exist_ok=True)
           colors = values / "colors.xml"
-          existing = colors.read_text() if colors.exists() else '<resources>\\n</resources>\\n'
+          existing = colors.read_text() if colors.exists() else '<resources>\n</resources>\n'
           if "rus_launcher_background" not in existing:
-              existing = existing.replace("</resources>", '    <color name="rus_launcher_background">#08080A</color>\\n</resources>')
+              existing = existing.replace("</resources>", '    <color name="rus_launcher_background">#08080A</color>\n</resources>')
           colors.write_text(existing)
           print("Installed RUS crab icon in legacy and adaptive Android launcher resources.")
           PY
