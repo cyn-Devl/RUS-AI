@@ -11,7 +11,7 @@ export function isNeuralEndpointConfigured(): boolean {
 export async function requestNeuralReply(history: NeuralTurn[]): Promise<NeuralReply | null> {
   if (!isNeuralEndpointConfigured()) return null;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 90000);
+  const timeout = setTimeout(() => controller.abort(), 180000);
   try {
     const response = await fetch(API_URL + "/chat", {
       method: "POST",
