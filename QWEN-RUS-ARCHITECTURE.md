@@ -38,8 +38,8 @@ The official Qwen GGUF model is Apache-2.0 licensed. The Q4_0 model file is abou
 
 The existing Android workflow still needs these GitHub Actions secrets to produce an APK configured for the RUS API:
 
-- `EXPO_PUBLIC_RUS_API_URL`
-- `EXPO_PUBLIC_RUS_API_TOKEN` (guest prototype key; signed-in users use their Supabase session token)
+- `RUS_API_URL`
+- `RUS_API_TOKEN` (guest prototype key; signed-in users use their Supabase session token)
 
 Do not commit API secrets or the Supabase service-role key.
 
