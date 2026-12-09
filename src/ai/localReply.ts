@@ -117,7 +117,6 @@ export function getPreviewReply(message: string, history: ChatTurn[] = [], memor
     "what is a tokenizer": "A tokenizer turns text into smaller units called tokens so a language model can process it as numbers. Tokens can be whole words, word pieces, or individual characters.",
     "what is python": "Python is a general-purpose programming language known for readable syntax. It is widely used for automation, websites, data science, and machine learning.",
     "what is lua": "Lua is a lightweight scripting language designed to be embedded in applications and games. It is known for a small, simple language core and tables as its main data structure.",
-    "what is luau": "Luau is a gradually typed, high-performance language derived from Lua and used by Roblox. It adds features such as optional type annotations and is used for Roblox gameplay, UI, and tools.",
     "what is html": "HTML (HyperText Markup Language) is the markup language used to structure web pages. Elements such as headings, paragraphs, links, images, and forms describe the page content.",
     "what is css": "CSS (Cascading Style Sheets) controls how web pages look, including colors, spacing, typography, layout, and responsive design.",
     "what is javascript": "JavaScript is a programming language used to add behavior to websites and build server, desktop, and mobile applications.",
