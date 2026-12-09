@@ -46,3 +46,23 @@ Do not commit API secrets or the Supabase service-role key.
 ## Readiness
 
 This code connects RUS to a Qwen-compatible engine; it does not provide free compute or deploy model weights by itself. RUS is not ready to answer through Qwen until `/health` reports `qwen_configured: true` and `ready: true`, and a real `/chat` request succeeds.
+
+
+## Free proof-of-concept using Hugging Face ZeroGPU
+
+The repository also contains a ready-to-upload Gradio Space in `qwen-space/`:
+
+- `qwen-space/app.py`
+- `qwen-space/requirements.txt`
+- `qwen-space/README.md`
+
+Create a Gradio Space, select ZeroGPU hardware, and upload these three files (or import the repository and move the files to the Space root). Set the RUS Render environment variables:
+
+- `QWEN_BACKEND=gradio`
+- `QWEN_BASE_URL=https://YOUR-SPACE-SUBDOMAIN.hf.space`
+- `QWEN_MODEL=Qwen/Qwen3-0.6B`
+- `QWEN_API_KEY` = your Hugging Face read token, stored as a Render secret
+
+The RUS API uses `gradio_client` to call the Space's `/chat` endpoint. The Space returns an OpenAI-compatible response, so RUS keeps its existing response and usage accounting flow.
+
+**Free-tier limitation:** Hugging Face's current ZeroGPU quota for a free authenticated account is 5 GPU minutes per day. Calls authenticated with the RUS Space token consume the owner's quota, so this is only a low-volume proof-of-concept and will not support a public launch or multiple users reliably. A sustained self-hosted Qwen service needs a dedicated host or a community GPU grant.
