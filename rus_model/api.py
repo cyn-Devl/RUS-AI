@@ -7,6 +7,7 @@ import time
 import asyncio
 import base64
 import binascii
+import json
 from pathlib import Path
 from typing import Literal
 
@@ -42,8 +43,16 @@ class Turn(BaseModel):
     attachments: list[ImageAttachment] = Field(default_factory=list, max_length=4)
 
 
+class McpToolContext(BaseModel):
+    server_name: str = Field(max_length=80)
+    name: str = Field(max_length=100)
+    description: str = Field(default="", max_length=1000)
+    input_schema: dict[str, object] = Field(default_factory=dict)
+
+
 class ChatRequest(BaseModel):
     history: list[Turn] = Field(min_length=1, max_length=24)
+    mcp_tools: list[McpToolContext] = Field(default_factory=list, max_length=60)
     max_new_tokens: int = Field(default=384, ge=8, le=1024)
     temperature: float = Field(default=0.7, gt=0.05, le=1.5)
 
@@ -274,6 +283,16 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
     system = SYSTEM_PROMPT
     if knowledge:
         system += "\n\nRUS KNOWLEDGE EXCERPTS (use only when relevant):\n" + knowledge
+    if request.mcp_tools:
+        available_tools = [{
+            "server": tool.server_name,
+            "name": tool.name,
+            "description": tool.description,
+            "input_schema": tool.input_schema,
+        } for tool in request.mcp_tools]
+        system += ("\n\nCONNECTED MCP TOOLS (discovered by the RUS app):\n" +
+                   json.dumps(available_tools, ensure_ascii=False)[:10000] +
+                   "\nYou may explain which connected tool could help and show the user the required JSON arguments. You cannot execute MCP tools yourself. Never claim a tool ran. The app requires the user's explicit approval before each tool call; remind the user to review the server and arguments.")
     messages = [{"role": "system", "content": system}]
     for turn in request.history:
         role = "assistant" if turn.role == "rus" else "user"
