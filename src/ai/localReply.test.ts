@@ -98,3 +98,9 @@ test("RUS has foundational web and Roblox scripting knowledge offline", () => {
   assert.match(getPreviewReply("What is CSS?"), /look/i);
   assert.match(getPreviewReply("What is SQL?"), /relational databases/i);
 });
+
+test("RUS recognizes Roblox animation/model file formats and MCP", () => {
+  assert.match(getPreviewReply("What is RBXMX?"), /XML model format/i);
+  assert.match(getPreviewReply("What is RBXM?"), /binary model file/i);
+  assert.match(getPreviewReply("What is MCP?"), /Model Context Protocol/i);
+});
