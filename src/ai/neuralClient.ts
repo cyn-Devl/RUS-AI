@@ -19,7 +19,8 @@ export async function requestNeuralReply(history: NeuralTurn[], userAccessToken?
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: "Bearer " + (userAccessToken || API_TOKEN)
+        Authorization: "Bearer " + (userAccessToken || API_TOKEN),
+        ...(guestId ? { "X-RUS-Guest-ID": guestId } : {})
       },
       body: JSON.stringify({ history: history.slice(-24), max_new_tokens: 384, temperature: 0.7 }),
       signal: controller.signal
