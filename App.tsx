@@ -1,17 +1,23 @@
 import React, { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { ActivityIndicator, Animated, Easing, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, Linking, StyleSheet, Text, TextInput, View, Vibration, useWindowDimensions } from "react-native";
+import { ActivityIndicator, Alert, Animated, Easing, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StatusBar, Linking, StyleSheet, Text, TextInput, View, Vibration, useWindowDimensions } from "react-native";
+import DocumentPicker from "react-native-document-picker";
+import { launchImageLibrary } from "react-native-image-picker";
+import RNFS from "react-native-fs";
+import { decode as decodeBase64 } from "base-64";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./src/lib/supabase";
 import { getPreviewReply, isDeterministicReply } from "./src/ai/localReply";
 import { isNeuralEndpointConfigured, requestNeuralReply } from "./src/ai/neuralClient";
 import { deleteGuestChat, readGuestChats, upsertGuestChat, type GuestConversation } from "./src/ai/chatMemory";
 import { handlePersonalMemory, readPersonalFacts } from "./src/ai/personalMemory";
+import { callMcpTool, connectMcpServer, parseMcpInput, readMcpServers, removeMcpServer, saveMcpServer, type McpServer } from "./src/ai/mcpClient";
 
 const RUS_ICON = require("./assets/rus-crab.png");
 const REDIRECT_URI = "rusai://auth/callback";
 
-type Message = { id: string; role: "user" | "rus"; text: string };
+type Message = { id: string; role: "user" | "rus"; text: string; displayText?: string; attachments?: { name: string; mimeType: string; dataBase64: string }[] };
+type PickedAttachment = { id: string; name: string; mimeType: string; kind: "image" | "file"; uri?: string; dataBase64?: string; textContent?: string };
 type Conversation = { id: string; title: string; updated_at: string };
 
 export default function App() {
@@ -30,6 +36,14 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [quotaText, setQuotaText] = useState("5 guest messages · Sign in for 75 / 10 min");
+  const [attachments, setAttachments] = useState<PickedAttachment[]>([]);
+  const [mcpOpen, setMcpOpen] = useState(false);
+  const [mcpInput, setMcpInput] = useState("");
+  const [mcpArgs, setMcpArgs] = useState("{}");
+  const [mcpServers, setMcpServers] = useState<McpServer[]>([]);
+  const [mcpBusy, setMcpBusy] = useState(false);
+  const [mcpOutput, setMcpOutput] = useState("");
+  const [selectedMcpTool, setSelectedMcpTool] = useState<{ server: McpServer; name: string } | null>(null);
   const messagesRef = useRef<ScrollView>(null);
 
   useEffect(() => {
@@ -82,6 +96,10 @@ export default function App() {
       if (url) void completeRedirect(url);
     });
     return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    void readMcpServers().then(setMcpServers);
   }, []);
 
   useEffect(() => {
