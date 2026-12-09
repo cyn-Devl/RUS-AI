@@ -44,6 +44,8 @@ export default function App() {
     return () => data.subscription.unsubscribe();
   }, []);
 
+  function closeDrawer() { Animated.timing(drawerX, { toValue: -drawerWidth, duration: 220, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => setDrawerOpen(false)); }
+
   useEffect(() => {
     Animated.timing(drawerX, { toValue: drawerOpen ? 0 : -drawerWidth, duration: drawerOpen ? 280 : 220, easing: drawerOpen ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic), useNativeDriver: true }).start();
   }, [drawerOpen, drawerWidth, drawerX]);
@@ -117,11 +119,11 @@ export default function App() {
     setBusy(true);
     const { error } = await supabase.auth.signOut();
     if (error) setNotice(error.message);
-    setDrawerOpen(false); setBusy(false);
+    closeDrawer(); setBusy(false);
   }
 
   function newConversation() {
-    setActiveConversation(null); setMessages([]); setPrompt(""); setNotice(""); setDrawerOpen(false);
+    setActiveConversation(null); setMessages([]); setPrompt(""); setNotice(""); closeDrawer();
   }
 
   async function sendMessage() {
@@ -267,11 +269,11 @@ export default function App() {
             </View>
           </View>
           {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-          <Text style={styles.disclaimer}>{isNeuralEndpointConfigured() ? "RUS response engine configured" : "Offline preview · RUS response engine not configured"}</Text>
+          <Text style={styles.disclaimer}>{isNeuralEndpointConfigured() ? "RUS response engine configured" : "RUS · Offline mode · RUS response engine not configured"}</Text>
         </View>
       </KeyboardAvoidingView>
       {drawerOpen && <View style={styles.drawerLayer}>
-        <Pressable style={styles.scrim} onPress={() => setDrawerOpen(false)} />
+        <Pressable style={styles.scrim} onPress={closeDrawer} />
         <Animated.View style={[styles.drawer, { width: drawerWidth, transform: [{ translateX: drawerX }] }]}>
           <View style={styles.drawerBrand}><Image source={RUS_ICON} style={styles.drawerMascot} /><Text style={styles.drawerTitle}>RUS</Text><Text style={styles.drawerVersion}>Personal AI · Preview</Text></View>
           {session ? <View style={styles.profileCard}>
@@ -285,7 +287,7 @@ export default function App() {
           <Text style={styles.historyLabel}>SAVED CONVERSATIONS</Text>
           <ScrollView style={styles.historyList}>
             {conversations.map((c) => <View key={c.id} style={styles.historyRow}>
-              <Pressable style={styles.historyOpen} onPress={() => { setActiveConversation(c.id); setDrawerOpen(false); }}>
+              <Pressable style={styles.historyOpen} onPress={() => { setActiveConversation(c.id); closeDrawer(); }}>
                 <Text numberOfLines={1} style={styles.historyTitle}>{c.title}</Text>
               </Pressable>
               <Pressable style={styles.historyDelete} onPress={() => deleteConversation(c.id)}><Text style={styles.historyDeleteText}>×</Text></Pressable>
@@ -294,7 +296,7 @@ export default function App() {
             {!session ? <Text style={styles.emptyHistory}>Your chats are saved on this device. Sign in to sync across devices.</Text> : null}
           </ScrollView>
           <View style={styles.drawerBottom}><Text style={styles.statusLabel}>SYSTEM STATUS</Text><Text style={styles.statusValue}>●  Ready</Text>
-            <Pressable style={styles.drawerItem} onPress={() => setDrawerOpen(false)}><Text style={styles.drawerItemText}>⚙   Settings</Text></Pressable>
+            <Pressable style={styles.drawerItem} onPress={() => closeDrawer()}><Text style={styles.drawerItemText}>⚙   Settings</Text></Pressable>
           </View>
         </Animated.View>
       </View>}
