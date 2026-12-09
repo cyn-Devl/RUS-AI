@@ -308,6 +308,8 @@ export default function App() {
           if (isText && file.size != null && file.size <= maxTextFileBytes && uri.startsWith("file://")) {
             const encoded = await RNFS.readFile(uri.replace("file://", ""), "base64");
             textContent = decodeBase64(encoded).slice(0, 30000);
+          } else {
+            setNotice(isText ? "That file is too large or could not be read as text. Small code, JSON, and Roblox XML files can be inspected." : "Attached " + name + ". This file type is selected, but RUS does not decode this binary format yet.");
           }
           additions.push({ id: "file-" + Date.now() + "-" + additions.length, name, mimeType, kind: "file", uri, textContent });
         }
