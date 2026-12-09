@@ -1,0 +1,121 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+export type McpTool = { name: string; description?: string; inputSchema?: Record<string, unknown> };
+export type McpServer = {
+  id: string;
+  name: string;
+  url: string;
+  status: "saved" | "connected" | "error";
+  tools: McpTool[];
+  error?: string;
+  sessionId?: string;
+};
+const STORAGE_KEY = "rus_mcp_servers_v1";
+const PROTOCOL_VERSION = "2025-03-26";
+
+function normalizeUrl(value: string): string {
+  const url = new URL(value.trim());
+  if (!["http:", "https:"].includes(url.protocol)) throw new Error("MCP endpoints must use HTTP or HTTPS. Local stdio configs cannot run inside the Android app.");
+  if (url.username || url.password) throw new Error("Do not put credentials inside an MCP URL.");
+  if (url.hash) throw new Error("Remove the URL fragment and try again.");
+  if (url.hostname === "0.0.0.0") throw new Error("Use your computer's LAN IP address, not 0.0.0.0.");
+  return url.toString().replace(/\/$/, "");
+}
+
+export function parseMcpInput(input: string): { name: string; url: string } {
+  const raw = input.trim();
+  if (!raw) throw new Error("Paste an MCP endpoint URL or its JSON configuration.");
+  if (/^https?:\/\//i.test(raw)) return { name: "MCP server", url: normalizeUrl(raw) };
+  let data: any;
+  try { data = JSON.parse(raw); } catch { throw new Error("That doesn't look like a URL or valid JSON."); }
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("MCP configuration must be a JSON object.");
+  const candidates: Array<[string, any]> = [
+    ["url", data.url], ["endpoint", data.endpoint], ["serverUrl", data.serverUrl],
+    ["endpointUrl", data.endpointUrl], ["remoteRelayEndpointUrl", data.remoteRelayEndpointUrl],
+    ["streamableHttp", data.streamableHttp?.url ?? data.streamableHttp],
+    ["remoteStreamableHttp", data.remoteStreamableHttp?.url ?? data.remoteStreamableHttp],
+    ["localStreamableHttp", data.localStreamableHttp?.url ?? data.localStreamableHttp],
+    ["relay", data.relay?.url ?? data.relay],
+  ];
+  let endpoint = candidates.find(([, value]) => typeof value === "string" && /^https?:\/\//i.test(value.trim()))?.[1];
+  if (!endpoint && data.mcpServers && typeof data.mcpServers === "object") {
+    const entry = Object.values(data.mcpServers).find((item: any) => item && typeof item.url === "string");
+    endpoint = (entry as any)?.url;
+  }
+  if (!endpoint) {
+    if (data.command || data.args || data.transport === "stdio") throw new Error("This is a local stdio MCP configuration. RUS mobile currently supports Streamable HTTP endpoints and remote relay URLs, not launching desktop commands.");
+    throw new Error("I couldn't find an HTTP Streamable MCP endpoint in that JSON. Include a url, endpoint, serverUrl, remoteRelayEndpointUrl, or streamableHttp.url field.");
+  }
+  const url = normalizeUrl(endpoint);
+  return { name: typeof data.name === "string" ? data.name.slice(0, 60) : "MCP server", url };
+}
+
+export async function readMcpServers(): Promise<McpServer[]> {
+  try { return JSON.parse((await AsyncStorage.getItem(STORAGE_KEY)) ?? "[]") as McpServer[]; }
+  catch { return []; }
+}
+export async function saveMcpServer(server: McpServer): Promise<McpServer[]> {
+  const current = await readMcpServers();
+  const next = [server, ...current.filter((item) => item.url !== server.url)].slice(0, 12);
+  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  return next;
+}
+export async function removeMcpServer(id: string): Promise<McpServer[]> {
+  const next = (await readMcpServers()).filter((item) => item.id !== id);
+  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  return next;
+}
+
+async function rpc(url: string, method: string, params: Record<string, unknown> = {}, sessionId?: string): Promise<{ result?: any; sessionId?: string }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        "MCP-Protocol-Version": PROTOCOL_VERSION,
+        ...(sessionId ? { "MCP-Session-Id": sessionId } : {}),
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: Date.now(), method, params }),
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error("MCP server returned HTTP " + response.status + ".");
+    const nextSession = response.headers.get("MCP-Session-Id") ?? sessionId;
+    const body = await response.text();
+    if (!body.trim()) return { sessionId: nextSession };
+    let message: any;
+    if (body.trimStart().startsWith("data:")) {
+      const dataLine = body.split(/\r?\n/).find((line) => line.startsWith("data:"));
+      if (dataLine) message = JSON.parse(dataLine.slice(5).trim());
+    } else message = JSON.parse(body);
+    if (message?.error) throw new Error(message.error.message ?? "MCP request failed.");
+    return { result: message?.result, sessionId: nextSession };
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") throw new Error("MCP connection timed out.");
+    throw error;
+  } finally { clearTimeout(timer); }
+}
+
+export async function connectMcpServer(server: McpServer): Promise<McpServer> {
+  const initialized = await rpc(server.url, "initialize", {
+    protocolVersion: PROTOCOL_VERSION,
+    capabilities: {},
+    clientInfo: { name: "RUS", version: "0.0.4-RT" },
+  });
+  await rpc(server.url, "notifications/initialized", {}, initialized.sessionId);
+  const listed = await rpc(server.url, "tools/list", {}, initialized.sessionId);
+  const tools = Array.isArray(listed.result?.tools) ? listed.result.tools.map((tool: any) => ({
+    name: String(tool.name ?? "").slice(0, 100),
+    description: typeof tool.description === "string" ? tool.description.slice(0, 1000) : "",
+    inputSchema: tool.inputSchema && typeof tool.inputSchema === "object" ? tool.inputSchema : {},
+  })).filter((tool: McpTool) => tool.name) : [];
+  return { ...server, status: "connected", tools, sessionId: listed.sessionId ?? initialized.sessionId, error: undefined };
+}
+
+export async function callMcpTool(server: McpServer, toolName: string, args: Record<string, unknown>): Promise<string> {
+  if (server.status !== "connected") throw new Error("Connect this MCP server first.");
+  const result = await rpc(server.url, "tools/call", { name: toolName, arguments: args }, server.sessionId);
+  return JSON.stringify(result.result?.content ?? result.result ?? {}, null, 2).slice(0, 12000);
+}
