@@ -185,8 +185,7 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
     if api_key:
         headers["Authorization"] = "Bearer " + api_key
     payload = {"model": model, "messages": messages, "max_tokens": request.max_new_tokens,
-               "temperature": request.temperature, "stream": False,
-               "chat_template_kwargs": {"enable_thinking": False}}
+               "temperature": request.temperature, "stream": False}
     try:
         if backend == "gradio":
             from gradio_client import Client
