@@ -184,14 +184,16 @@ export default function App() {
       const existing = (await readGuestChats(AsyncStorage)).find((chat) => chat.id === conversationId);
       const userMessage = { id: "user-" + Date.now(), role: "user" as const, text };
       const history = [...(existing?.messages ?? messages), userMessage];
+      setMessages(history);
+      setPrompt("");
       const memoryReply = await handlePersonalMemory(text, AsyncStorage);
       const savedFacts = await readPersonalFacts(AsyncStorage);
       let neuralWarning = "";
       let reply = memoryReply ?? getPreviewReply(text, history, savedFacts);
-      if (!memoryReply && isNeuralEndpointConfigured()) {
+      if (isNeuralEndpointConfigured()) {
         try {
           const neural = await requestNeuralReply(history.map(({ role, text: content }) => ({ role, text: content })), undefined, guestDeviceId);
-          if (neural) { reply = neural.reply; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 5 guest messages left"); }
+          if (neural) { if (!memoryReply) reply = neural.reply; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 5 guest messages left"); }
         } catch (error) {
           neuralWarning = error instanceof Error ? error.message : "RUS could not reach its neural model.";
           reply = "I could not generate a response because the RUS model is temporarily unavailable. Your message is saved; please try again shortly.";
