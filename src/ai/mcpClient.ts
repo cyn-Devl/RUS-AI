@@ -120,7 +120,7 @@ async function rpc(url: string, method: string, params: Record<string, unknown> 
     const body = await response.text();
     if (!body.trim()) return { sessionId: nextSession };
     let message: any;
-    if (body.trimStart().startsWith("data:") || body.includes("\\ndata:")) {
+    if (body.trimStart().startsWith("data:") || body.includes("data:")) {
       const events = body.split(/\r?\n/).filter((line) => line.startsWith("data:"))
         .map((line) => { try { return JSON.parse(line.slice(5).trim()); } catch { return null; } })
         .filter((entry) => entry !== null);
@@ -141,8 +141,8 @@ export async function connectMcpServer(server: McpServer): Promise<McpServer> {
     capabilities: {},
     clientInfo: { name: "RUS", version: "0.0.4-RT" },
   }, undefined, false, token);
-  await rpc(server.url, "notifications/initialized", {}, initialized.sessionId, true);
-  const listed = await rpc(server.url, "tools/list", {}, initialized.sessionId);
+  await rpc(server.url, "notifications/initialized", {}, initialized.sessionId, true, token);
+  const listed = await rpc(server.url, "tools/list", {}, initialized.sessionId, false, token);
   const tools = Array.isArray(listed.result?.tools) ? listed.result.tools.map((tool: any) => ({
     name: String(tool.name ?? "").slice(0, 100),
     description: typeof tool.description === "string" ? tool.description.slice(0, 1000) : "",
