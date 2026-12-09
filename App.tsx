@@ -44,6 +44,7 @@ export default function App() {
   const [mcpServers, setMcpServers] = useState<McpServer[]>([]);
   const [mcpBusy, setMcpBusy] = useState(false);
   const [mcpOutput, setMcpOutput] = useState("");
+  const [mcpHasToolResult, setMcpHasToolResult] = useState(false);
   const [selectedMcpTool, setSelectedMcpTool] = useState<{ server: McpServer; name: string } | null>(null);
   const messagesRef = useRef<ScrollView>(null);
 
@@ -200,7 +201,7 @@ export default function App() {
   }
 
   async function addMcpInput(raw: string) {
-    setMcpBusy(true); setMcpOutput("");
+    setMcpBusy(true); setMcpOutput(""); setMcpHasToolResult(false);
     try {
       const parsed = parseMcpInput(raw);
       const candidate: McpServer = {
@@ -230,7 +231,7 @@ export default function App() {
   }
 
   async function reconnectMcp(server: McpServer) {
-    setMcpBusy(true); setMcpOutput("");
+    setMcpBusy(true); setMcpOutput(""); setMcpHasToolResult(false);
     try {
       const connected = await connectMcpServer(server);
       setMcpServers(await saveMcpServer(connected));
@@ -254,7 +255,7 @@ export default function App() {
       { text: "Cancel", style: "cancel" },
       { text: "Run tool", onPress: () => {
         setMcpBusy(true);
-        void callMcpTool(server, toolName, args).then(setMcpOutput).catch((error) => setMcpOutput(error instanceof Error ? error.message : "Tool call failed.")).finally(() => setMcpBusy(false));
+        void callMcpTool(server, toolName, args).then((result) => { setMcpOutput(result); setMcpHasToolResult(true); }).catch((error) => setMcpOutput(error instanceof Error ? error.message : "Tool call failed.")).finally(() => setMcpBusy(false));
       } },
     ]);
   }
@@ -539,6 +540,7 @@ export default function App() {
             <TextInput value={mcpToken} onChangeText={setMcpToken} placeholder="Optional MCP bearer token (stored securely)" placeholderTextColor="#777B88" style={styles.mcpTokenInput} secureTextEntry autoCapitalize="none" />
             <Pressable style={[styles.mcpPrimary, mcpBusy && styles.mcpDisabled]} disabled={mcpBusy || !mcpInput.trim()} onPress={() => { void addMcpInput(mcpInput); }}><Text style={styles.mcpPrimaryText}>{mcpBusy ? "Connecting…" : "Add & connect"}</Text></Pressable>
             {mcpOutput ? <Text style={styles.mcpOutput}>{mcpOutput}</Text> : null}
+            {mcpHasToolResult ? <Pressable style={styles.mcpSmallButton} onPress={() => { setPrompt("Please analyze this MCP tool result and help me with the next step:\\n" + mcpOutput); setMcpOpen(false); }}><Text style={styles.mcpSmallText}>Ask RUS to analyze result</Text></Pressable> : null}
             <Text style={styles.mcpSection}>SAVED SERVERS · {mcpServers.length}</Text>
             {mcpServers.map((server) => <View key={server.id} style={styles.mcpServerCard}>
               <View style={styles.mcpServerTop}><Text style={styles.mcpServerName}>{server.name}</Text><Text style={styles.mcpServerStatus}>{server.status.toUpperCase()}</Text></View>
