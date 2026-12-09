@@ -57,9 +57,9 @@ export function parseMcpInput(input: string): { name: string; url: string } {
   const candidates: Array<[string, any]> = [
     ["url", data.url], ["endpoint", data.endpoint], ["serverUrl", data.serverUrl],
     ["endpointUrl", data.endpointUrl], ["remoteRelayEndpointUrl", data.remoteRelayEndpointUrl],
-    ["streamableHttp", data.streamableHttp?.url ?? data.streamableHttp],
-    ["remoteStreamableHttp", data.remoteStreamableHttp?.url ?? data.remoteStreamableHttp],
-    ["localStreamableHttp", data.localStreamableHttp?.url ?? data.localStreamableHttp],
+    ["streamableHttp", data.streamableHttp?.url ?? data.streamableHttp?.endpoint ?? data.streamableHttp],
+    ["remoteStreamableHttp", data.remoteStreamableHttp?.url ?? data.remoteStreamableHttp?.endpoint ?? data.remoteStreamableHttp],
+    ["localStreamableHttp", data.localStreamableHttp?.url ?? data.localStreamableHttp?.endpoint ?? data.localStreamableHttp],
     ["transport", data.transport?.url ?? data.transport?.endpoint],
     ["remoteRelay", data.remoteRelay?.url ?? data.remoteRelay?.endpoint],
     ["relay", data.relay?.url ?? data.relay?.endpoint ?? data.relay],
