@@ -251,6 +251,8 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
     base, model, api_key, backend = _qwen_config()
     has_images = any(turn.attachments for turn in request.history)
     if has_images:
+        if backend == "gradio":
+            raise HTTPException(status_code=503, detail="Image attachments require an OpenAI-compatible vision endpoint; the configured Gradio backend is text-only.")
         vision_model = os.environ.get("QWEN_VISION_MODEL", "").strip()
         if not vision_model:
             raise HTTPException(status_code=503, detail="Image attachments are enabled, but RUS vision is not configured yet. Set QWEN_VISION_MODEL to a vision-capable model on the connected inference endpoint.")
