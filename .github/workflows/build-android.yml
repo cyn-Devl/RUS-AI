@@ -3,6 +3,9 @@ name: Build RUS Android APK
 # APK generation is intentionally held until the v0.0.4 release gate is met.
 # Pull requests run lightweight validation in validate-rus.yml instead.
 on:
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
   push:
     branches:
