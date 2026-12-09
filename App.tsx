@@ -331,8 +331,8 @@ export default function App() {
         return;
       } catch { /* Ordinary JSON/code remains a normal RUS message. */ }
     }
-    const mcpUrl = text.match(/^connect mcp\s+(https?:\/\/\S+)$/i);
-    if (mcpUrl) {
+    const mcpUrl = text.match(/^(?:connect mcp\s+)?(https?:\/\/\S+)$/i);
+    if (mcpUrl && (/^connect mcp/i.test(text) || /(mcp|relay|streamable)/i.test(mcpUrl[1]))) {
       setPrompt("");
       setMcpOpen(true);
       await addMcpInput(mcpUrl[1]);
