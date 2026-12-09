@@ -61,8 +61,8 @@ def get_chat():
 
 @app.get("/health")
 def health():
-    checkpoint = Path(os.environ.get("RUS_CHECKPOINT", "checkpoints/rus-200m.pt"))
-    tokenizer = Path(os.environ.get("RUS_TOKENIZER", "checkpoints/tokenizer-rus-200m.json"))
+    checkpoint = Path(os.environ.get("RUS_CHECKPOINT", "checkpoints/rus-small.pt"))
+    tokenizer = Path(os.environ.get("RUS_TOKENIZER", "checkpoints/tokenizer.json"))
     return {
         "service": "rus-neural-chat",
         "checkpoint_present": checkpoint.is_file(),
