@@ -338,7 +338,7 @@ export default function App() {
       return;
     }
     const chosenAttachments = attachments;
-    const configFile = chosenAttachments.find((item) => item.kind === "file" && item.textContent && /\\.json$/i.test(item.name));
+    const configFile = chosenAttachments.find((item) => item.kind === "file" && item.textContent && /\.json$/i.test(item.name));
     if (configFile?.textContent) {
       try {
         parseMcpInput(configFile.textContent);
