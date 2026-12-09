@@ -31,7 +31,7 @@ export async function removeMcpCredential(id: string): Promise<void> {
 
 function normalizeUrl(value: string): string {
   const raw = value.trim();
-  const match = raw.match(/^(https?):\\/\\/([^/?#]+)([^#]*)$/i);
+  const match = raw.match(/^(https?):\/\/([^/?#]+)([^#]*)$/i);
   if (!match) throw new Error("Enter a valid HTTP or HTTPS MCP endpoint URL.");
   const protocol = match[1].toLowerCase();
   const authority = match[2];
@@ -48,7 +48,7 @@ function normalizeUrl(value: string): string {
     const localHost = hostname === "localhost" || hostname.endsWith(".local") || hostname === "::1" || privateIp;
     if (!localHost) throw new Error("Use HTTPS for remote MCP servers. Unencrypted HTTP is allowed only for local/private-network endpoints.");
   }
-  return (protocol + "://" + authority + match[3]).replace(/\\/$/, "");
+  return (protocol + "://" + authority + match[3]).replace(/\/$/, "");
 }
 
 export function parseMcpInput(input: string): { name: string; url: string } {
