@@ -33,9 +33,16 @@ export default function App() {
     const completeRedirect = async (url: string) => {
       if (!url.startsWith(REDIRECT_URI)) return;
       try {
-        const returned = new URL(url);
-        const code = returned.searchParams.get("code");
-        const authError = returned.searchParams.get("error_description");
+        const query = url.split("?")[1]?.split("#")[0] ?? "";
+        const params: Record<string, string> = {};
+        for (const part of query.split("&")) {
+          if (!part) continue;
+          const [rawKey, ...rawValue] = part.split("=");
+          const decode = (value: string) => decodeURIComponent(value.replace(/\\+/g, " "));
+          params[decode(rawKey)] = decode(rawValue.join("="));
+        }
+        const code = params.code;
+        const authError = params.error_description;
         if (authError) {
           setNotice(authError);
         } else if (code) {
