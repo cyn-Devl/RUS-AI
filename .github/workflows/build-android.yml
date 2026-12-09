@@ -131,7 +131,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: RusAi-V0.0.4-RT-release
-          path: RusAi-V0.0.4-release.apk
+          path: RusAi-V0.0.4-RT-release.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish APK to GitHub Release
