@@ -332,6 +332,17 @@ export default function App() {
       return;
     }
     const chosenAttachments = attachments;
+    const configFile = chosenAttachments.find((item) => item.kind === "file" && item.textContent && /\\.json$/i.test(item.name));
+    if (configFile?.textContent) {
+      try {
+        parseMcpInput(configFile.textContent);
+        setAttachments([]);
+        setPrompt("");
+        setMcpOpen(true);
+        await addMcpInput(configFile.textContent);
+        return;
+      } catch { /* A normal JSON file should remain a regular attachment. */ }
+    }
     const imagePayload = chosenAttachments.filter((item) => item.kind === "image" && item.dataBase64).map((item) => ({ filename: item.name, mime_type: item.mimeType, data_base64: item.dataBase64! }));
     const fileContext = chosenAttachments.filter((item) => item.kind === "file" && item.textContent).map((item) => "\n\n[File: " + item.name + "]\n" + item.textContent).join("").slice(0, 24000);
     const attachmentLabels = chosenAttachments.map((item) => "[Attachment: " + item.name + "]");
