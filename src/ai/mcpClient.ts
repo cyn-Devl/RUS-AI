@@ -82,8 +82,10 @@ export function parseMcpInput(input: string): { name: string; url: string } {
 }
 
 export async function readMcpServers(): Promise<McpServer[]> {
-  try { return JSON.parse((await AsyncStorage.getItem(STORAGE_KEY)) ?? "[]") as McpServer[]; }
-  catch { return []; }
+  try {
+    const stored = JSON.parse((await AsyncStorage.getItem(STORAGE_KEY)) ?? "[]") as McpServer[];
+    return stored.map((server) => ({ ...server, status: "saved" as const, sessionId: undefined }));
+  } catch { return []; }
 }
 export async function saveMcpServer(server: McpServer): Promise<McpServer[]> {
   const current = await readMcpServers();
