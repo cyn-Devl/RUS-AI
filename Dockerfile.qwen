@@ -1,0 +1,7 @@
+# Separate self-hosted Qwen inference process for the RUS API.
+# Deploy this container on a machine with enough RAM; the free RUS gateway is not the model host.
+FROM ghcr.io/ggml-org/llama.cpp:server
+
+EXPOSE 8080
+ENTRYPOINT ["llama-server"]
+CMD ["-hf", "ggml-org/Qwen3-0.6B-GGUF:Q4_0", "--host", "0.0.0.0", "--port", "8080", "--ctx-size", "4096", "--n-gpu-layers", "0", "--alias", "Qwen/Qwen3-0.6B"]
