@@ -264,12 +264,12 @@ export default function App() {
               multiline blurOnSubmit={false} maxLength={6000} returnKeyType="default" />
             <View style={styles.composerActions}>
               <Pressable style={styles.actionButton} onPress={() => {}}><Text style={styles.actionIcon}>＋</Text></Pressable>
-              <Text style={styles.composerHint}>{busy ? "Generating…" : isNeuralEndpointConfigured() ? "RUS · Connected" : "RUS · Offline mode"}</Text><View style={styles.actionSpacer} />
+              <Text style={styles.composerHint}>{busy ? "Generating…" : isNeuralEndpointConfigured() ? "RUS · Connection configured" : "RUS · Offline mode"}</Text><View style={styles.actionSpacer} />
               <Pressable style={[styles.sendButton, (!prompt.trim() || busy) && styles.sendDisabled]} onPress={sendMessage} disabled={!prompt.trim() || busy}><Text style={styles.sendIcon}>↑</Text></Pressable>
             </View>
           </View>
           {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-          <Text style={styles.disclaimer}>{isNeuralEndpointConfigured() ? "RUS response engine configured" : "RUS · Offline mode · RUS response engine not configured"}</Text>
+          <Text style={styles.disclaimer}>{isNeuralEndpointConfigured() ? "Connection settings loaded · send a message to test RUS" : "RUS · Offline mode · RUS response engine not configured"}</Text>
         </View>
       </KeyboardAvoidingView>
       {drawerOpen && <View style={styles.drawerLayer}>
