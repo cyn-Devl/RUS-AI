@@ -42,8 +42,8 @@ def get_chat():
     global _chat, _checkpoint_step
     if _chat is not None:
         return _chat
-    checkpoint = Path(os.environ.get("RUS_CHECKPOINT", "checkpoints/rus-200m.pt"))
-    tokenizer = Path(os.environ.get("RUS_TOKENIZER", "checkpoints/tokenizer-rus-200m.json"))
+    checkpoint = Path(os.environ.get("RUS_CHECKPOINT", "checkpoints/rus-small.pt"))
+    tokenizer = Path(os.environ.get("RUS_TOKENIZER", "checkpoints/tokenizer.json"))
     if not checkpoint.is_file() or not tokenizer.is_file():
         raise HTTPException(status_code=503, detail="A trained RUS checkpoint and its matching tokenizer are not installed.")
     import torch
