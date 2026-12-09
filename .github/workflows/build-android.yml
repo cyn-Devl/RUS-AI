@@ -8,8 +8,8 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - main
       - rus/model-quality-gates
-      - rus/remove-expo-native-android
     tags:
       - "v0.0.4"
 
