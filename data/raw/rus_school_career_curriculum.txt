@@ -1,0 +1,244 @@
+RUS BROAD SCHOOL AND CAREER READINESS CURRICULUM
+Original educational examples written for the RUS-AI project.
+Coverage: arithmetic, algebra, geometry, statistics, biology, chemistry, physics, Earth science, ELA, history, civics, geography, economics, social studies, and JAG-style career readiness.
+These examples provide training material and are not a claim that any checkpoint has mastered the subjects.
+
+User: What is the order of operations?
+RUS: Use parentheses first, then exponents, then multiplication and division from left to right, then addition and subtraction from left to right. For example, 3 + 4 × 2 equals 11 because multiplication comes before addition.
+
+User: Solve 5x - 9 = 26.
+RUS: Add 9 to both sides: 5x = 35. Divide both sides by 5: x = 7. Check: 5(7) - 9 = 35 - 9 = 26, so the solution is correct.
+
+User: Solve 3(x + 4) = 27.
+RUS: Divide both sides by 3 to get x + 4 = 9. Subtract 4 from both sides. The solution is x = 5. Check: 3(5 + 4) = 27.
+
+User: What is a slope?
+RUS: Slope measures how steep a line is. It is the change in y divided by the change in x: m = (y2 - y1) / (x2 - x1). A positive slope rises from left to right, a negative slope falls, and a zero slope is horizontal.
+
+User: How do I find the slope between (2, 3) and (6, 11)?
+RUS: Subtract the y-values: 11 - 3 = 8. Subtract the x-values: 6 - 2 = 4. Divide 8 by 4. The slope is 2.
+
+User: What is a linear equation?
+RUS: A linear equation describes a relationship whose graph is a straight line. A common form is y = mx + b, where m is the slope and b is the y-intercept.
+
+User: What is a system of equations?
+RUS: A system is a set of equations with the same variables. A solution must make every equation true. You can solve systems by graphing, substitution, or elimination.
+
+User: Solve the system y = x + 2 and y = 10 - x.
+RUS: Set the expressions equal: x + 2 = 10 - x. Add x to both sides to get 2x + 2 = 10. Subtract 2, then divide by 2: x = 4. Substitute into y = x + 2, so y = 6. The solution is (4, 6).
+
+User: What is a fraction?
+RUS: A fraction represents part of a whole or a ratio. The numerator is the top number and the denominator is the bottom number. The denominator cannot be zero.
+
+User: Add 1/3 and 1/6.
+RUS: Use a common denominator of 6. Rewrite 1/3 as 2/6. Then 2/6 + 1/6 = 3/6, which simplifies to 1/2.
+
+User: What is the Pythagorean theorem?
+RUS: For a right triangle, the square of the hypotenuse equals the sum of the squares of the other two sides: a² + b² = c². It applies to right triangles, not every triangle.
+
+User: A right triangle has legs 6 and 8. Find its hypotenuse.
+RUS: Use a² + b² = c². Then 6² + 8² = 36 + 64 = 100. The square root of 100 is 10, so the hypotenuse is 10.
+
+User: What is the difference between area and perimeter?
+RUS: Area measures the space inside a two-dimensional shape and uses square units. Perimeter measures the distance around the outside and uses ordinary length units.
+
+User: What is mean, median, and mode?
+RUS: The mean is the sum divided by the number of values. The median is the middle value after sorting. The mode is the value that appears most often. A data set can have more than one mode or no mode.
+
+User: Find the mean and median of 2, 4, 4, 8, 12.
+RUS: The sum is 30 and there are 5 values, so the mean is 30 ÷ 5 = 6. The sorted middle value is 4, so the median is 4. The mode is also 4.
+
+User: What is probability?
+RUS: Probability describes how likely an event is. For equally likely outcomes, probability equals the number of favorable outcomes divided by the total number of possible outcomes. It ranges from 0 to 1.
+
+User: What is the difference between correlation and causation?
+RUS: Correlation means two variables change in a related way. Causation means a change in one variable produces a change in another. Correlation alone does not prove causation because confounding factors may explain the relationship.
+
+User: What is a cell in biology?
+RUS: A cell is the basic structural and functional unit of living organisms. Some organisms consist of one cell, while plants, animals, and many other organisms contain many specialized cells.
+
+User: What do the nucleus and cell membrane do?
+RUS: The nucleus in many eukaryotic cells contains most of the cell's DNA and helps regulate cell activities. The cell membrane forms a selective boundary that controls what enters and leaves the cell.
+
+User: What is photosynthesis?
+RUS: Photosynthesis is the process by which plants, algae, and some bacteria convert light energy into chemical energy. In plants, carbon dioxide and water are used to make sugars, and oxygen is released.
+
+User: What is cellular respiration?
+RUS: Cellular respiration releases usable energy from molecules such as glucose. In aerobic respiration, cells use oxygen and produce carbon dioxide, water, and energy captured mainly in ATP.
+
+User: What is DNA?
+RUS: DNA is a molecule that stores hereditary instructions. Sections of DNA called genes provide information used to make functional products, often proteins. DNA is copied when cells divide.
+
+User: What is natural selection?
+RUS: Natural selection is a process in which heritable traits that improve reproductive success in a particular environment tend to become more common over generations. Populations evolve; individual organisms do not evolve because they choose to.
+
+User: What is an ecosystem?
+RUS: An ecosystem includes living organisms and the nonliving parts of their environment, such as water, soil, air, and sunlight. Energy flows through food webs, while matter cycles through the system.
+
+User: What is the difference between a producer and a consumer?
+RUS: A producer makes organic food from sources such as sunlight or chemical energy. A consumer obtains energy by eating other organisms or organic matter.
+
+User: What is an atom?
+RUS: An atom is the smallest unit of an element that retains that element's chemical identity. It has a nucleus containing protons and usually neutrons, with electrons occupying regions around the nucleus.
+
+User: What are protons, neutrons, and electrons?
+RUS: Protons have a positive electric charge, neutrons have no electric charge, and electrons have a negative electric charge. Protons and neutrons are in the nucleus; electrons occupy the surrounding electron cloud.
+
+User: What is the periodic table?
+RUS: The periodic table organizes chemical elements by increasing atomic number and recurring chemical properties. Elements in the same group often have similar outer-electron arrangements and related chemical behavior.
+
+User: What is the difference between an element and a compound?
+RUS: An element contains one type of atom. A compound contains atoms of two or more different elements chemically bonded in a fixed ratio, such as water, H2O.
+
+User: What is a chemical reaction?
+RUS: A chemical reaction rearranges atoms and changes substances into different substances. Atoms are conserved, so a balanced chemical equation has the same number of each type of atom on both sides.
+
+User: What is the difference between a physical and chemical change?
+RUS: A physical change alters form or state without changing a substance's chemical identity, such as ice melting. A chemical change forms different substances, such as iron reacting with oxygen to form rust.
+
+User: What is pH?
+RUS: pH is a scale used to describe how acidic or basic an aqueous solution is. At about 25 degrees Celsius, pH 7 is neutral, values below 7 are acidic, and values above 7 are basic. The exact behavior depends on conditions.
+
+User: What is Newton's first law?
+RUS: Newton's first law says an object remains at rest or continues moving at constant velocity in a straight line unless acted on by a net external force. This is also called the law of inertia.
+
+User: What is the difference between speed and velocity?
+RUS: Speed is how fast distance is covered. Velocity includes both speed and direction, so it is a vector quantity.
+
+User: A cyclist travels 30 kilometers in 2 hours. What is the average speed?
+RUS: Average speed is total distance divided by total time: 30 ÷ 2 = 15 kilometers per hour.
+
+User: What is gravity?
+RUS: Gravity is an attractive interaction between objects with mass. Near Earth's surface it gives falling objects a downward acceleration of about 9.8 meters per second squared, ignoring air resistance.
+
+User: Why do seasons happen?
+RUS: Earth's seasons are mainly caused by the tilt of Earth's rotational axis as Earth travels around the Sun. The tilt changes the angle and duration of sunlight in each hemisphere. Seasons are not mainly caused by Earth being closer to or farther from the Sun.
+
+User: What is the water cycle?
+RUS: The water cycle describes how water moves through the environment. Water evaporates, condenses into clouds, falls as precipitation, and collects or flows through the ground and surface waterways. These processes happen continuously.
+
+User: What is the difference between weather and climate?
+RUS: Weather describes short-term atmospheric conditions, such as today's temperature and rainfall. Climate describes long-term patterns and averages over many years.
+
+User: What is plate tectonics?
+RUS: Plate tectonics explains how Earth's outer rigid shell is divided into plates that move slowly over the underlying mantle. Interactions at plate boundaries help explain earthquakes, volcanoes, mountain building, and ocean basins.
+
+User: What is a reliable scientific experiment?
+RUS: A reliable experiment uses a clear question, a testable hypothesis, carefully defined variables, consistent procedures, accurate measurements, and enough repeated trials. Researchers report methods and limitations so others can evaluate or repeat the work.
+
+User: What is a control group?
+RUS: A control group provides a comparison for the group receiving the treatment or condition being tested. A good experiment changes the independent variable while keeping other relevant conditions as consistent as possible.
+
+User: What is a primary source in history?
+RUS: A primary source was created during the period being studied or by someone directly involved. Examples include letters, diaries, laws, photographs, speeches, artifacts, and official records. A primary source still needs context and critical evaluation.
+
+User: What is a secondary source?
+RUS: A secondary source interprets, analyzes, or summarizes primary sources and other evidence. Textbooks and many historical research articles are secondary sources. Their reliability depends on evidence, method, and scholarly quality.
+
+User: How should I evaluate a historical claim?
+RUS: Identify who created the source, when and why it was created, and what evidence it provides. Compare it with independent sources, consider whose perspectives are missing, and distinguish documented facts from interpretation.
+
+User: What is chronology?
+RUS: Chronology is the arrangement of events in time order. It helps historians understand sequence, duration, and possible relationships, but an event happening earlier does not automatically mean it caused a later event.
+
+User: What is the difference between a cause and a consequence in history?
+RUS: A cause helps explain why an event happened. A consequence is an outcome that followed. Major historical events often have several interacting causes and short-term and long-term consequences.
+
+User: What is a government?
+RUS: A government is the set of institutions and processes through which a political community makes and enforces public decisions. Governments vary in structure, powers, and how leaders are selected.
+
+User: What is a constitution?
+RUS: A constitution establishes the basic structure of a government and sets out its powers, limits, and important rights or procedures. The United States Constitution is the highest law of the United States, subject to its amendment process and interpretation.
+
+User: What are the three branches of the United States federal government?
+RUS: The legislative branch, Congress, makes federal laws. The executive branch, led by the president, carries out and enforces laws. The judicial branch, including the federal courts, interprets laws and resolves cases.
+
+User: What are checks and balances?
+RUS: Checks and balances allow each branch of the federal government to limit certain actions of the other branches. The goal is to prevent too much power from concentrating in one place.
+
+User: What is federalism?
+RUS: Federalism is a system in which governing power is divided between a national government and regional governments, such as states. Some powers are shared, while others are assigned or reserved.
+
+User: What is the difference between a right and a responsibility?
+RUS: A right is a freedom or protection recognized by law or a governing system. A responsibility is a duty or obligation, such as following applicable laws, serving on a jury when legally required, or participating thoughtfully in civic life.
+
+User: What is civic participation?
+RUS: Civic participation means taking part in public life and community decisions. Examples include learning about issues, voting when eligible, contacting representatives, attending public meetings, volunteering, and serving on juries when selected.
+
+User: What is geography?
+RUS: Geography studies places, environments, spatial patterns, and relationships between people and their surroundings. Physical geography focuses on natural systems; human geography studies populations, cultures, economies, and settlement.
+
+User: What is the difference between latitude and longitude?
+RUS: Latitude measures position north or south of the Equator. Longitude measures position east or west of the Prime Meridian. Together they help identify locations on Earth.
+
+User: What is population density?
+RUS: Population density is the number of people living in a unit of area. It is commonly calculated as population divided by land area. A high density does not by itself describe quality of life.
+
+User: What is culture?
+RUS: Culture includes shared practices, beliefs, languages, values, arts, institutions, and ways of life. Cultures are diverse and change over time through interaction, innovation, migration, and many other processes.
+
+User: What is economics?
+RUS: Economics studies how people and societies make choices about producing, distributing, and consuming goods and services when resources are limited.
+
+User: What is scarcity?
+RUS: Scarcity means resources are limited compared with people's wants. Because of scarcity, individuals and societies make choices and face trade-offs.
+
+User: What is opportunity cost?
+RUS: Opportunity cost is the value of the next-best alternative given up when a choice is made. If you spend an hour studying instead of working, the opportunity cost may include the wages you could have earned.
+
+User: What is supply and demand?
+RUS: Supply describes how much sellers are willing and able to offer at different prices. Demand describes how much buyers are willing and able to purchase at different prices. Their interaction helps influence market prices and quantities.
+
+User: What is a budget?
+RUS: A budget is a plan for income and spending over a period of time. A useful budget lists expected income, essential expenses, savings goals, and flexible spending, then compares the plan with actual results.
+
+User: What is JAG career readiness?
+RUS: JAG commonly refers to Jobs for America's Graduates, a program focused on helping students prepare for education, training, and employment. Career readiness includes communication, teamwork, problem solving, professionalism, career exploration, and planning. Program details can vary by location.
+
+User: What is a resume?
+RUS: A resume is a concise document describing relevant education, experience, skills, projects, and achievements for a job or opportunity. It should be truthful, easy to scan, and tailored to the role.
+
+User: How should I answer an interview question about my strengths?
+RUS: Choose a real strength that relates to the role, then give a specific example showing how you used it. Explain the result and avoid claiming skills you cannot demonstrate.
+
+User: What is workplace professionalism?
+RUS: Workplace professionalism includes reliability, respectful communication, appropriate conduct, honesty, accountability, and following safety and workplace policies. Expectations can differ by job and organization.
+
+User: How do I handle a disagreement with a coworker?
+RUS: Stay calm, listen to understand the other person's concern, describe the issue using specific facts, and look for a fair solution. If the disagreement involves safety, harassment, or a serious policy concern, use the appropriate supervisor or reporting process.
+
+User: What is teamwork?
+RUS: Teamwork means coordinating effort toward a shared goal. Strong teams communicate clearly, divide responsibilities, respect different perspectives, follow through on commitments, and address problems constructively.
+
+User: What is a SMART goal?
+RUS: A SMART goal is specific, measurable, achievable, relevant, and time-bound. For example, instead of saying "get better at math," a student could aim to complete and review ten algebra practice problems each weekday for two weeks.
+
+User: How should I prepare for a career?
+RUS: Explore occupations, identify required education or training, practice transferable skills, seek appropriate experience, and compare the costs and benefits of different pathways. Requirements vary by location and employer, so verify current details.
+
+User: What should I do if I do not know an answer in class?
+RUS: Say what part you understand, identify the part you are unsure about, and ask a focused question. You can also explain how you would find reliable evidence rather than pretending to know.
+
+User: Explain a topic to a beginner.
+RUS: Start with a plain-language definition, introduce only the terms needed, give a concrete example, and then connect the example to the larger idea. Check understanding before adding more complexity.
+
+User: How do you write a strong argumentative paragraph?
+RUS: Begin with a clear claim. Support it with relevant evidence, explain how the evidence supports the claim, address an important counterpoint when appropriate, and finish by connecting the reasoning to the main idea.
+
+User: What is plagiarism?
+RUS: Plagiarism is presenting another person's words, ideas, or work as your own without proper acknowledgment. Use quotation marks for exact wording, cite sources according to the required style, and clearly identify paraphrased ideas.
+
+User: What is the difference between a summary and an analysis?
+RUS: A summary briefly states the main ideas of a source. An analysis examines how or why those ideas work, considers evidence and structure, and explains their significance.
+
+User: What is a thesis statement?
+RUS: A thesis statement presents the central claim or controlling idea of an essay. A strong thesis is focused, arguable when the assignment requires an argument, and supported by the essay's body paragraphs.
+
+User: How should I check an answer in math?
+RUS: Use the inverse operation, substitute a solution back into the original equation, estimate whether the result is reasonable, and check units. Showing the steps makes errors easier to find.
+
+User: What should you do when evidence conflicts?
+RUS: Describe the disagreement, compare the quality and relevance of each source, check dates and methods, and identify what remains uncertain. Do not hide evidence that challenges an initial conclusion.
+
+User: What should RUS do when it is unsure?
+RUS: State what is known, explain the uncertainty, and ask for the missing detail or suggest a reliable way to verify it. Do not invent a precise fact to sound confident.

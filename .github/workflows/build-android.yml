@@ -1,28 +1,17 @@
 name: Build RUS Android APK
 
 on:
-  workflow_dispatch:
   pull_request:
     branches:
       - main
-    paths:
-      - "App.tsx"
-      - "app.json"
-      - "package.json"
-      - "src/**"
-      - ".github/workflows/build-android.yml"
+      - rus/model-quality-gates
+  workflow_dispatch:
   push:
     branches:
       - main
+      - rus/model-quality-gates
     tags:
-      - "v*"
-    paths:
-      - "App.tsx"
-      - "app.json"
-      - "package.json"
-      - "package-lock.json"
-      - "src/**"
-      - ".github/workflows/build-android.yml"
+      - "v0.0.4"
 
 permissions:
   contents: write
@@ -31,33 +20,100 @@ jobs:
   build:
     name: Build RUS Android APK
     runs-on: ubuntu-latest
+    env:
+      RUS_API_URL: ${{ secrets.RUS_API_URL }}
+      RUS_API_TOKEN: ${{ secrets.RUS_API_TOKEN }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
+      - name: Verify RUS API build configuration
+        run: |
+          test -n "$RUS_API_URL" || { echo "Missing RUS_API_URL repository secret."; exit 1; }
+          test -n "$RUS_API_TOKEN" || { echo "Missing RUS_API_TOKEN repository secret."; exit 1; }
       - name: Install JavaScript dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
+      - name: Type-check TypeScript
+        run: npm run typecheck
+      - name: Test offline RUS conversation replies
+        run: npm run test:local-replies
+      - name: Generate bare React Native Android project
+        run: |
+          npx @react-native-community/cli@20.0.0 init RUSNative --version 0.81.5 --directory .native-scaffold --skip-install --skip-git-init
+          cp -R .native-scaffold/android ./android
+          rm -rf .native-scaffold
+      - name: Configure RUS Android identity and deep link
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
 
+          gradle = Path("android/app/build.gradle")
+          source = gradle.read_text()
+          source = re.sub(r'namespace\s+"[^"]+"', 'namespace "com.cyndevl.rus"', source, count=1)
+          source = re.sub(r'applicationId\s+"[^"]+"', 'applicationId "com.cyndevl.rus"', source, count=1)
+          source = re.sub(r'versionCode\s+\d+', 'versionCode 7', source, count=1)
+          source = re.sub(r'versionName\s+"[^"]+"', 'versionName "0.0.4"', source, count=1)
+          config_line = 'apply from: project(\':react-native-config\').projectDir.getPath() + "/dotenv.gradle"\n'
+          if config_line not in source:
+              source = config_line + source
+          gradle.write_text(source)
+
+          import xml.etree.ElementTree as ET
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          android_ns = "{http://schemas.android.com/apk/res/android}"
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          main_activity = next(
+              (node for node in root.findall(".//activity")
+               if node.get(android_ns + "name", "").endswith("MainActivity")),
+              None,
+          )
+          if main_activity is None:
+              names = [node.get(android_ns + "name", "") for node in root.findall(".//activity")]
+              raise SystemExit("Could not find MainActivity; found activities: " + repr(names))
+          if not any(
+              data.get(android_ns + "scheme") == "rusai"
+              for intent in main_activity.findall("intent-filter")
+              for data in intent.findall("data")
+          ):
+              intent = ET.SubElement(main_activity, "intent-filter")
+              ET.SubElement(intent, "action", {android_ns + "name": "android.intent.action.VIEW"})
+              ET.SubElement(intent, "category", {android_ns + "name": "android.intent.category.DEFAULT"})
+              ET.SubElement(intent, "category", {android_ns + "name": "android.intent.category.BROWSABLE"})
+              ET.SubElement(intent, "data", {
+                  android_ns + "scheme": "rusai",
+                  android_ns + "host": "auth",
+                  android_ns + "pathPrefix": "/callback",
+              })
+          tree.write(manifest, encoding="utf-8", xml_declaration=True)
+
+          for path in Path("android").rglob("*"):
+              if path.is_file() and path.suffix in {".kt", ".java", ".xml", ".gradle"}:
+                  try:
+                      value = path.read_text()
+                  except UnicodeDecodeError:
+                      continue
+                  path.write_text(value.replace("com.rusnative", "com.cyndevl.rus").replace("RUSNative", "RUS"))
+          PY
       - name: Download RUS mascot asset
         run: |
           mkdir -p assets
           curl --fail --location --retry 3 "https://cdn.phototourl.com/anon/2026-12-06-673a4170-1b5e-47c3-bc13-a7163cd95300.png" --output assets/rus-crab.png
           file assets/rus-crab.png
-
-      - name: Generate native Android project
-        run: npx expo prebuild --platform android --no-install --non-interactive
-
+      - name: Configure RUS API environment
+        run: |
+          printf 'RUS_API_URL="%s"\nRUS_API_TOKEN="%s"\n' "$RUS_API_URL" "$RUS_API_TOKEN" > .env
       - name: Build installable Android release APK
         run: |
           chmod +x android/gradlew
@@ -65,23 +121,20 @@ jobs:
           ./gradlew assembleRelease --no-daemon
           cd ..
           test -s android/app/build/outputs/apk/release/app-release.apk
-          unzip -l android/app/build/outputs/apk/release/app-release.apk | grep -E 'assets/index.android.bundle|assets/.*bundle'
-
+          unzip -l android/app/build/outputs/apk/release/app-release.apk | grep 'assets/index.android.bundle'
       - name: Name APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk RusAi-V0.0.3-release.apk
-
+        run: cp android/app/build/outputs/apk/release/app-release.apk RusAi-V0.0.4-release.apk
       - name: Upload APK as workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RusAi-V0.0.3-release
-          path: RusAi-V0.0.3-release.apk
+          name: RusAi-V0.0.4-release
+          path: RusAi-V0.0.4-release.apk
           if-no-files-found: error
           retention-days: 30
-
       - name: Publish APK to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: RusAi-V0.0.3-release.apk
+          files: RusAi-V0.0.4-release.apk
           name: RUS ${{ github.ref_name }}
           generate_release_notes: true

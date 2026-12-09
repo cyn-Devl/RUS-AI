@@ -7,6 +7,8 @@ on:
       - "rus_model/**"
       - "data/**"
       - "requirements-model.txt"
+      - "requirements-api.txt"
+      - "qwen-space/**"
       - ".github/workflows/test-rus.yml"
   pull_request:
     paths:
@@ -15,6 +17,10 @@ on:
       - "requirements-model.txt"
       - ".github/workflows/test-rus.yml"
   workflow_dispatch:
+
+concurrency:
+  group: rus-model-tests-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -28,11 +34,51 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install model dependencies
-        run: python -m pip install --upgrade pip && python -m pip install -r requirements-model.txt
+      - name: Install CPU PyTorch and model dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4.0"
+          python -m pip install -r requirements-model.txt
+      - name: Syntax-check RUS API
+        run: python -m py_compile rus_model/api.py qwen-space/app.py
       - name: Test tokenizer and model
-        run: python -m rus_model.smoke_test
+        run: |
+          python -m rus_model.smoke_test
+          python -m rus_model.tokenizer_test
+      - name: Verify model weights can learn a simple pattern
+        run: python -m rus_model.learning_test
       - name: Test complete training pipeline
         run: python -m rus_model.pipeline_test
+      - name: Test resumable optimizer and RNG checkpoints
+        run: python -m rus_model.train_recovery_test
+      - name: Test neural multi-turn chat and persistent memory
+        run: |
+          python -m rus_model.chat_test
+          python -m rus_model.session_store_test
+          python -m rus_model.evaluate_test
+      - name: Validate model family tier profiles
+        run: python -m rus_model.tier_test
+      - name: Validate held-out benchmark
+        run: python -m rus_model.benchmark_test
+      - name: Test OASST1 importer
+        run: python -m rus_model.import_oasst1_test
+      - name: Test WordNet lexical importer
+        run: python -m rus_model.import_wordnet_test
+      - name: Test Open American National Corpus importer
+        run: python -m rus_model.import_oanc_test
+      - name: Test Open English Wordnet 2025 importer
+        run: python -m rus_model.import_open_english_wordnet_test
+      - name: Test Webster dictionary importer
+        run: python -m rus_model.import_websters_dictionary_test
+      - name: Test original English foundations curriculum
+        run: python -m rus_model.import_english_foundations_test
+      - name: Test training corpus preparation
+        run: python -m rus_model.prepare_data_test
+      - name: Test generated-output readability gate
+        run: python -m rus_model.quality_gate_test
+      - name: Test training corpus audit
+        run: python -m rus_model.audit_corpus_test
+      - name: Test training stages and readiness estimator
+        run: python -m rus_model.training_readiness_test
       - name: Validate documented training data
         run: python -m rus_model.prepare_data --min-bytes 10000

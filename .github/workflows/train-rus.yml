@@ -4,17 +4,23 @@ on:
   workflow_dispatch:
     inputs:
       steps:
-        description: Training steps (CPU runner; default 1000)
+        description: Training steps (CPU runner; default 10000)
         required: true
-        default: "1000"
+        default: "10000"
+
+concurrency:
+  group: rus-training-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   train:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    env:
+      PYTHONUNBUFFERED: "1"
+    timeout-minutes: 360
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -22,61 +28,102 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install PyTorch
-        run: python -m pip install --upgrade pip && python -m pip install -r requirements-model.txt
+      - name: Install CPU PyTorch and model dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4.0"
+          python -m pip install -r requirements-model.txt
       - name: Check tokenizer and model
         run: python -m rus_model.smoke_test
+      - name: Validate training and evaluation code
+        run: |
+          python -m rus_model.pipeline_test
+          python -m rus_model.chat_test
+          python -m rus_model.tier_test
+          python -m rus_model.benchmark_test
+          python -m rus_model.import_oasst1_test
+          python -m rus_model.import_wordnet_test
+          python -m rus_model.import_english_foundations_test
+          python -m rus_model.prepare_data_test
+          python -m rus_model.quality_gate_test
+      - name: Generate original English foundations curriculum
+        run: python -m rus_model.import_english_foundations
+      - name: Import Princeton WordNet English lexical definitions
+        run: python -m rus_model.import_wordnet --max-examples 100000
+      - name: Verify WordNet training data
+        run: test -s data/raw/wordnet_3_0_en.txt
+      - name: Import reviewed, licensed OpenAssistant conversations
+        run: python -m rus_model.import_oasst1 --min-review-count 2
       - name: Verify and prepare permitted training corpus
-        run: python -m rus_model.prepare_data --min-bytes 10000
+        run: |
+          test -s data/raw/oasst1_en_filtered.txt
+          test "$(wc -c < data/raw/oasst1_en_filtered.txt)" -ge 50000
+          python -m rus_model.prepare_data --min-bytes 150000
+          python -u -m rus_model.audit_corpus --input data/train.txt --output evaluation/corpus-audit.json --min-bytes 500000 --min-documents 500 --min-assistant-turns 1000 --min-unique-words 5000 --max-duplicate-ratio 0.10
       - name: Train RUS from random initialization
         run: >-
-          python -m rus_model.train
+          python -u -m rus_model.train
           --steps "${{ inputs.steps }}"
-          --batch-size 8
-          --context 192
-          --vocab-size 512
-          --width 128
-          --layers 4
-          --heads 4
-          --eval-interval 100
+          --batch-size 2
+          --context 1024
+          --vocab-size 1024
+          --tokenizer-bytes 150000
+          --width 256
+          --layers 8
+          --heads 8
+          --eval-interval 250
+          --progress-interval 10
           --warmup-steps 75
           --output checkpoints/rus-small.pt
           --tokenizer-output checkpoints/tokenizer.json
-      - name: Generate a clean sample from the trained checkpoint
+      - name: Generate a neural RUS conversation sample
         run: >-
-          python -m rus_model.generate
+          python -m rus_model.chat
           --checkpoint checkpoints/rus-small.pt
           --tokenizer checkpoints/tokenizer.json
-          --prompt "User: What can you help me with? RUS:"
-          --tokens 180
-          --temperature 0.7
-          --top-k 30
-          --top-p 0.9 > rus-sample.txt
-      - name: Export ONNX model and verify runtime parity
+          --once "What can you help me with?"
+          --max-new-tokens 180 > rus-sample.txt
+      - name: Generate a real multi-turn neural conversation
         run: >-
-          python -m rus_model.export_onnx
+          python -m rus_model.chat
           --checkpoint checkpoints/rus-small.pt
           --tokenizer checkpoints/tokenizer.json
-          --output artifacts/rus-model.onnx
-          --manifest artifacts/rus-model.json
+          --conversation "I am learning Python. I know variables and print statements."
+          "Why should I learn conditionals?"
+          --max-new-tokens 100 > rus-conversation.txt
       - name: Run repeatable evaluation prompts
         run: >-
           python -m rus_model.evaluate
           --checkpoint checkpoints/rus-small.pt
           --tokenizer checkpoints/tokenizer.json
-          --output evaluation/rus-evaluation.txt
-          --tokens 100
+          --output evaluation/rus-benchmark.jsonl
+          --tokens 140
           --seed 2026
-      - name: Upload model, tokenizer, and evaluation
+      - name: Reject obviously unreadable generated output
+        run: python -m rus_model.quality_gate --sample rus-sample.txt --conversation rus-conversation.txt --benchmark evaluation/rus-benchmark.jsonl
+      - name: Commit verified PyTorch checkpoint for Render deployment
+        run: |
+          test -s checkpoints/rus-small.pt
+          test -s checkpoints/tokenizer.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add checkpoints/rus-small.pt checkpoints/tokenizer.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Add quality-gated RUS neural checkpoint"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo "Checkpoint files are unchanged."
+          fi
+      - name: Upload PyTorch model and evaluation
         uses: actions/upload-artifact@v4
         with:
           name: rus-training-results
           path: |
             checkpoints/rus-small.pt
             checkpoints/tokenizer.json
-            artifacts/rus-model.onnx
-            artifacts/rus-model.json
             rus-sample.txt
-            evaluation/rus-evaluation.txt
+            rus-conversation.txt
+            evaluation/rus-benchmark.jsonl
+            evaluation/corpus-audit.json
           if-no-files-found: error
           retention-days: 14

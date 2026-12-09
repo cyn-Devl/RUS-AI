@@ -32,6 +32,8 @@ def main():
     args = parser.parse_args()
 
     checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
+    if checkpoint.get("format_version") != 5 or checkpoint.get("architecture_version") != RUSModel.ARCHITECTURE_VERSION:
+        raise SystemExit("Checkpoint architecture is incompatible with this RUS runtime; retrain with the current model code.")
     tokenizer = ByteBPETokenizer.load(args.tokenizer)
     config = checkpoint["config"]
     if tokenizer.vocab_size != config["vocab_size"]:
@@ -75,9 +77,10 @@ def main():
         raise SystemExit(f"ONNX parity check failed; maximum absolute error: {max_error:.8g}")
 
     manifest = {
-        "format_version": 1,
+        "format_version": 2,
+        "architecture_version": RUSModel.ARCHITECTURE_VERSION,
         "model_file": output_path.name,
-        "model_family": "RUS decoder-only Transformer",
+        "model_family": "RUS RMSNorm + SwiGLU decoder-only Transformer",
         "checkpoint_step": int(checkpoint.get("step", 0)),
         "validation_loss": float(checkpoint.get("validation_loss", 0.0)),
         "vocab_size": int(config["vocab_size"]),
@@ -86,7 +89,8 @@ def main():
         "layers": int(config["layers"]),
         "heads": int(config["heads"]),
         "tokenizer_file": Path(args.tokenizer).name,
-        "tokenizer_version": 1,
+        "tokenizer_version": 2,
+        "pad_token_id": int(tokenizer.PAD_TOKEN_ID),
         "verified_max_absolute_error": max_error,
         "runtime": "ONNX Runtime CPU",
     }

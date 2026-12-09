@@ -1,19 +1,25 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View } from "react-native";
-import * as WebBrowser from "expo-web-browser";
-import { makeRedirectUri } from "expo-auth-session";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { ActivityIndicator, Animated, Easing, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, Linking, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./src/lib/supabase";
+import { getPreviewReply } from "./src/ai/localReply";
+import { isNeuralEndpointConfigured, requestNeuralReply } from "./src/ai/neuralClient";
+import { deleteGuestChat, readGuestChats, upsertGuestChat, type GuestConversation } from "./src/ai/chatMemory";
+import { handlePersonalMemory, readPersonalFacts } from "./src/ai/personalMemory";
 
-WebBrowser.maybeCompleteAuthSession();
 const RUS_ICON = require("./assets/rus-crab.png");
-const REDIRECT_URI = makeRedirectUri({ scheme: "rusai", path: "auth/callback" });
+const REDIRECT_URI = "rusai://auth/callback";
 
 type Message = { id: string; role: "user" | "rus"; text: string };
 type Conversation = { id: string; title: string; updated_at: string };
 
 export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [booting, setBooting] = useState(true);
+  const { width: screenWidth } = useWindowDimensions();
+  const drawerWidth = Math.min(screenWidth * 0.88, 360);
+  const drawerX = useRef(new Animated.Value(-drawerWidth)).current;
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -24,7 +30,44 @@ export default function App() {
   const messagesRef = useRef<ScrollView>(null);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const completeRedirect = async (url: string) => {
+      if (!url.startsWith(REDIRECT_URI)) return;
+      try {
+        const query = url.split("?")[1]?.split("#")[0] ?? "";
+        const params: Record<string, string> = {};
+        for (const part of query.split("&")) {
+          if (!part) continue;
+          const [rawKey, ...rawValue] = part.split("=");
+          const decode = (value: string) => decodeURIComponent(value.replace(/\\+/g, " "));
+          params[decode(rawKey)] = decode(rawValue.join("="));
+        }
+        const code = params.code;
+        const authError = params.error_description;
+        if (authError) {
+          setNotice(authError);
+        } else if (code) {
+          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          if (error) setNotice(error.message);
+        } else {
+          setNotice("Google didn't return an authorization code.");
+        }
+      } catch {
+        setNotice("Couldn't complete Google sign-in.");
+      } finally {
+        setBusy(false);
+      }
+    };
+    const subscription = Linking.addEventListener("url", ({ url }) => {
+      void completeRedirect(url);
+    });
+    void Linking.getInitialURL().then((url) => {
+      if (url) void completeRedirect(url);
+    });
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session)).finally(() => setBooting(false));
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
       setActiveConversation(null);
@@ -35,8 +78,20 @@ export default function App() {
     return () => data.subscription.unsubscribe();
   }, []);
 
+  function closeDrawer() { Animated.timing(drawerX, { toValue: -drawerWidth, duration: 220, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => setDrawerOpen(false)); }
+
   useEffect(() => {
-    if (!session) { setConversations([]); return; }
+    Animated.timing(drawerX, { toValue: drawerOpen ? 0 : -drawerWidth, duration: drawerOpen ? 280 : 220, easing: drawerOpen ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic), useNativeDriver: true }).start();
+  }, [drawerOpen, drawerWidth, drawerX]);
+
+  useEffect(() => {
+    if (!session) {
+      let cancelled = false;
+      void readGuestChats(AsyncStorage).then((chats) => {
+        if (!cancelled) setConversations(chats.map(({ id, title, updated_at }) => ({ id, title, updated_at })));
+      });
+      return () => { cancelled = true; };
+    }
     let cancelled = false;
     void (async () => {
       const { data, error } = await supabase.from("conversations")
@@ -49,12 +104,14 @@ export default function App() {
   }, [session]);
 
   useEffect(() => {
-    if (!session || !activeConversation) {
-      if (!activeConversation) setMessages([]);
-      return;
-    }
+    if (!activeConversation) { setMessages([]); return; }
     let cancelled = false;
     void (async () => {
+      if (!session) {
+        const chats = await readGuestChats(AsyncStorage);
+        if (!cancelled) setMessages(chats.find((chat) => chat.id === activeConversation)?.messages ?? []);
+        return;
+      }
       const { data, error } = await supabase.from("messages")
         .select("id,role,content").eq("conversation_id", activeConversation)
         .order("created_at", { ascending: true });
@@ -74,20 +131,15 @@ export default function App() {
       options: { redirectTo: REDIRECT_URI, skipBrowserRedirect: true }
     });
     if (error || !data.url) {
-      setNotice(error?.message ?? "Google sign-in couldn't start."); setBusy(false); return;
+      setNotice(error?.message ?? "Google sign-in couldn't start.");
+      setBusy(false);
+      return;
     }
-    const result = await WebBrowser.openAuthSessionAsync(data.url, REDIRECT_URI);
-    if (result.type === "success") {
-      const returned = new URL(result.url);
-      const code = returned.searchParams.get("code");
-      const authError = returned.searchParams.get("error_description");
-      if (authError) setNotice(authError);
-      else if (code) {
-        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-        if (exchangeError) setNotice(exchangeError.message);
-      } else setNotice("Google didn't return an authorization code.");
-    } else if (result.type === "cancel" || result.type === "dismiss") {
-      setNotice("Sign-in was cancelled.");
+    try {
+      await Linking.openURL(data.url);
+      setNotice("Finish signing in in your browser. RUS will return here automatically.");
+    } catch {
+      setNotice("Couldn't open the Google sign-in page.");
     }
     setBusy(false);
   }
@@ -96,22 +148,56 @@ export default function App() {
     setBusy(true);
     const { error } = await supabase.auth.signOut();
     if (error) setNotice(error.message);
-    setDrawerOpen(false); setBusy(false);
+    closeDrawer(); setBusy(false);
   }
 
   function newConversation() {
-    setActiveConversation(null); setMessages([]); setPrompt(""); setNotice(""); setDrawerOpen(false);
+    setActiveConversation(null); setMessages([]); setPrompt(""); setNotice(""); closeDrawer();
   }
 
   async function sendMessage() {
     const text = prompt.trim();
     if (!text || busy) return;
+    setBusy(true); setNotice("");
     if (!session) {
-      setNotice("Sign in with Google to save chats to your account.");
-      setDrawerOpen(true);
+      const conversationId = activeConversation ?? "guest-" + Date.now();
+      const existing = (await readGuestChats(AsyncStorage)).find((chat) => chat.id === conversationId);
+      const userMessage = { id: "user-" + Date.now(), role: "user" as const, text };
+      const history = [...(existing?.messages ?? messages), userMessage];
+      const memoryReply = await handlePersonalMemory(text, AsyncStorage);
+      const savedFacts = await readPersonalFacts(AsyncStorage);
+      let neuralWarning = "";
+      let reply = memoryReply ?? getPreviewReply(text, history, savedFacts);
+      if (!memoryReply && isNeuralEndpointConfigured()) {
+        try {
+          const neural = await requestNeuralReply(history.map(({ role, text: content }) => ({ role, text: content })));
+          if (neural) reply = neural.reply;
+        } catch (error) {
+          neuralWarning = error instanceof Error ? "Neural model unavailable; showing offline preview. " + error.message : "Neural model unavailable; showing offline preview.";
+        }
+      }
+      const assistantMessage = { id: "rus-" + Date.now(), role: "rus" as const, text: reply };
+      const updatedAt = new Date().toISOString();
+      const chat: GuestConversation = {
+        id: conversationId,
+        title: existing?.title ?? (text.slice(0, 48) || "New chat"),
+        updated_at: updatedAt,
+        messages: [...history, assistantMessage]
+      };
+      try {
+        const chats = await upsertGuestChat(AsyncStorage, chat);
+        setConversations(chats.map(({ id, title, updated_at }) => ({ id, title, updated_at })));
+        setActiveConversation(conversationId);
+        setMessages(chat.messages);
+        setPrompt("");
+        setNotice(neuralWarning || "Saved on this device. Sign in to sync chats across devices.");
+      } catch {
+        setMessages((current) => [...current, userMessage, assistantMessage]);
+        setNotice("RUS replied, but this chat couldn't be saved on this device.");
+      }
+      setBusy(false);
       return;
     }
-    setBusy(true); setNotice("");
     let conversationId = activeConversation;
     if (!conversationId) {
       const { data, error } = await supabase.from("conversations")
@@ -132,16 +218,51 @@ export default function App() {
     const title = text.slice(0, 48) || "New chat";
     await supabase.from("conversations").update({ title, updated_at: updatedAt }).eq("id", conversationId);
     setConversations((current) => current.map((c) => c.id === conversationId ? { ...c, title, updated_at: updatedAt } : c));
-    setNotice("Message saved. RUS's response engine still needs to be connected.");
+    const memoryReply = await handlePersonalMemory(text, AsyncStorage);
+    const savedFacts = await readPersonalFacts(AsyncStorage);
+    const currentHistory = [...messages, { id: "pending-user", role: "user" as const, text }];
+    let neuralWarning = "";
+    let reply = memoryReply ?? getPreviewReply(text, currentHistory, savedFacts);
+    if (!memoryReply && isNeuralEndpointConfigured()) {
+      try {
+        const neural = await requestNeuralReply(currentHistory.map(({ role, text: content }) => ({ role, text: content })), session?.access_token);
+        if (neural) reply = neural.reply;
+      } catch (error) {
+        neuralWarning = error instanceof Error ? "Neural model unavailable; showing offline preview. " + error.message : "Neural model unavailable; showing offline preview.";
+      }
+    }
+    const { data: assistantSaved, error: assistantError } = await supabase.from("messages")
+      .insert({ conversation_id: conversationId, role: "assistant", content: reply })
+      .select("id,role,content").single();
+
+    if (assistantError || !assistantSaved) {
+      setMessages((current) => [...current, { id: "rus-" + Date.now(), role: "rus", text: reply }]);
+      setNotice("RUS replied, but the reply couldn't be synced to your saved chat.");
+    } else {
+      setMessages((current) => [...current, {
+        id: assistantSaved.id, role: "rus", text: assistantSaved.content
+      }]);
+      setNotice(neuralWarning);
+    }
     setBusy(false);
   }
 
   async function deleteConversation(id: string) {
+    if (!session) {
+      try {
+        const chats = await deleteGuestChat(AsyncStorage, id);
+        setConversations(chats.map(({ id: chatId, title, updated_at }) => ({ id: chatId, title, updated_at })));
+        if (activeConversation === id) newConversation();
+      } catch { setNotice("Couldn't delete that chat."); }
+      return;
+    }
     const { error } = await supabase.from("conversations").delete().eq("id", id);
     if (error) { setNotice("Couldn't delete that chat."); return; }
     setConversations((current) => current.filter((c) => c.id !== id));
     if (activeConversation === id) newConversation();
   }
+
+  if (booting) return <View style={styles.loadingScreen}><StatusBar barStyle="light-content" backgroundColor="#050507" /><Image source={RUS_ICON} style={styles.loadingMascot} /><Text style={styles.loadingBrand}>RUS</Text><ActivityIndicator size="small" color="#E8E8EF" style={{ marginTop: 26 }} /><Text style={styles.loadingCaption}>Preparing your space…</Text></View>;
 
   return (
     <View style={styles.root}>
@@ -153,7 +274,7 @@ export default function App() {
         {session ? <Pressable style={styles.accountButton} onPress={() => setDrawerOpen(true)}><Text style={styles.accountInitial}>{(session.user.email ?? "R")[0].toUpperCase()}</Text></Pressable> :
           <Pressable style={styles.signInTop} onPress={signIn} disabled={busy}><Text style={styles.signInTopText}>Sign in</Text></Pressable>}
       </View>
-      <KeyboardAvoidingView style={styles.content} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+      <KeyboardAvoidingView style={styles.content} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView ref={messagesRef} style={styles.messages} contentContainerStyle={messages.length ? styles.messageList : styles.welcome}
           keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
           onContentSizeChange={() => messagesRef.current?.scrollToEnd({ animated: true })}>
@@ -172,17 +293,17 @@ export default function App() {
               multiline blurOnSubmit={false} maxLength={6000} returnKeyType="default" />
             <View style={styles.composerActions}>
               <Pressable style={styles.actionButton} onPress={() => {}}><Text style={styles.actionIcon}>＋</Text></Pressable>
-              <Text style={styles.composerHint}>{busy ? "Connecting…" : "RUS is learning"}</Text><View style={styles.actionSpacer} />
+              <Text style={styles.composerHint}>{busy ? "Generating…" : isNeuralEndpointConfigured() ? "RUS · Connection configured" : "RUS · Offline mode"}</Text><View style={styles.actionSpacer} />
               <Pressable style={[styles.sendButton, (!prompt.trim() || busy) && styles.sendDisabled]} onPress={sendMessage} disabled={!prompt.trim() || busy}><Text style={styles.sendIcon}>↑</Text></Pressable>
             </View>
           </View>
           {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-          <Text style={styles.disclaimer}>RUS preview · AI connection coming next</Text>
+          <Text style={styles.disclaimer}>{isNeuralEndpointConfigured() ? "Connection settings loaded · send a message to test RUS" : "RUS · Offline mode · RUS response engine not configured"}</Text>
         </View>
       </KeyboardAvoidingView>
       {drawerOpen && <View style={styles.drawerLayer}>
-        <Pressable style={styles.scrim} onPress={() => setDrawerOpen(false)} />
-        <View style={styles.drawer}>
+        <Pressable style={styles.scrim} onPress={closeDrawer} />
+        <Animated.View style={[styles.drawer, { width: drawerWidth, transform: [{ translateX: drawerX }] }]}>
           <View style={styles.drawerBrand}><Image source={RUS_ICON} style={styles.drawerMascot} /><Text style={styles.drawerTitle}>RUS</Text><Text style={styles.drawerVersion}>Personal AI · Preview</Text></View>
           {session ? <View style={styles.profileCard}>
             <Text style={styles.profileName}>{session.user.user_metadata?.full_name ?? "Signed in"}</Text>
@@ -195,39 +316,39 @@ export default function App() {
           <Text style={styles.historyLabel}>SAVED CONVERSATIONS</Text>
           <ScrollView style={styles.historyList}>
             {conversations.map((c) => <View key={c.id} style={styles.historyRow}>
-              <Pressable style={styles.historyOpen} onPress={() => { setActiveConversation(c.id); setDrawerOpen(false); }}>
+              <Pressable style={styles.historyOpen} onPress={() => { setActiveConversation(c.id); closeDrawer(); }}>
                 <Text numberOfLines={1} style={styles.historyTitle}>{c.title}</Text>
               </Pressable>
               <Pressable style={styles.historyDelete} onPress={() => deleteConversation(c.id)}><Text style={styles.historyDeleteText}>×</Text></Pressable>
             </View>)}
             {session && conversations.length === 0 ? <Text style={styles.emptyHistory}>Your saved chats will appear here.</Text> : null}
-            {!session ? <Text style={styles.emptyHistory}>Sign in to sync chats across devices.</Text> : null}
+            {!session ? <Text style={styles.emptyHistory}>Your chats are saved on this device. Sign in to sync across devices.</Text> : null}
           </ScrollView>
           <View style={styles.drawerBottom}><Text style={styles.statusLabel}>SYSTEM STATUS</Text><Text style={styles.statusValue}>●  Ready</Text>
-            <Pressable style={styles.drawerItem} onPress={() => setDrawerOpen(false)}><Text style={styles.drawerItemText}>⚙   Settings</Text></Pressable>
+            <Pressable style={styles.drawerItem} onPress={() => closeDrawer()}><Text style={styles.drawerItemText}>⚙   Settings</Text></Pressable>
           </View>
-        </View>
+        </Animated.View>
       </View>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root:{flex:1,backgroundColor:"#000"},topBar:{height:58,paddingHorizontal:12,flexDirection:"row",alignItems:"center",borderBottomWidth:1,borderBottomColor:"#111114"},
+  root:{flex:1,backgroundColor:"#050507",paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0},loadingScreen:{flex:1,backgroundColor:"#050507",alignItems:"center",justifyContent:"center",padding:28},loadingMascot:{width:104,height:104,resizeMode:"contain"},loadingBrand:{color:"#F4F4F6",fontSize:26,fontWeight:"600",letterSpacing:5,marginTop:12},loadingCaption:{color:"#777780",fontSize:13,marginTop:12},topBar:{height:58,paddingHorizontal:12,flexDirection:"row",alignItems:"center",borderBottomWidth:1,borderBottomColor:"#111114"},
   topButton:{width:48,height:46,alignItems:"center",justifyContent:"center"},brandIcon:{width:34,height:34,resizeMode:"contain",borderRadius:17},topIcon:{color:"#C5C5CC",fontSize:27},topSpacer:{flex:1},
   accountButton:{width:34,height:34,borderRadius:17,backgroundColor:"#283653",alignItems:"center",justifyContent:"center"},accountInitial:{color:"#E4ECFF",fontWeight:"700"},
   signInTop:{paddingHorizontal:14,paddingVertical:8,borderRadius:18,backgroundColor:"#E7E7EB"},signInTopText:{color:"#111115",fontSize:12,fontWeight:"700"},
   content:{flex:1},messages:{flex:1},welcome:{flexGrow:1,justifyContent:"center",alignItems:"center",padding:28},welcomeContent:{alignItems:"center",width:"100%",marginTop:-20},
   mascot:{width:150,height:150,resizeMode:"contain",marginBottom:28},greeting:{color:"#F4F4F6",fontSize:25,lineHeight:34,textAlign:"center"},subtitle:{color:"#777780",fontSize:14,marginTop:12},
   messageList:{padding:18,paddingBottom:28,gap:14},messageBubble:{maxWidth:"88%",borderRadius:20,padding:14},userBubble:{alignSelf:"flex-end",backgroundColor:"#242428"},rusBubble:{alignSelf:"flex-start",backgroundColor:"#101013"},
-  messageText:{color:"#F3F3F5",fontSize:16,lineHeight:23},composerWrap:{paddingHorizontal:14,paddingBottom:12,paddingTop:8},composerMeta:{flexDirection:"row",gap:18,paddingHorizontal:12,paddingBottom:10},
+  messageText:{color:"#F3F3F5",fontSize:16,lineHeight:23},composerWrap:{paddingHorizontal:16,paddingBottom:Platform.OS === "android" ? 28 : 12,paddingTop:10},composerMeta:{flexDirection:"row",gap:18,paddingHorizontal:12,paddingBottom:10},
   metaText:{color:"#8E8E98",fontSize:13},composer:{minHeight:118,borderWidth:1,borderColor:"#34343B",borderRadius:25,backgroundColor:"#111115",paddingHorizontal:16,paddingTop:14,paddingBottom:10},
   input:{color:"#F5F5F7",fontSize:16,minHeight:38,maxHeight:110,textAlignVertical:"top"},composerActions:{flexDirection:"row",alignItems:"center",marginTop:8},
   actionButton:{width:34,height:34,alignItems:"center",justifyContent:"center"},actionIcon:{color:"#D7D7DE",fontSize:25},composerHint:{color:"#8E8E98",fontSize:12,marginLeft:7},actionSpacer:{flex:1},
   sendButton:{width:38,height:38,borderRadius:19,backgroundColor:"#E7E7EB",alignItems:"center",justifyContent:"center"},sendDisabled:{backgroundColor:"#34343B"},sendIcon:{color:"#111115",fontSize:24,fontWeight:"600",marginTop:-2},
   disclaimer:{color:"#55555D",fontSize:10,textAlign:"center",marginTop:9},notice:{color:"#E4BD83",fontSize:11,lineHeight:16,textAlign:"center",marginTop:8,paddingHorizontal:10},
-  drawerLayer:{...StyleSheet.absoluteFillObject,flexDirection:"row"},scrim:{...StyleSheet.absoluteFillObject,backgroundColor:"rgba(0,0,0,0.62)"},
-  drawer:{width:"84%",maxWidth:340,height:"100%",backgroundColor:"#09090B",paddingHorizontal:18,paddingTop:58,paddingBottom:18,borderRightWidth:1,borderRightColor:"#242429"},
+  drawerLayer:{...StyleSheet.absoluteFillObject,flexDirection:"row",zIndex:20},scrim:{...StyleSheet.absoluteFillObject,backgroundColor:"rgba(0,0,0,0.68)"},
+  drawer:{height:"100%",backgroundColor:"#0A0A0D",paddingHorizontal:20,paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) + 24 : 58,paddingBottom:Platform.OS === "android" ? 30 : 18,borderRightWidth:1,borderRightColor:"#242429",elevation:18},
   drawerBrand:{alignItems:"flex-start",marginBottom:22},drawerMascot:{width:70,height:70,resizeMode:"contain",marginBottom:8},drawerTitle:{color:"#F4F4F6",fontSize:22,fontWeight:"600"},drawerVersion:{color:"#777780",fontSize:12,marginTop:3},
   profileCard:{padding:13,borderRadius:13,borderWidth:1,borderColor:"#303039",backgroundColor:"#141419",marginBottom:14},profileName:{color:"#F2F2F4",fontSize:14,fontWeight:"600"},profileEmail:{color:"#888892",fontSize:11,marginTop:4},
   signOutButton:{marginTop:12,alignSelf:"flex-start",paddingVertical:7,paddingHorizontal:12,borderRadius:8,backgroundColor:"#292930"},signOutText:{color:"#E2E2E8",fontSize:12},

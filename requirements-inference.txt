@@ -1,0 +1,4 @@
+# Optional local instruction-model inference (not needed for RUS Base training)
+transformers>=4.48.0
+accelerate>=1.2.0
+safetensors>=0.4.5
