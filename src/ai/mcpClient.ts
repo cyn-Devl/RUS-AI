@@ -120,9 +120,11 @@ async function rpc(url: string, method: string, params: Record<string, unknown> 
     const body = await response.text();
     if (!body.trim()) return { sessionId: nextSession };
     let message: any;
-    if (body.trimStart().startsWith("data:")) {
-      const dataLine = body.split(/\r?\n/).find((line) => line.startsWith("data:"));
-      if (dataLine) message = JSON.parse(dataLine.slice(5).trim());
+    if (body.trimStart().startsWith("data:") || body.includes("\\ndata:")) {
+      const events = body.split(/\r?\n/).filter((line) => line.startsWith("data:"))
+        .map((line) => { try { return JSON.parse(line.slice(5).trim()); } catch { return null; } })
+        .filter((entry) => entry !== null);
+      message = events.find((entry) => entry.id !== undefined) ?? events[events.length - 1];
     } else message = JSON.parse(body);
     if (message?.error) throw new Error(message.error.message ?? "MCP request failed.");
     return { result: message?.result, sessionId: nextSession };
@@ -145,7 +147,7 @@ export async function connectMcpServer(server: McpServer): Promise<McpServer> {
     name: String(tool.name ?? "").slice(0, 100),
     description: typeof tool.description === "string" ? tool.description.slice(0, 1000) : "",
     inputSchema: tool.inputSchema && typeof tool.inputSchema === "object" ? tool.inputSchema : {},
-  })).filter((tool: McpTool) => tool.name) : [];
+  })).filter((tool: McpTool) => tool.name).slice(0, 100) : [];
   return { ...server, status: "connected", tools, sessionId: listed.sessionId ?? initialized.sessionId, error: undefined };
 }
 
