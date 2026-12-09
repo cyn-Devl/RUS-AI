@@ -68,6 +68,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    setQuotaText(session ? "75 messages / 10 min" : "5 guest messages · Sign in for 75 / 10 min");
+  }, [session]);
+
+  useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session)).finally(() => setBooting(false));
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
@@ -163,6 +167,14 @@ export default function App() {
     Vibration.vibrate(12);
     let guestDeviceId = "";
     if (!session) {
+      const guestUsed = Number((await AsyncStorage.getItem("rus_guest_message_count")) ?? "0");
+      if (guestUsed >= 5) {
+        setNotice("You have used your 5 guest messages. Sign in to keep chatting.");
+        setBusy(false);
+        return;
+      }
+      await AsyncStorage.setItem("rus_guest_message_count", String(guestUsed + 1));
+      setQuotaText((4 - guestUsed) + " of 5 guest messages left");
       guestDeviceId = (await AsyncStorage.getItem("rus_guest_device_id")) ?? "";
       if (!guestDeviceId) {
         guestDeviceId = "rus-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
@@ -205,6 +217,7 @@ export default function App() {
         setNotice("RUS replied, but this chat couldn't be saved on this device.");
       }
       setBusy(false);
+      Vibration.vibrate(18);
       return;
     }
     let conversationId = activeConversation;
