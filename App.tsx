@@ -4,6 +4,7 @@ import * as WebBrowser from "expo-web-browser";
 import { makeRedirectUri } from "expo-auth-session";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./src/lib/supabase";
+import { getPreviewReply } from "./src/ai/localReply";
 
 WebBrowser.maybeCompleteAuthSession();
 const RUS_ICON = require("./assets/rus-crab.png");
@@ -132,7 +133,20 @@ export default function App() {
     const title = text.slice(0, 48) || "New chat";
     await supabase.from("conversations").update({ title, updated_at: updatedAt }).eq("id", conversationId);
     setConversations((current) => current.map((c) => c.id === conversationId ? { ...c, title, updated_at: updatedAt } : c));
-    setNotice("Message saved. RUS's response engine still needs to be connected.");
+    const reply = getPreviewReply(text, [...messages, { id: "pending-user", role: "user", text }]);
+    const { data: assistantSaved, error: assistantError } = await supabase.from("messages")
+      .insert({ conversation_id: conversationId, role: "assistant", content: reply })
+      .select("id,role,content").single();
+
+    if (assistantError || !assistantSaved) {
+      setMessages((current) => [...current, { id: "rus-" + Date.now(), role: "rus", text: reply }]);
+      setNotice("RUS replied, but the reply couldn't be synced to your saved chat.");
+    } else {
+      setMessages((current) => [...current, {
+        id: assistantSaved.id, role: "rus", text: assistantSaved.content
+      }]);
+      setNotice("");
+    }
     setBusy(false);
   }
 
@@ -172,12 +186,12 @@ export default function App() {
               multiline blurOnSubmit={false} maxLength={6000} returnKeyType="default" />
             <View style={styles.composerActions}>
               <Pressable style={styles.actionButton} onPress={() => {}}><Text style={styles.actionIcon}>＋</Text></Pressable>
-              <Text style={styles.composerHint}>{busy ? "Connecting…" : "RUS is learning"}</Text><View style={styles.actionSpacer} />
+              <Text style={styles.composerHint}>{busy ? "Connecting…" : "Offline preview"}</Text><View style={styles.actionSpacer} />
               <Pressable style={[styles.sendButton, (!prompt.trim() || busy) && styles.sendDisabled]} onPress={sendMessage} disabled={!prompt.trim() || busy}><Text style={styles.sendIcon}>↑</Text></Pressable>
             </View>
           </View>
           {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-          <Text style={styles.disclaimer}>RUS preview · AI connection coming next</Text>
+          <Text style={styles.disclaimer}>RUS offline preview · Own model connection in progress</Text>
         </View>
       </KeyboardAvoidingView>
       {drawerOpen && <View style={styles.drawerLayer}>

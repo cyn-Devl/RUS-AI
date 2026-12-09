@@ -3,8 +3,6 @@ name: Build RUS Android APK
 on:
   workflow_dispatch:
   pull_request:
-    branches:
-      - main
     paths:
       - "App.tsx"
       - "app.json"
@@ -48,6 +46,15 @@ jobs:
 
       - name: Install JavaScript dependencies
         run: npm install
+
+      - name: Type-check the app
+        run: npm run typecheck
+
+      - name: Test offline RUS conversation replies
+        run: npm run test:local-replies
+
+      - name: Type-check TypeScript
+        run: npm run typecheck
 
       - name: Download RUS mascot asset
         run: |
