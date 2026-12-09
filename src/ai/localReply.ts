@@ -58,6 +58,12 @@ function calculate(expression: string): number | null {
   }
 }
 
+export function isDeterministicReply(message: string): boolean {
+  const text = clean(message);
+  const math = text.match(/^(?:(?:what(?:'s| is)|calculate|compute|evaluate|solve)\s+)?([\d\s.+*/()%\-]+)[?=]*$/);
+  return Boolean(math && calculate(math[1]) !== null);
+}
+
 export function getPreviewReply(message: string, history: ChatTurn[] = [], memories: MemoryFact[] = []): string {
   const text = clean(message);
   const now = new Date();
@@ -76,7 +82,7 @@ export function getPreviewReply(message: string, history: ChatTurn[] = [], memor
     return "Your device's local date is " + now.toLocaleDateString([], { weekday: "long", year: "numeric", month: "long", day: "numeric" }) + ".";
   }
 
-  const math = text.match(/^(?:what is |calculate |solve )?([\d\s.+*/()%\-]+)[?=]*$/);
+  const math = text.match(/^(?:(?:what(?:'s| is)|calculate|compute|evaluate|solve)\s+)?([\d\s.+*/()%\-]+)[?=]*$/);
   if (math) {
     const answer = calculate(math[1]);
     if (answer !== null) return "That equals " + Number(answer.toPrecision(12)) + ".";
