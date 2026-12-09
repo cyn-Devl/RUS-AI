@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Keychain from "react-native-keychain";
 
 export type McpTool = { name: string; description?: string; inputSchema?: Record<string, unknown> };
 export type McpServer = {
@@ -12,6 +13,21 @@ export type McpServer = {
 };
 const STORAGE_KEY = "rus_mcp_servers_v1";
 const PROTOCOL_VERSION = "2025-03-26";
+const credentialService = (id: string) => "rus-mcp:" + id;
+
+export async function saveMcpCredential(id: string, token: string): Promise<void> {
+  if (token.trim()) await Keychain.setGenericPassword("mcp-token", token.trim(), {
+    service: credentialService(id),
+    accessible: Keychain.ACCESSIBLE.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  });
+}
+async function readMcpCredential(id: string): Promise<string | undefined> {
+  const credentials = await Keychain.getGenericPassword({ service: credentialService(id) });
+  return credentials ? credentials.password : undefined;
+}
+export async function removeMcpCredential(id: string): Promise<void> {
+  await Keychain.resetGenericPassword({ service: credentialService(id) });
+}
 
 function normalizeUrl(value: string): string {
   const url = new URL(value.trim());
@@ -19,6 +35,15 @@ function normalizeUrl(value: string): string {
   if (url.username || url.password) throw new Error("Do not put credentials inside an MCP URL.");
   if (url.hash) throw new Error("Remove the URL fragment and try again.");
   if (url.hostname === "0.0.0.0") throw new Error("Use your computer's LAN IP address, not 0.0.0.0.");
+  if (url.protocol === "http:") {
+    const host = url.hostname.toLowerCase();
+    const octets = host.split(".").map(Number);
+    const privateIp = octets.length === 4 && octets.every((part) => Number.isInteger(part) && part >= 0 && part <= 255) &&
+      (octets[0] === 10 || (octets[0] === 192 && octets[1] === 168) ||
+       (octets[0] === 172 && octets[1] >= 16 && octets[1] <= 31));
+    const localHost = host === "localhost" || host.endsWith(".local") || host === "::1" || privateIp;
+    if (!localHost) throw new Error("Use HTTPS for remote MCP servers. Unencrypted HTTP is allowed only for local/private-network endpoints.");
+  }
   return url.toString().replace(/\/$/, "");
 }
 
@@ -66,7 +91,7 @@ export async function removeMcpServer(id: string): Promise<McpServer[]> {
   return next;
 }
 
-async function rpc(url: string, method: string, params: Record<string, unknown> = {}, sessionId?: string, notification = false): Promise<{ result?: any; sessionId?: string }> {
+async function rpc(url: string, method: string, params: Record<string, unknown> = {}, sessionId?: string, notification = false, token?: string): Promise<{ result?: any; sessionId?: string }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
   try {
@@ -77,6 +102,7 @@ async function rpc(url: string, method: string, params: Record<string, unknown> 
         Accept: "application/json, text/event-stream",
         "MCP-Protocol-Version": PROTOCOL_VERSION,
         ...(sessionId ? { "MCP-Session-Id": sessionId } : {}),
+        ...(token ? { Authorization: "Bearer " + token } : {}),
       },
       body: JSON.stringify({ jsonrpc: "2.0", ...(notification ? {} : { id: Date.now() }), method, params }),
       signal: controller.signal,
@@ -99,6 +125,7 @@ async function rpc(url: string, method: string, params: Record<string, unknown> 
 }
 
 export async function connectMcpServer(server: McpServer): Promise<McpServer> {
+  const token = await readMcpCredential(server.id);
   const initialized = await rpc(server.url, "initialize", {
     protocolVersion: PROTOCOL_VERSION,
     capabilities: {},
@@ -116,6 +143,7 @@ export async function connectMcpServer(server: McpServer): Promise<McpServer> {
 
 export async function callMcpTool(server: McpServer, toolName: string, args: Record<string, unknown>): Promise<string> {
   if (server.status !== "connected") throw new Error("Connect this MCP server first.");
-  const result = await rpc(server.url, "tools/call", { name: toolName, arguments: args }, server.sessionId);
+  const token = await readMcpCredential(server.id);
+  const result = await rpc(server.url, "tools/call", { name: toolName, arguments: args }, server.sessionId, false, token);
   return JSON.stringify(result.result?.content ?? result.result ?? {}, null, 2).slice(0, 12000);
 }
