@@ -287,7 +287,7 @@ export default function App() {
           let textContent: string | undefined;
           if (isText && file.size !== undefined && file.size <= 250000 && uri.startsWith("file://")) {
             const encoded = await RNFS.readFile(uri.replace("file://", ""), "base64");
-            textContent = decodeBase64(encoded).slice(0, 180000);
+            textContent = decodeBase64(encoded).slice(0, 12000);
           }
           additions.push({ id: "file-" + Date.now() + "-" + additions.length, name, mimeType, kind: "file", uri, textContent });
         }
@@ -301,7 +301,7 @@ export default function App() {
 
   async function sendMessage() {
     const text = prompt.trim();
-    if (!text || busy) return;
+    if ((!text && attachments.length === 0) || busy) return;
     if (text.startsWith("{")) {
       try {
         parseMcpInput(text);
@@ -350,8 +350,8 @@ export default function App() {
       setPrompt("");
       const memoryReply = await handlePersonalMemory(text, AsyncStorage);
       const savedFacts = await readPersonalFacts(AsyncStorage);
-      let neuralWarning = "";
-      let reply = memoryReply ?? getPreviewReply(text, history, savedFacts);
+      let neuralWarning = chosenAttachments.length && !isNeuralEndpointConfigured() ? "Attachments are selected, but RUS's neural connection is not configured, so it cannot inspect them yet." : "";
+      let reply = memoryReply ?? getPreviewReply(text || "Please inspect my attachments.", history, savedFacts);
       if (isNeuralEndpointConfigured() && !isDeterministicReply(text)) {
         try {
           const neural = await requestNeuralReply(history.map(({ role, text: content }) => ({ role, text: content })), undefined, guestDeviceId, imagePayload);
@@ -407,8 +407,8 @@ export default function App() {
     const memoryReply = await handlePersonalMemory(text, AsyncStorage);
     const savedFacts = await readPersonalFacts(AsyncStorage);
     const currentHistory = [...messages, { id: "pending-user", role: "user" as const, text: requestText }];
-    let neuralWarning = "";
-    let reply = memoryReply ?? getPreviewReply(text, currentHistory, savedFacts);
+    let neuralWarning = chosenAttachments.length && !isNeuralEndpointConfigured() ? "Attachments are selected, but RUS's neural connection is not configured, so it cannot inspect them yet." : "";
+    let reply = memoryReply ?? getPreviewReply(text || "Please inspect my attachments.", currentHistory, savedFacts);
     if (!memoryReply && !isDeterministicReply(text) && isNeuralEndpointConfigured()) {
       try {
         const neural = await requestNeuralReply(currentHistory.map(({ role, text: content }) => ({ role, text: content })), session?.access_token, undefined, imagePayload);
@@ -491,7 +491,7 @@ export default function App() {
             <View style={styles.composerActions}>
               <Pressable style={styles.actionButton} onPress={() => Alert.alert("Add to RUS", "Choose what you'd like to attach.", [{ text: "Cancel", style: "cancel" }, { text: "Photo or image", onPress: () => { void pickAttachments("image"); } }, { text: "File or code", onPress: () => { void pickAttachments("file"); } }])}><Text style={styles.actionIcon}>＋</Text></Pressable>
               <Text style={styles.composerHint}>{busy ? "Generating…" : isNeuralEndpointConfigured() ? "RUS · Connection configured" : "RUS · Offline mode"}</Text><View style={styles.actionSpacer} />
-              <Pressable style={[styles.sendButton, (!prompt.trim() || busy) && styles.sendDisabled]} onPress={sendMessage} disabled={!prompt.trim() || busy}><Text style={styles.sendIcon}>↑</Text></Pressable>
+              <Pressable style={[styles.sendButton, ((!prompt.trim() && attachments.length === 0) || busy) && styles.sendDisabled]} onPress={sendMessage} disabled={(!prompt.trim() && attachments.length === 0) || busy}><Text style={styles.sendIcon}>↑</Text></Pressable>
             </View>
           </View>
           {notice ? <Text style={styles.notice}>{notice}</Text> : null}
