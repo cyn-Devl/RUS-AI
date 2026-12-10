@@ -297,11 +297,13 @@ export default function App() {
       } else {
         const selected = await pick({ allowMultiSelection: true });
         const filesToCopy = selected.slice(0, 4);
+        if (filesToCopy.length === 0) return;
+        const copyRequests = filesToCopy.map((file, index) => ({
+          uri: file.uri,
+          fileName: file.name ?? "attachment-" + (index + 1),
+        }));
         const copies = await keepLocalCopy({
-          files: filesToCopy.map((file, index) => ({
-            uri: file.uri,
-            fileName: file.name ?? "attachment-" + (index + 1),
-          })),
+          files: copyRequests as [typeof copyRequests[number], ...typeof copyRequests[number][]],
           destination: "cachesDirectory",
         });
         const additions: PickedAttachment[] = [];
