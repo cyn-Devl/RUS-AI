@@ -54,6 +54,9 @@ function normalizeUrl(value: string): string {
     ? authority.slice(1, authority.indexOf("]")).toLowerCase()
     : authority.split(":")[0].toLowerCase();
   if (hostname === "0.0.0.0") throw new Error("Use your computer's LAN IP address, not 0.0.0.0.");
+  if (hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1") {
+    throw new Error("On Android, localhost points to the phone, not your computer. Use your computer's reachable LAN IP address or a secure remote MCP relay URL.");
+  }
   if (protocol === "http") {
     const octets = hostname.split(".").map(Number);
     const validIpv4 = octets.length === 4 && octets.every((part: number) => Number.isInteger(part) && part >= 0 && part <= 255);
