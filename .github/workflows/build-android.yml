@@ -160,7 +160,7 @@ jobs:
                           appendLine()
                           appendLine("===== RUS NATIVE CRASH =====")
                           appendLine("Time: $timestamp")
-                          appendLine("Thread: \${thread.name}")
+                          appendLine("Thread: ${thread.name}")
                           appendLine(error.stackTraceToString())
                           appendLine("===== END NATIVE CRASH =====")
                       }
