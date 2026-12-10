@@ -412,8 +412,8 @@ export default function App() {
     }
   }
 
-  async function sendMessage() {
-    const text = prompt.trim();
+  async function sendMessage(overrideText?: string) {
+    const text = (overrideText ?? prompt).trim();
     if ((!text && attachments.length === 0) || busy) return;
     if (text.startsWith("{") || text.startsWith("```")) {
       try {
@@ -447,7 +447,7 @@ export default function App() {
     try {
     const imagePayload = chosenAttachments.filter((item) => item.kind === "image" && item.dataBase64).slice(0, 2).map((item) => ({ filename: item.name.slice(0, 120), mime_type: item.mimeType, data_base64: item.dataBase64! }));
     const mcpToolContext = mcpServers.flatMap((server) => {
-      if (!server || !Array.isArray(server.tools)) return [];
+      if (!server || server.status !== "connected" || !Array.isArray(server.tools)) return [];
       return server.tools.slice(0, 10).filter((tool) => tool && typeof tool.name === "string").map((tool) => {
         const schema = tool.inputSchema && typeof tool.inputSchema === "object" ? tool.inputSchema : {};
         const schemaText = JSON.stringify(schema);
@@ -488,17 +488,25 @@ export default function App() {
       const savedFacts = await readPersonalFacts(AsyncStorage);
       let neuralWarning = chosenAttachments.length && !isNeuralEndpointConfigured() ? "Attachments are selected, but RUS's neural connection is not configured, so it cannot inspect them yet." : "";
       let reply = memoryReply ?? getPreviewReply(text || "Please inspect my attachments.", history, savedFacts);
+      let generationTimeMs: number | undefined;
       if (isNeuralEndpointConfigured() && (!isDeterministicReply(text) || imagePayload.length > 0)) {
         try {
           const neural = await requestNeuralReply(history.map(({ role, text: content }) => ({ role, text: content })), undefined, guestDeviceId, imagePayload, mcpToolContext, savedFacts.map((fact) => fact.text));
-          if (neural) { if (!memoryReply || imagePayload.length > 0) reply = neural.reply; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 5 guest messages left"); }
+          if (neural) {
+            const proposal = extractSuggestedMcpCall(neural.reply, mcpServers);
+            if (!memoryReply || imagePayload.length > 0) reply = proposal.reply || "I prepared a Rustudio action for your approval.";
+            if (proposal.call) setPendingMcpCall(proposal.call);
+            if (proposal.error) setNotice(proposal.error);
+            generationTimeMs = neural.generation_time_ms;
+            if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 5 guest messages left");
+          }
         } catch (error) {
           void appendCrashReport("RUS API request failure", error instanceof Error ? (error.stack || error.message) : String(error));
           neuralWarning = error instanceof Error ? error.message : "RUS could not reach its neural model.";
           reply = imagePayload.length ? "I received your image attachment, but RUS's connected inference service does not have image understanding enabled yet." : "I could not generate a response because the RUS model is temporarily unavailable. Your message is saved; please try again shortly.";
         }
       }
-      const assistantMessage = { id: "rus-" + Date.now(), role: "rus" as const, text: reply };
+      const assistantMessage = { id: "rus-" + Date.now(), role: "rus" as const, text: reply, generationTimeMs };
       const updatedAt = new Date().toISOString();
       const chat: GuestConversation = {
         id: conversationId,
@@ -545,10 +553,18 @@ export default function App() {
     const currentHistory = [...messages, { id: "pending-user", role: "user" as const, text: requestText }];
     let neuralWarning = chosenAttachments.length && !isNeuralEndpointConfigured() ? "Attachments are selected, but RUS's neural connection is not configured, so it cannot inspect them yet." : "";
     let reply = memoryReply ?? getPreviewReply(text || "Please inspect my attachments.", currentHistory, savedFacts);
+    let generationTimeMs: number | undefined;
     if ((!memoryReply || imagePayload.length > 0) && (!isDeterministicReply(text) || imagePayload.length > 0) && isNeuralEndpointConfigured()) {
       try {
         const neural = await requestNeuralReply(currentHistory.map(({ role, text: content }) => ({ role, text: content })), session?.access_token, undefined, imagePayload, mcpToolContext, savedFacts.map((fact) => fact.text));
-        if (neural) { reply = neural.reply; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 75 messages left · resets every 10 min"); }
+        if (neural) {
+          const proposal = extractSuggestedMcpCall(neural.reply, mcpServers);
+          reply = proposal.reply || "I prepared a Rustudio action for your approval.";
+          if (proposal.call) setPendingMcpCall(proposal.call);
+          if (proposal.error) setNotice(proposal.error);
+          generationTimeMs = neural.generation_time_ms;
+          if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 75 messages left · resets every 10 min");
+        }
       } catch (error) {
         void appendCrashReport("RUS API request failure", error instanceof Error ? (error.stack || error.message) : String(error));
         neuralWarning = error instanceof Error ? error.message : "RUS could not reach its neural model.";
@@ -560,11 +576,11 @@ export default function App() {
       .select("id,role,content").single();
 
     if (assistantError || !assistantSaved) {
-      setMessages((current) => [...current, { id: "rus-" + Date.now(), role: "rus", text: reply }]);
+      setMessages((current) => [...current, { id: "rus-" + Date.now(), role: "rus", text: reply, generationTimeMs }]);
       setNotice("RUS replied, but the reply couldn't be synced to your saved chat.");
     } else {
       setMessages((current) => [...current, {
-        id: assistantSaved.id, role: "rus", text: assistantSaved.content
+        id: assistantSaved.id, role: "rus", text: assistantSaved.content, generationTimeMs
       }]);
       setNotice(neuralWarning);
     }
@@ -622,7 +638,22 @@ export default function App() {
             </View>
           </View> : messages.map((m) => m.role === "user" ? <View key={m.id} style={[styles.messageBubble, styles.userBubble]}>
             <Text style={styles.messageText}>{m.displayText ?? m.text}</Text>
-          </View> : <View key={m.id} style={styles.rusMessageRow}><Image source={RUS_ICON} style={styles.messageAvatar} /><View style={[styles.messageBubble, styles.rusBubble]}><Text style={styles.messageText}>{m.displayText ?? m.text}</Text></View></View>)}
+          </View> : <View key={m.id} style={styles.rusMessageRow}><Image source={RUS_ICON} style={styles.messageAvatar} /><View style={[styles.messageBubble, styles.rusBubble]}><RusMessage text={m.displayText ?? m.text} />{m.generationTimeMs ? <Text style={styles.generationMeta}>Worked for {(m.generationTimeMs / 1000).toFixed(1)}s</Text> : null}</View></View>)}
+          {pendingMcpCall ? <View style={styles.mcpSuggestionCard}>
+            <Text style={styles.mcpSuggestionTitle}>RUS wants to use {pendingMcpCall.server.name}</Text>
+            <Text style={styles.mcpToolName}>{pendingMcpCall.toolName}</Text>
+            <Text selectable style={styles.mcpSuggestionArgs}>{JSON.stringify(pendingMcpCall.arguments, null, 2)}</Text>
+            <Text style={styles.mcpHelp}>Review the action and arguments. Nothing runs until you approve it. Rustudio's own permissions and confirmation rules still apply.</Text>
+            <View style={styles.mcpServerActions}>
+              <Pressable style={styles.mcpSmallButton} onPress={() => setPendingMcpCall(null)}><Text style={styles.mcpSmallText}>Dismiss</Text></Pressable>
+              <Pressable style={[styles.mcpPrimary, mcpBusy && styles.mcpDisabled]} disabled={mcpBusy} onPress={() => void approveSuggestedMcpCall()}><Text style={styles.mcpPrimaryText}>{mcpBusy ? "Running…" : "Approve & run"}</Text></Pressable>
+            </View>
+          </View> : null}
+          {pendingMcpResultPrompt ? <View style={styles.mcpSuggestionCard}>
+            <Text style={styles.mcpSuggestionTitle}>Rustudio result is ready</Text>
+            <Text style={styles.mcpHelp}>The tool result is treated as untrusted data. Send it to RUS for explanation and next steps.</Text>
+            <Pressable style={styles.mcpPrimary} onPress={() => { const resultPrompt = pendingMcpResultPrompt; setPendingMcpResultPrompt(""); void sendMessage(resultPrompt); }}><Text style={styles.mcpPrimaryText}>Send result to RUS</Text></Pressable>
+          </View> : null}
           {(busy || thinkingVisible) ? <View style={[styles.messageBubble, styles.rusBubble, styles.typingBubble]}><View style={styles.thinkingMascotWrap}><Image source={RUS_ICON} style={styles.thinkingMascot} /><Animated.Image source={RUS_THINKING_GIF} style={[styles.thinkingMascot, styles.thinkingMascotOverlay, { opacity: thinkingOpacity }]} /></View><View style={styles.thinkingCopy}><Text style={styles.typingText}>{busy ? "RUS is thinking…" : "RUS is ready"}</Text><Text style={styles.thinkingSubtext}>{busy ? "Putting the pieces together" : "Reply complete"}</Text></View></View> : null}
         </ScrollView>
         {!drawerOpen ? <View style={styles.composerWrap}>
@@ -694,6 +725,7 @@ export default function App() {
               <View style={styles.mcpServerTop}><Text style={styles.mcpServerName}>{server.name}</Text><Text style={styles.mcpServerStatus}>{server.status.toUpperCase()}</Text></View>
               <Text numberOfLines={2} style={styles.mcpServerUrl}>{server.url}</Text>
               {server.error ? <Text style={styles.mcpError}>{server.error}</Text> : null}
+              {server.sessionInfo ? <Text numberOfLines={5} style={styles.mcpHelp}>Rustudio session: {server.sessionInfo}</Text> : null}
               <View style={styles.mcpServerActions}>
                 <Pressable onPress={() => { void reconnectMcp(server); }} style={styles.mcpSmallButton}><Text style={styles.mcpSmallText}>Connect</Text></Pressable>
                 <Pressable onPress={() => { void removeMcpCredential(server.id).then(() => removeMcpServer(server.id)).then(setMcpServers); }} style={styles.mcpSmallButton}><Text style={styles.mcpSmallText}>Remove</Text></Pressable>
@@ -731,7 +763,7 @@ const styles = StyleSheet.create({
   content:{flex:1},messages:{flex:1},welcome:{flexGrow:1,justifyContent:"center",alignItems:"center",paddingHorizontal:20,paddingVertical:28},welcomeContent:{alignItems:"center",width:"100%",paddingHorizontal:2},
   mascot:{width:126,height:126,resizeMode:"contain",marginBottom:18},greeting:{color:"#F7F8FC",fontSize:28,lineHeight:35,fontWeight:"700",textAlign:"center",letterSpacing:-0.7},subtitle:{color:"#9BA6B8",fontSize:14,lineHeight:21,marginTop:9,textAlign:"center"},
   messageList:{paddingHorizontal:17,paddingTop:22,paddingBottom:28,gap:15},messageBubble:{maxWidth:"91%",borderRadius:21,paddingHorizontal:16,paddingVertical:13},userBubble:{alignSelf:"flex-end",backgroundColor:"#263247",borderBottomRightRadius:7,borderWidth:1,borderColor:"#34435A"},rusBubble:{alignSelf:"flex-start",backgroundColor:"#111720",borderBottomLeftRadius:7,borderWidth:1,borderColor:"#222D3D"},rusMessageRow:{flexDirection:"row",alignItems:"flex-end",gap:8,alignSelf:"flex-start",maxWidth:"100%"},messageAvatar:{width:26,height:26,resizeMode:"contain",marginBottom:3},
-  messageText:{color:"#F2F5FA",fontSize:15.5,lineHeight:23,letterSpacing:0.02},typingBubble:{flexDirection:"row",alignItems:"center",gap:11,minWidth:190,paddingVertical:9,paddingLeft:10},thinkingMascotWrap:{width:42,height:42,position:"relative"},thinkingMascot:{width:42,height:42,resizeMode:"contain"},thinkingMascotOverlay:{position:"absolute",left:0,top:0},thinkingCopy:{flex:1,gap:3},typingText:{color:"#E1E8F4",fontSize:13,fontWeight:"600"},thinkingSubtext:{color:"#8795AA",fontSize:10},composerWrap:{paddingHorizontal:13,paddingBottom:Platform.OS === "android" ? 14 : 12,paddingTop:10,backgroundColor:"#080A0F"},composerMeta:{flexDirection:"row",justifyContent:"space-between",gap:8,paddingHorizontal:10,paddingBottom:9},
+  messageText:{color:"#F2F5FA",fontSize:15.5,lineHeight:23,letterSpacing:0.02},generationMeta:{color:"#77869B",fontSize:10,marginTop:8},mcpSuggestionCard:{marginHorizontal:16,marginVertical:10,padding:14,borderRadius:15,borderWidth:1,borderColor:"#45624F",backgroundColor:"#121E19",gap:9},mcpSuggestionTitle:{color:"#BCE5C8",fontSize:13,fontWeight:"800"},mcpSuggestionArgs:{color:"#D6E2D8",fontSize:11,lineHeight:16,fontFamily:"monospace",backgroundColor:"#0B120E",padding:10,borderRadius:9},typingBubble:{flexDirection:"row",alignItems:"center",gap:11,minWidth:190,paddingVertical:9,paddingLeft:10},thinkingMascotWrap:{width:42,height:42,position:"relative"},thinkingMascot:{width:42,height:42,resizeMode:"contain"},thinkingMascotOverlay:{position:"absolute",left:0,top:0},thinkingCopy:{flex:1,gap:3},typingText:{color:"#E1E8F4",fontSize:13,fontWeight:"600"},thinkingSubtext:{color:"#8795AA",fontSize:10},composerWrap:{paddingHorizontal:13,paddingBottom:Platform.OS === "android" ? 14 : 12,paddingTop:10,backgroundColor:"#080A0F"},composerMeta:{flexDirection:"row",justifyContent:"space-between",gap:8,paddingHorizontal:10,paddingBottom:9},
   metaText:{color:"#8794A8",fontSize:10.5,fontWeight:"600",flexShrink:1},composer:{minHeight:104,borderWidth:1,borderColor:"#303B4D",borderRadius:23,backgroundColor:"#111720",paddingHorizontal:15,paddingTop:12,paddingBottom:9,shadowColor:"#000000",shadowOpacity:0.24,shadowRadius:16,shadowOffset:{width:0,height:6},elevation:5},
   input:{color:"#F4F6FA",fontSize:15.5,minHeight:36,maxHeight:124,textAlignVertical:"top"},composerActions:{flexDirection:"row",alignItems:"center",marginTop:7},
   actionButton:{width:34,height:34,alignItems:"center",justifyContent:"center"},actionIcon:{color:"#D7D7DE",fontSize:25},composerHint:{color:"#8E8E98",fontSize:12,marginLeft:7},actionSpacer:{flex:1},
