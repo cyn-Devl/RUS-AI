@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ActivityIndicator, Alert, Animated, Easing, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StatusBar, Linking, StyleSheet, Text, TextInput, View, Vibration, useWindowDimensions } from "react-native";
-import DocumentPicker from "react-native-document-picker";
+import { errorCodes, isErrorWithCode, keepLocalCopy, pick } from "@react-native-documents/picker";
 import { launchImageLibrary } from "react-native-image-picker";
 import RNFS from "react-native-fs";
 import { decode as decodeBase64 } from "base-64";
@@ -295,10 +295,19 @@ export default function App() {
         if (selected.length !== (result.assets ?? []).length) setNotice("Some images were skipped. RUS accepts JPEG, PNG, or WebP images up to about 2 MB each.");
         setAttachments((current) => [...current, ...selected].slice(0, 4));
       } else {
-        const selected = await DocumentPicker.pick({ type: [DocumentPicker.types.allFiles], allowMultiSelection: true, copyTo: "cachesDirectory" });
+        const selected = await pick({ allowMultiSelection: true });
+        const filesToCopy = selected.slice(0, 4);
+        const copies = await keepLocalCopy({
+          files: filesToCopy.map((file, index) => ({
+            uri: file.uri,
+            fileName: file.name ?? "attachment-" + (index + 1),
+          })),
+          destination: "cachesDirectory",
+        });
         const additions: PickedAttachment[] = [];
-        for (const file of selected.slice(0, 4)) {
-          const uri = file.fileCopyUri ?? file.uri;
+        for (const [index, file] of filesToCopy.entries()) {
+          const copy = copies[index];
+          const uri = copy?.status === "success" ? copy.localUri : file.uri;
           const name = file.name ?? "attachment";
           const mimeType = file.type ?? "application/octet-stream";
           const extension = name.split(".").pop()?.toLowerCase() ?? "";
@@ -316,7 +325,7 @@ export default function App() {
         setAttachments((current) => [...current, ...additions].slice(0, 4));
       }
     } catch (error) {
-      if (DocumentPicker.isCancel(error)) return;
+      if (isErrorWithCode(error) && error.code === errorCodes.OPERATION_CANCELED) return;
       setNotice(error instanceof Error ? error.message : "Couldn't add that attachment.");
     }
   }
