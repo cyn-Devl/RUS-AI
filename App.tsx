@@ -401,7 +401,7 @@ export default function App() {
       const conversationId = activeConversation ?? "guest-" + Date.now();
       const existing = (await readGuestChats(AsyncStorage)).find((chat) => chat.id === conversationId);
       const userMessage = { id: "user-" + Date.now(), role: "user" as const, text: requestText, displayText: text + (attachmentLabels.length ? "\n" + attachmentLabels.join(" · ") : "") };
-      const history = [...(existing?.messages ?? messages), userMessage];
+      const history = [...(existing?.messages ?? messages), userMessage].slice(-80);
       setMessages(history);
       setPrompt("");
       const memoryReply = await handlePersonalMemory(text, AsyncStorage);
