@@ -5,12 +5,12 @@ on:
     branches:
       - main
       - rus/model-quality-gates
-      - rus/0.0.4-FW
   workflow_dispatch:
   push:
     branches:
       - main
       - rus/model-quality-gates
+      - rus/0.0.4-FW
     tags:
       - "v0.0.4-FW"
 
@@ -291,13 +291,13 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: RusAi-V0.0.4-FW-release
-          path: RusAi-V0.0.4-RT-release.apk
+          path: RusAi-V0.0.4-FW-release.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish APK to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: RusAi-V0.0.4-RT-release.apk
+          files: RusAi-V0.0.4-FW-release.apk
           name: RUS ${{ github.ref_name }}
           generate_release_notes: true
