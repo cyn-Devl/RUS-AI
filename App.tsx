@@ -535,15 +535,23 @@ export default function App() {
           keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
           onContentSizeChange={() => messagesRef.current?.scrollToEnd({ animated: true })}>
           {messages.length === 0 ? <View style={styles.welcomeContent}>
-            <Image source={RUS_ICON} style={styles.mascot} />
-            <Text style={styles.greeting}>Hey there. What should we build today?</Text>
-            <Text style={styles.subtitle}>I'm RUS. Ready when you are.</Text>
+            <View style={styles.welcomePanel}>
+              <View style={styles.welcomeEyebrow}><View style={styles.liveDot} /><Text style={styles.welcomeEyebrowText}>RUS AI WORKSPACE</Text></View>
+              <Image source={RUS_ICON} style={styles.mascot} />
+              <Text style={styles.greeting}>A smarter space to think, create, and build.</Text>
+              <Text style={styles.subtitle}>Your ideas, tools, and conversations — all in one place.</Text>
+              <View style={styles.quickPrompts}>
+                <Pressable style={styles.quickPrompt} onPress={() => setPrompt("Help me plan a new project.")}><Text style={styles.quickPromptText}>✦  Plan a project</Text></Pressable>
+                <Pressable style={styles.quickPrompt} onPress={() => setPrompt("Help me debug some code.")}><Text style={styles.quickPromptText}>⌘  Debug code</Text></Pressable>
+                <Pressable style={styles.quickPrompt} onPress={() => setPrompt("Teach me something interesting.")}><Text style={styles.quickPromptText}>◈  Learn something</Text></Pressable>
+              </View>
+            </View>
           </View> : messages.map((m) => <View key={m.id} style={[styles.messageBubble, m.role === "user" ? styles.userBubble : styles.rusBubble]}>
             <Text style={styles.messageText}>{m.displayText ?? m.text}</Text>
           </View>)}
           {busy ? <View style={[styles.messageBubble, styles.rusBubble, styles.typingBubble]}><ActivityIndicator size="small" color="#D8D8E0" /><Text style={styles.typingText}>RUS is thinking…</Text></View> : null}
         </ScrollView>
-        <View style={styles.composerWrap}>
+        {!drawerOpen ? <View style={styles.composerWrap}>
           <View style={styles.composerMeta}><Text style={styles.metaText}>{session ? "◉  Chats synced" : "▣  This Device"}</Text><Text style={styles.metaText}>{session ? quotaText : "RUS Base  ·  " + quotaText}</Text></View>
           {attachments.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.attachmentStrip} contentContainerStyle={styles.attachmentStripContent}>
             {attachments.map((item) => <View key={item.id} style={styles.attachmentChip}><Text numberOfLines={1} style={styles.attachmentName}>{item.kind === "image" ? "▧ " : "▤ "}{item.name}</Text><Pressable onPress={() => setAttachments((current) => current.filter((entry) => entry.id !== item.id))}><Text style={styles.attachmentRemove}>×</Text></Pressable></View>)}
@@ -559,11 +567,12 @@ export default function App() {
           </View>
           {notice ? <Text style={styles.notice}>{notice}</Text> : null}
           <Text style={styles.disclaimer}>{isNeuralEndpointConfigured() ? "Connection settings loaded · send a message to test RUS" : "RUS · Offline mode · RUS response engine not configured"}</Text>
-        </View>
+        </View> : null}
       </KeyboardAvoidingView>
       {drawerOpen && <View style={styles.drawerLayer}>
         <Pressable style={styles.scrim} onPress={closeDrawer} />
         <Animated.View style={[styles.drawer, { width: drawerWidth, transform: [{ translateX: drawerX }] }]}>
+          <ScrollView style={styles.drawerScroll} contentContainerStyle={styles.drawerScrollContent} showsVerticalScrollIndicator={false}>
           <View style={styles.drawerBrand}><Image source={RUS_ICON} style={styles.drawerMascot} /><Text style={styles.drawerTitle}>RUS</Text><Text style={styles.drawerVersion}>Personal AI · Preview</Text></View>
           {session ? <View style={styles.profileCard}>
             <Text style={styles.profileName}>{session.user.user_metadata?.full_name ?? "Signed in"}</Text>
@@ -584,11 +593,12 @@ export default function App() {
             {session && conversations.length === 0 ? <Text style={styles.emptyHistory}>Your saved chats will appear here.</Text> : null}
             {!session ? <Text style={styles.emptyHistory}>Your chats are saved on this device. Sign in to sync across devices.</Text> : null}
           </ScrollView>
-          <View style={styles.drawerBottom}><Text style={styles.statusLabel}>SYSTEM STATUS</Text><Text style={styles.statusValue}>●  Ready</Text>
+          <View style={styles.drawerBottom}><Text style={styles.statusLabel}>SYSTEM STATUS</Text><View style={styles.statusCard}><Text style={styles.statusValue}>{isNeuralEndpointConfigured() ? "●  Qwen connection configured" : "●  Offline mode"}</Text><Text style={styles.statusDetail}>{isNeuralEndpointConfigured() ? "RUS API is configured. Send a message to verify live inference." : "Connect the RUS inference API to enable generated replies."}</Text></View>
             <Pressable style={styles.drawerItem} onPress={() => { closeDrawer(); setMcpOpen(true); }}><Text style={styles.drawerItemText}>⚙   Settings & MCP Servers</Text></Pressable>
             <Pressable style={styles.drawerItem} onPress={async () => { const shared = await shareCrashReport(); if (!shared) Alert.alert("RUS diagnostics", "No saved crash report was found on this device."); }}><Text style={styles.drawerItemText}>▤   Share crash report{crashReportAvailable ? " · available" : ""}</Text></Pressable>
             {crashReportAvailable ? <Pressable style={styles.drawerItem} onPress={() => Alert.alert("Clear crash report?", "This deletes the saved diagnostic file from this device.", [{ text: "Cancel", style: "cancel" }, { text: "Clear", style: "destructive", onPress: () => { void clearCrashReport().then(() => setCrashReportAvailable(false)); } }])}><Text style={styles.drawerItemText}>×   Clear crash report</Text></Pressable> : null}
           </View>
+          </ScrollView>
         </Animated.View>
       </View>}
       <Modal visible={mcpOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setMcpOpen(false)}>
@@ -644,7 +654,7 @@ const styles = StyleSheet.create({
   topButton:{width:48,height:46,alignItems:"center",justifyContent:"center"},brandIcon:{width:34,height:34,resizeMode:"contain",borderRadius:17},topIcon:{color:"#F06A76",fontSize:28,fontWeight:"500"},topSpacer:{flex:1},
   accountButton:{width:34,height:34,borderRadius:17,backgroundColor:"#283653",alignItems:"center",justifyContent:"center"},accountInitial:{color:"#E4ECFF",fontWeight:"700"},
   signInTop:{paddingHorizontal:14,paddingVertical:8,borderRadius:18,backgroundColor:"#E7E7EB"},signInTopText:{color:"#111115",fontSize:12,fontWeight:"700"},
-  content:{flex:1},messages:{flex:1},welcome:{flexGrow:1,justifyContent:"center",alignItems:"center",padding:28},welcomeContent:{alignItems:"center",width:"100%",marginTop:-20},
+  content:{flex:1},messages:{flex:1},welcome:{flexGrow:1,justifyContent:"center",alignItems:"center",padding:28},welcomeContent:{alignItems:"center",width:"100%",paddingHorizontal:4},
   mascot:{width:142,height:142,resizeMode:"contain",marginBottom:24},greeting:{color:"#F7F7FA",fontSize:27,lineHeight:36,fontWeight:"700",textAlign:"center",letterSpacing:-0.5},subtitle:{color:"#9699A6",fontSize:14,marginTop:12},
   messageList:{paddingHorizontal:16,paddingTop:20,paddingBottom:30,gap:14},messageBubble:{maxWidth:"89%",borderRadius:22,paddingHorizontal:16,paddingVertical:13},userBubble:{alignSelf:"flex-end",backgroundColor:"#34313A",borderBottomRightRadius:7,borderWidth:1,borderColor:"#51414A"},rusBubble:{alignSelf:"flex-start",backgroundColor:"#151820",borderBottomLeftRadius:7,borderWidth:1,borderColor:"#272B36"},
   messageText:{color:"#F5F5F8",fontSize:16,lineHeight:24,letterSpacing:0.05},typingBubble:{flexDirection:"row",alignItems:"center",gap:10,minWidth:150},typingText:{color:"#A5A5AF",fontSize:13},composerWrap:{paddingHorizontal:14,paddingBottom:Platform.OS === "android" ? 20 : 12,paddingTop:12,backgroundColor:"#08090D"},composerMeta:{flexDirection:"row",gap:18,paddingHorizontal:12,paddingBottom:10},
@@ -654,7 +664,7 @@ const styles = StyleSheet.create({
   sendButton:{width:40,height:40,borderRadius:20,backgroundColor:"#E85B68",alignItems:"center",justifyContent:"center",shadowColor:"#E85B68",shadowOpacity:0.24,shadowRadius:7,shadowOffset:{width:0,height:3},elevation:3},sendDisabled:{backgroundColor:"#3A3D48",shadowOpacity:0},sendIcon:{color:"#FFFFFF",fontSize:25,fontWeight:"700",marginTop:-2},
   disclaimer:{color:"#55555D",fontSize:10,textAlign:"center",marginTop:9},notice:{color:"#E4BD83",fontSize:11,lineHeight:16,textAlign:"center",marginTop:8,paddingHorizontal:10},
   drawerLayer:{...StyleSheet.absoluteFillObject,flexDirection:"row",zIndex:20},scrim:{...StyleSheet.absoluteFillObject,backgroundColor:"rgba(0,0,0,0.68)"},
-  drawer:{height:"100%",backgroundColor:"#101219",paddingHorizontal:20,paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) + 24 : 58,paddingBottom:Platform.OS === "android" ? 30 : 18,borderRightWidth:1,borderRightColor:"#242429",elevation:18},
+  drawer:{height:"100%",backgroundColor:"#0D111A",paddingHorizontal:18,paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) + 16 : 54,paddingBottom:Platform.OS === "android" ? 42 : 24,borderRightWidth:1,borderRightColor:"#293142",elevation:18},drawerScroll:{flex:1},drawerScrollContent:{flexGrow:1,paddingBottom:30},
   drawerBrand:{alignItems:"flex-start",marginBottom:22},drawerMascot:{width:70,height:70,resizeMode:"contain",marginBottom:8},drawerTitle:{color:"#F4F4F6",fontSize:22,fontWeight:"600"},drawerVersion:{color:"#777780",fontSize:12,marginTop:3},
   profileCard:{padding:13,borderRadius:13,borderWidth:1,borderColor:"#303039",backgroundColor:"#141419",marginBottom:14},profileName:{color:"#F2F2F4",fontSize:14,fontWeight:"600"},profileEmail:{color:"#888892",fontSize:11,marginTop:4},
   signOutButton:{marginTop:12,alignSelf:"flex-start",paddingVertical:7,paddingHorizontal:12,borderRadius:8,backgroundColor:"#292930"},signOutText:{color:"#E2E2E8",fontSize:12},
@@ -662,6 +672,7 @@ const styles = StyleSheet.create({
   newConversation:{height:50,justifyContent:"center",paddingHorizontal:16,backgroundColor:"#202024",borderColor:"#36363D",borderWidth:1,borderRadius:15,marginBottom:16},newConversationText:{color:"#F2F2F4",fontSize:15},
   historyLabel:{color:"#696971",fontSize:10,letterSpacing:1.3,marginBottom:8},historyList:{flex:1},historyRow:{flexDirection:"row",alignItems:"center",borderRadius:8,backgroundColor:"#111115",marginBottom:5},
   historyOpen:{flex:1,paddingVertical:12,paddingHorizontal:10},historyTitle:{color:"#D3D3D9",fontSize:13},historyDelete:{paddingHorizontal:12,paddingVertical:7},historyDeleteText:{color:"#888892",fontSize:20},
-  emptyHistory:{color:"#777780",fontSize:12,lineHeight:18,paddingVertical:10},drawerBottom:{marginTop:"auto"},statusLabel:{color:"#696971",fontSize:10,letterSpacing:1.4,marginBottom:10},
-  statusValue:{color:"#A8A8B0",fontSize:14,marginBottom:10},drawerItem:{paddingVertical:14,paddingHorizontal:8},drawerItemText:{color:"#D3D3D9",fontSize:15}
+  emptyHistory:{color:"#777780",fontSize:12,lineHeight:18,paddingVertical:10},drawerBottom:{marginTop:22,paddingTop:18,borderTopWidth:1,borderTopColor:"#293142"},statusLabel:{color:"#8793A8",fontSize:10,letterSpacing:1.5,marginBottom:10,fontWeight:"800"},
+  statusCard:{padding:14,borderRadius:16,backgroundColor:"#151D2B",borderWidth:1,borderColor:"#2C3B53",marginBottom:10},statusValue:{color:"#D9E5F8",fontSize:13,fontWeight:"700",marginBottom:6},statusDetail:{color:"#929FB4",fontSize:11,lineHeight:16},drawerItem:{paddingVertical:14,paddingHorizontal:10,borderRadius:12,marginTop:3},drawerItemText:{color:"#D8DFEB",fontSize:14,fontWeight:"500"},
+  welcomePanel:{width:"100%",maxWidth:460,alignItems:"center",paddingHorizontal:20,paddingTop:22,paddingBottom:20,borderRadius:28,backgroundColor:"#111722",borderWidth:1,borderColor:"#283247",shadowColor:"#000",shadowOpacity:0.28,shadowRadius:24,shadowOffset:{width:0,height:10},elevation:6},welcomeEyebrow:{flexDirection:"row",alignItems:"center",gap:8,paddingHorizontal:12,paddingVertical:7,borderRadius:20,backgroundColor:"#1A2637",borderWidth:1,borderColor:"#2B3A51",marginBottom:14},liveDot:{width:7,height:7,borderRadius:4,backgroundColor:"#75D6AE"},welcomeEyebrowText:{color:"#AFC1D9",fontSize:10,fontWeight:"800",letterSpacing:1.6},quickPrompts:{width:"100%",gap:9,marginTop:22},quickPrompt:{paddingVertical:12,paddingHorizontal:14,borderRadius:13,backgroundColor:"#192231",borderWidth:1,borderColor:"#2B3B52"},quickPromptText:{color:"#D6E1F2",fontSize:13,fontWeight:"600"}
 });
