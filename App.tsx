@@ -454,7 +454,7 @@ export default function App() {
         if (neural) { reply = neural.reply; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 75 messages left · resets every 10 min"); }
       } catch (error) {
         neuralWarning = error instanceof Error ? error.message : "RUS could not reach its neural model.";
-        reply = "I could not generate a response because the RUS model is temporarily unavailable. Your message is saved; please try again shortly.";
+        reply = imagePayload.length ? "I received your image attachment, but RUS's connected inference service does not have image understanding enabled yet." : "I could not generate a response because the RUS model is temporarily unavailable. Your message is saved; please try again shortly.";
       }
     }
     const { data: assistantSaved, error: assistantError } = await supabase.from("messages")
