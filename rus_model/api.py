@@ -244,7 +244,7 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
     system = SYSTEM_PROMPT
     memory = [item.strip()[:1000] for item in request.personal_memory if isinstance(item, str) and item.strip()][:100]
     if memory:
-        system += "\\n\\nRUS USER MEMORY (user-saved facts; use only when relevant):\\n" + "\\n".join("- " + item for item in memory)
+        system += "\n\nRUS USER MEMORY (user-saved facts; use only when relevant):\n" + "\n".join("- " + item for item in memory)
     if knowledge:
         system += "\n\nRUS KNOWLEDGE EXCERPTS (use only when relevant):\n" + knowledge
     messages = [{"role": "system", "content": system}]
