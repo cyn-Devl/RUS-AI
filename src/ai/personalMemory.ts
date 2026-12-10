@@ -4,7 +4,7 @@ export interface MemoryStorage {
   setItem(key: string, value: string): Promise<void>;
 }
 export const PERSONAL_MEMORY_KEY = "rus.personal-memory.v1";
-const MAX_FACTS = 30;
+const MAX_FACTS = 100;
 const SENSITIVE = /\b(password|passcode|secret key|api key|token|social security|ssn|credit card|bank account|home address|street address|phone number|medical diagnosis|medication|病|\bdiagnosis\b)\b/i;
 
 export async function readPersonalFacts(storage: MemoryStorage): Promise<PersonalFact[]> {
@@ -41,7 +41,7 @@ export async function handlePersonalMemory(
       ? "Here are the facts you've explicitly asked me to remember on this device:\n" + facts.map((fact, index) => (index + 1) + ". " + fact.text).join("\n")
       : "I don't have any personal facts saved yet. You can say, “Remember that …” to save a non-sensitive detail.";
   }
-  const match = text.match(/^(?:please )?remember(?: that)?\s+(.{3,500})$/i);
+  const match = text.match(/^(?:please )?remember(?: that)?\s+(.{3,1000})$/i);
   if (!match) return null;
   const fact = match[1].trim().replace(/[.!?]+$/, "");
   if (SENSITIVE.test(fact)) {
