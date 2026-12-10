@@ -1,4 +1,4 @@
-export type StoredMessage = { id: string; role: "user" | "rus"; text: string };
+export type StoredMessage = { id: string; role: "user" | "rus"; text: string; generationTimeMs?: number };
 export type GuestConversation = {
   id: string;
   title: string;
@@ -36,7 +36,7 @@ export async function readGuestChats(storage: KeyValueStorage): Promise<GuestCon
       title: chat.title.slice(0, 120),
       messages: chat.messages.slice(-80).map((message) => ({
         ...message,
-        text: message.text.slice(0, 12000),
+        text: message.text.slice(0, 24000),
       })),
     }));
   } catch {
