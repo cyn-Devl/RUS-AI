@@ -36,6 +36,7 @@ function normalizeUrl(value: string): string {
   const protocol = match[1].toLowerCase();
   const authority = match[2];
   if (authority.includes("@")) throw new Error("Do not put credentials inside an MCP URL.");
+  if (/[?&](?:access_token|token|api_key|key|secret)=/i.test(match[3])) throw new Error("Do not put tokens in URL query parameters. Use the secure bearer-token field instead.");
   const hostname = authority.startsWith("[")
     ? authority.slice(1, authority.indexOf("]")).toLowerCase()
     : authority.split(":")[0].toLowerCase();
@@ -143,11 +144,15 @@ export async function connectMcpServer(server: McpServer): Promise<McpServer> {
   }, undefined, false, token);
   await rpc(server.url, "notifications/initialized", {}, initialized.sessionId, true, token);
   const listed = await rpc(server.url, "tools/list", {}, initialized.sessionId, false, token);
-  const tools = Array.isArray(listed.result?.tools) ? listed.result.tools.map((tool: any) => ({
-    name: String(tool.name ?? "").slice(0, 100),
-    description: typeof tool.description === "string" ? tool.description.slice(0, 1000) : "",
-    inputSchema: tool.inputSchema && typeof tool.inputSchema === "object" ? tool.inputSchema : {},
-  })).filter((tool: McpTool) => tool.name).slice(0, 100) : [];
+  const tools = Array.isArray(listed.result?.tools) ? listed.result.tools.map((tool: any) => {
+    const schema = tool.inputSchema && typeof tool.inputSchema === "object" ? tool.inputSchema : {};
+    const schemaText = JSON.stringify(schema);
+    return {
+      name: String(tool.name ?? "").slice(0, 100),
+      description: typeof tool.description === "string" ? tool.description.slice(0, 1000) : "",
+      inputSchema: schemaText.length <= 1500 ? schema : { type: "object", description: "Schema omitted because it exceeded the preview limit. Check the MCP server documentation." },
+    };
+  }).filter((tool: McpTool) => tool.name).slice(0, 100) : [];
   return { ...server, status: "connected", tools, sessionId: listed.sessionId ?? initialized.sessionId, error: undefined };
 }
 
