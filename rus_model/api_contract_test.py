@@ -81,6 +81,14 @@ def test_in_flight_request_finishes_and_charges_generation_time(monkeypatch, tmp
     assert final["remaining"] == 72
 
 
+def test_supabase_anonymous_users_receive_guest_quota_identity():
+    assert api._supabase_account_key({"id": "anon-123", "is_anonymous": True}) == "guest:" + api._hash("anon-123")
+
+
+def test_supabase_permanent_users_receive_account_identity():
+    assert api._supabase_account_key({"id": "user-456", "is_anonymous": False}) == "user:user-456"
+
+
 def test_guest_limit_remains_five_per_day(monkeypatch, tmp_path):
     _use_test_db(monkeypatch, tmp_path)
     for _ in range(5):
