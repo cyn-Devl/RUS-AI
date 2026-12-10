@@ -268,7 +268,14 @@ export async function callMcpTool(server: McpServer, toolName: string, args: Rec
   const token = await readMcpCredential(server.id);
   const result = await rpc(server.url, "tools/call", { name: toolName, arguments: args },
     server.sessionId, false, token, server.protocolVersion ?? PROTOCOL_VERSION);
-  const value = result.result?.content ?? result.result ?? {};
+  const payload = result.result ?? {};
+  if (payload.isError === true) {
+    const detail = Array.isArray(payload.content)
+      ? payload.content.map((item: any) => typeof item?.text === "string" ? item.text : JSON.stringify(item)).join("\\n")
+      : "The MCP server reported that the tool call failed.";
+    throw new Error(detail.slice(0, 4000));
+  }
+  const value = payload.structuredContent ?? payload.content ?? payload;
   return JSON.stringify(value, null, 2).slice(0, 16000);
 }
 
