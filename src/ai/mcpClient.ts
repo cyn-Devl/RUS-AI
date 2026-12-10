@@ -146,7 +146,7 @@ export async function connectMcpServer(server: McpServer): Promise<McpServer> {
   const listed = await rpc(server.url, "tools/list", {}, initialized.sessionId, false, token);
   const tools = Array.isArray(listed.result?.tools) ? listed.result.tools.map((tool: any) => {
     const schema = tool.inputSchema && typeof tool.inputSchema === "object" ? tool.inputSchema : {};
-    const schemaText = JSON.stringify(schema);
+    const schemaText = JSON.stringify(schema) ?? "{}";
     return {
       name: String(tool.name ?? "").slice(0, 100),
       description: typeof tool.description === "string" ? tool.description.slice(0, 1000) : "",
