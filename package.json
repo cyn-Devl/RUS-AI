@@ -22,7 +22,10 @@
     "react-native-keychain": "^9.2.2",
     "@react-native-documents/picker": "12.1.0",
     "react-native-webview": "^13.13.5",
-    "@react-native-clipboard/clipboard": "^1.16.3"
+    "@react-native-clipboard/clipboard": "^1.16.3",
+    "react-native-linear-gradient": "^2.8.3",
+    "lucide-react-native": "^0.468.0",
+    "react-native-svg": "^15.12.1"
   },
   "devDependencies": {
     "@react-native-community/cli": "20.0.0",
