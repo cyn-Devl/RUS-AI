@@ -235,9 +235,9 @@ export async function connectMcpServer(server: McpServer): Promise<McpServer> {
         description: typeof tool.description === "string" ? tool.description.slice(0, 1000) : "",
         inputSchema: schemaText.length <= 5000 ? schema : { type: "object", description: "Schema omitted because it exceeded the preview limit." },
       });
-      if (discovered.length >= 100) break;
+      if (discovered.length >= 600) break;
     }
-    cursor = typeof listed.result?.nextCursor === "string" && discovered.length < 100 ? listed.result.nextCursor : undefined;
+    cursor = typeof listed.result?.nextCursor === "string" && discovered.length < 600 ? listed.result.nextCursor : undefined;
   } while (cursor);
 
   let sessionInfo: string | undefined;
@@ -311,4 +311,77 @@ export function extractSuggestedMcpCall(reply: string, servers: McpServer[]): {
     reply: reply.replace(match[0], "").trim(),
     call: { server, toolName, arguments: args as Record<string, unknown> },
   };
+}
+
+
+/**
+ * Selects the most relevant advertised tools for the current user request.
+ * Servers can expose hundreds of tools (Rustudio does), so sending only the
+ * first few tools silently hides most editing capabilities from the model.
+ */
+export function selectMcpToolsForPrompt(
+  prompt: string,
+  servers: McpServer[],
+  limit = 50,
+): Array<{ server_name: string; name: string; description: string; input_schema: Record<string, unknown> }> {
+  const connected = servers.filter((server) =>
+    server?.status === "connected" && Array.isArray(server.tools)
+  );
+  const words = (value: string) => value.toLowerCase().match(/[a-z0-9_]+/g) ?? [];
+  const queryWords = new Set(words(prompt).filter((word) => word.length > 2));
+  const aliases: Record<string, string[]> = {
+    edit: ["set_source", "set_properties", "create_instance", "move_instance"],
+    change: ["set_source", "set_properties", "move_instance", "rename"],
+    modify: ["set_source", "set_properties", "move_instance"],
+    script: ["get_source", "set_source", "grep_scripts", "script"],
+    code: ["get_source", "set_source", "run_luau", "script"],
+    write: ["set_source", "create_file"],
+    create: ["create_instance", "clone_instance", "insert_model"],
+    add: ["create_instance", "clone_instance", "insert_model"],
+    delete: ["delete_instances", "remove", "delete"],
+    remove: ["delete_instances", "remove", "delete"],
+    move: ["move_instance", "set_properties"],
+    rename: ["move_instance", "set_properties"],
+    run: ["run_luau", "execute"],
+    test: ["run_luau", "read_output", "screenshot"],
+    inspect: ["get_tree", "get_properties", "get_source", "screenshot"],
+    explore: ["get_tree", "get_selection"],
+    screenshot: ["screenshot", "get_camera"],
+    output: ["read_output", "clear_output"],
+    error: ["read_output", "team_create_status"],
+    connect: ["session_info", "team_create_status", "file_sync_status"],
+    studio: ["session_info", "get_tree", "get_selection"],
+    roblox: ["session_info", "get_tree", "get_selection"],
+  };
+  for (const word of [...queryWords]) {
+    for (const alias of aliases[word] ?? []) queryWords.add(alias);
+  }
+
+  const candidates = connected.flatMap((server) => server.tools.map((tool) => {
+    const name = String(tool?.name ?? "");
+    const description = String(tool?.description ?? "");
+    const schema = tool?.inputSchema && typeof tool.inputSchema === "object" ? tool.inputSchema : {};
+    const searchable = new Set(words(name + " " + description + " " + JSON.stringify(schema)));
+    let score = 0;
+    for (const word of queryWords) {
+      if (searchable.has(word)) score += word.includes("_") ? 5 : 2;
+      else if ([...searchable].some((candidate) => candidate.includes(word) || word.includes(candidate))) score += 1;
+    }
+    // Give broadly useful inspection tools a small baseline so RUS can
+    // inspect before editing when the request is phrased conversationally.
+    if (/^(session_info|get_tree|get_properties|get_source|grep_scripts|read_output|team_create_status)$/.test(name)) score += 1;
+    return {
+      score,
+      item: {
+        server_name: String(server.name ?? "MCP server").slice(0, 80),
+        name: name.slice(0, 100),
+        description: description.slice(0, 500),
+        input_schema: JSON.stringify(schema).length <= 2500 ? schema : {},
+      },
+    };
+  }));
+  return candidates
+    .sort((a, b) => b.score - a.score || a.item.name.localeCompare(b.item.name))
+    .slice(0, Math.max(1, Math.min(limit, 60)))
+    .map(({ item }) => item);
 }
