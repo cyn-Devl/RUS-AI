@@ -21,7 +21,8 @@
     "base-64": "^1.0.0",
     "react-native-keychain": "^9.2.2",
     "@react-native-documents/picker": "12.1.0",
-    "react-native-webview": "^13.13.5"
+    "react-native-webview": "^13.13.5",
+    "@react-native-clipboard/clipboard": "^1.16.3"
   },
   "devDependencies": {
     "@react-native-community/cli": "20.0.0",
