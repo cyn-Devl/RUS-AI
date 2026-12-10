@@ -7,11 +7,12 @@ import { getPreviewReply } from "./src/ai/localReply";
 import { isNeuralEndpointConfigured, requestNeuralReply } from "./src/ai/neuralClient";
 import { deleteGuestChat, readGuestChats, upsertGuestChat, type GuestConversation } from "./src/ai/chatMemory";
 import { handlePersonalMemory, readPersonalFacts } from "./src/ai/personalMemory";
+import RusMessage from "./src/components/RusMessage";
 
 const RUS_ICON = require("./assets/rus-crab.png");
 const REDIRECT_URI = "rusai://auth/callback";
 
-type Message = { id: string; role: "user" | "rus"; text: string };
+type Message = { id: string; role: "user" | "rus"; text: string; durationMs?: number };
 type Conversation = { id: string; title: string; updated_at: string };
 
 export default function App() {
@@ -169,7 +170,7 @@ export default function App() {
     if (!session) {
       const guestUsed = Number((await AsyncStorage.getItem("rus_guest_message_count")) ?? "0");
       if (guestUsed >= 5) {
-        setNotice("You have used your 5 guest messages. Sign in to keep chatting.");
+        setNotice("You have reached the guest message limit. Sign in or join the RUS Discord for updates:");
         setBusy(false);
         return;
       }
@@ -193,13 +194,13 @@ export default function App() {
       if (isNeuralEndpointConfigured()) {
         try {
           const neural = await requestNeuralReply(history.map(({ role, text: content }) => ({ role, text: content })), undefined, guestDeviceId);
-          if (neural) { if (!memoryReply) reply = neural.reply; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 5 guest messages left"); }
+          if (neural) { if (!memoryReply) reply = neural.reply; generationTimeMs = neural.generation_time_ms; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 5 guest messages left"); }
         } catch (error) {
           neuralWarning = error instanceof Error ? error.message : "RUS could not reach its neural model.";
           reply = "I could not generate a response because the RUS model is temporarily unavailable. Your message is saved; please try again shortly.";
         }
       }
-      const assistantMessage = { id: "rus-" + Date.now(), role: "rus" as const, text: reply };
+      const assistantMessage = { id: "rus-" + Date.now(), role: "rus" as const, text: reply, durationMs: generationTimeMs };
       const updatedAt = new Date().toISOString();
       const chat: GuestConversation = {
         id: conversationId,
@@ -213,7 +214,7 @@ export default function App() {
         setActiveConversation(conversationId);
         setMessages(chat.messages);
         setPrompt("");
-        setNotice(neuralWarning || "Saved on this device. Sign in to sync chats across devices.");
+        setNotice(/message limit|quota|guest messages/i.test(neuralWarning) ? "You have reached your message limit. Join the RUS Discord for updates:" : neuralWarning || "Saved on this device. Sign in to sync chats across devices.");
       } catch {
         setMessages((current) => [...current, userMessage, assistantMessage]);
         setNotice("RUS replied, but this chat couldn't be saved on this device.");
@@ -250,7 +251,7 @@ export default function App() {
     if (!memoryReply && isNeuralEndpointConfigured()) {
       try {
         const neural = await requestNeuralReply(currentHistory.map(({ role, text: content }) => ({ role, text: content })), session?.access_token);
-        if (neural) { reply = neural.reply; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 75 messages left · resets every 10 min"); }
+        if (neural) { reply = neural.reply; generationTimeMs = neural.generation_time_ms; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 75 messages left · resets every 10 min"); }
       } catch (error) {
         neuralWarning = error instanceof Error ? error.message : "RUS could not reach its neural model.";
         reply = "I could not generate a response because the RUS model is temporarily unavailable. Your message is saved; please try again shortly.";
@@ -265,9 +266,9 @@ export default function App() {
       setNotice("RUS replied, but the reply couldn't be synced to your saved chat.");
     } else {
       setMessages((current) => [...current, {
-        id: assistantSaved.id, role: "rus", text: assistantSaved.content
+        id: assistantSaved.id, role: "rus", text: assistantSaved.content, durationMs: generationTimeMs
       }]);
-      setNotice(neuralWarning);
+      setNotice(/message limit|quota|75-message/i.test(neuralWarning) ? "You have reached your message limit. Join the RUS Discord for updates:" : neuralWarning);
     }
     setBusy(false);
     Vibration.vibrate(18);
@@ -309,7 +310,7 @@ export default function App() {
             <Text style={styles.greeting}>Hey there. What should we build today?</Text>
             <Text style={styles.subtitle}>I'm RUS. Ready when you are.</Text>
           </View> : messages.map((m) => <View key={m.id} style={[styles.messageBubble, m.role === "user" ? styles.userBubble : styles.rusBubble]}>
-            <Text style={styles.messageText}>{m.text}</Text>
+            <RusMessage text={m.text} />{m.durationMs ? <Text style={styles.messageMeta}>Worked for {(m.durationMs / 1000).toFixed(1)}s</Text> : null}
           </View>)}
           {busy ? <View style={[styles.messageBubble, styles.rusBubble, styles.typingBubble]}><ActivityIndicator size="small" color="#D8D8E0" /><Text style={styles.typingText}>RUS is thinking…</Text></View> : null}
         </ScrollView>
@@ -324,7 +325,7 @@ export default function App() {
               <Pressable style={[styles.sendButton, (!prompt.trim() || busy) && styles.sendDisabled]} onPress={sendMessage} disabled={!prompt.trim() || busy}><Text style={styles.sendIcon}>↑</Text></Pressable>
             </View>
           </View>
-          {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+          {notice ? <Text style={styles.notice}>{notice}</Text> : null}\n          {notice.includes("Join the RUS Discord") || notice.includes("RUS Discord for updates") ? <Pressable style={styles.discordNotice} onPress={() => { void Linking.openURL("https://discord.gg/uuQMNqxpe6"); }}><Text style={styles.discordNoticeText}>Join RUS Discord ↗</Text></Pressable> : null}
           <Text style={styles.disclaimer}>{isNeuralEndpointConfigured() ? "Connection settings loaded · send a message to test RUS" : "RUS · Offline mode · RUS response engine not configured"}</Text>
         </View>
       </KeyboardAvoidingView>
@@ -368,7 +369,7 @@ const styles = StyleSheet.create({
   content:{flex:1},messages:{flex:1},welcome:{flexGrow:1,justifyContent:"center",alignItems:"center",padding:28},welcomeContent:{alignItems:"center",width:"100%",marginTop:-20},
   mascot:{width:150,height:150,resizeMode:"contain",marginBottom:28},greeting:{color:"#F4F4F6",fontSize:25,lineHeight:34,textAlign:"center"},subtitle:{color:"#777780",fontSize:14,marginTop:12},
   messageList:{padding:18,paddingBottom:28,gap:14},messageBubble:{maxWidth:"88%",borderRadius:20,padding:14},userBubble:{alignSelf:"flex-end",backgroundColor:"#242428"},rusBubble:{alignSelf:"flex-start",backgroundColor:"#101013"},
-  messageText:{color:"#F3F3F5",fontSize:16,lineHeight:23},typingBubble:{flexDirection:"row",alignItems:"center",gap:10,minWidth:150},typingText:{color:"#A5A5AF",fontSize:13},composerWrap:{paddingHorizontal:16,paddingBottom:Platform.OS === "android" ? 28 : 12,paddingTop:10},composerMeta:{flexDirection:"row",gap:18,paddingHorizontal:12,paddingBottom:10},
+  messageText:{color:"#F3F3F5",fontSize:16,lineHeight:23},messageMeta:{color:"#777780",fontSize:10,marginTop:8},discordNotice:{alignSelf:"center",marginTop:8,paddingHorizontal:14,paddingVertical:9,borderRadius:10,backgroundColor:"#182B20",borderWidth:1,borderColor:"#2D6B43"},discordNoticeText:{color:"#AEE2BE",fontSize:12,fontWeight:"700"},typingBubble:{flexDirection:"row",alignItems:"center",gap:10,minWidth:150},typingText:{color:"#A5A5AF",fontSize:13},composerWrap:{paddingHorizontal:16,paddingBottom:Platform.OS === "android" ? 28 : 12,paddingTop:10},composerMeta:{flexDirection:"row",gap:18,paddingHorizontal:12,paddingBottom:10},
   metaText:{color:"#8E8E98",fontSize:13},composer:{minHeight:118,borderWidth:1,borderColor:"#34343B",borderRadius:25,backgroundColor:"#111115",paddingHorizontal:16,paddingTop:14,paddingBottom:10},
   input:{color:"#F5F5F7",fontSize:16,minHeight:38,maxHeight:110,textAlignVertical:"top"},composerActions:{flexDirection:"row",alignItems:"center",marginTop:8},
   actionButton:{width:34,height:34,alignItems:"center",justifyContent:"center"},actionIcon:{color:"#D7D7DE",fontSize:25},composerHint:{color:"#8E8E98",fontSize:12,marginLeft:7},actionSpacer:{flex:1},
