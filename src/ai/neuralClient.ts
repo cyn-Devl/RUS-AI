@@ -18,17 +18,10 @@ export async function requestNeuralReply(history: NeuralTurn[], userAccessToken?
   if (!isNeuralEndpointConfigured()) return null;
   let accessToken = userAccessToken;
   if (!accessToken) {
+    // Signed-in users reuse their Supabase session. Guests use their persistent
+    // device ID instead, so guest chat does not depend on Supabase anonymous auth.
     const current = await supabase.auth.getSession();
-    if (current.error) throw new Error("RUS couldn't restore its secure guest session: " + current.error.message);
-    let activeSession = current.data.session;
-    if (!activeSession) {
-      const created = await supabase.auth.signInAnonymously();
-      if (created.error || !created.data.session) {
-        throw new Error("RUS guest sign-in is unavailable. Enable Anonymous Sign-Ins in the Supabase Auth settings, then try again.");
-      }
-      activeSession = created.data.session;
-    }
-    accessToken = activeSession.access_token;
+    accessToken = current.data.session?.access_token;
   }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 180000);
@@ -37,7 +30,7 @@ export async function requestNeuralReply(history: NeuralTurn[], userAccessToken?
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: "Bearer " + accessToken,
+        ...(accessToken ? { Authorization: "Bearer " + accessToken } : {}),
         ...(guestId ? { "X-RUS-Guest-ID": guestId } : {})
       },
       body: JSON.stringify({ history: history.slice(-40).map((turn, index, turns) => ({
