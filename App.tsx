@@ -327,7 +327,8 @@ export default function App() {
               <Pressable style={[styles.sendButton, (!prompt.trim() || busy) && styles.sendDisabled]} onPress={sendMessage} disabled={!prompt.trim() || busy}><Text style={styles.sendIcon}>↑</Text></Pressable>
             </View>
           </View>
-          {notice ? <Text style={styles.notice}>{notice}</Text> : null}\n          {notice.includes("Join the RUS Discord") || notice.includes("RUS Discord for updates") ? <Pressable style={styles.discordNotice} onPress={() => { void Linking.openURL("https://discord.gg/uuQMNqxpe6"); }}><Text style={styles.discordNoticeText}>Join RUS Discord ↗</Text></Pressable> : null}
+          {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+          {notice.includes("Join the RUS Discord") || notice.includes("RUS Discord for updates") ? <Pressable style={styles.discordNotice} onPress={() => { void Linking.openURL("https://discord.gg/uuQMNqxpe6"); }}><Text style={styles.discordNoticeText}>Join RUS Discord ↗</Text></Pressable> : null}
           <Text style={styles.disclaimer}>{isNeuralEndpointConfigured() ? "Connection settings loaded · send a message to test RUS" : "RUS · Offline mode · RUS response engine not configured"}</Text>
         </View>
       </KeyboardAvoidingView>
