@@ -20,7 +20,7 @@ const RUS_THINKING_GIF = { uri: "https://imagepaste.org/v/jw3b9sry.gif" };
 const REDIRECT_URI = "rusai://auth/callback";
 
 function formatQuota(quota: { limit: number; used: number; remaining: number; daily_limit: number; daily_used: number; daily_remaining: number; window_seconds: number | null }) {
-  const short = quota.window_seconds ? `${quota.remaining.toFixed(1)} / ${quota.limit} RUS tokens · 25 min` : `${quota.remaining.toFixed(1)} / ${quota.limit} guest tokens`;
+  const short = quota.limit === 5 ? `${quota.remaining.toFixed(1)} / 5 guest RUS tokens · 24h` : `${quota.remaining.toFixed(1)} / ${quota.limit} RUS tokens · 25 min`;
   return `${short} · ${quota.daily_remaining.toFixed(1)} / ${quota.daily_limit} daily`;
 }
 
