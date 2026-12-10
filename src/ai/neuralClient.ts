@@ -22,7 +22,7 @@ export async function requestNeuralReply(history: NeuralTurn[], userAccessToken?
         Authorization: "Bearer " + (userAccessToken || API_TOKEN),
         ...(guestId ? { "X-RUS-Guest-ID": guestId } : {})
       },
-      body: JSON.stringify({ history: history.slice(-40), max_new_tokens: 2048, temperature: 0.65, personal_memory: personalMemory.slice(0, 100) }),
+      body: JSON.stringify({ history: history.slice(-40), max_new_tokens: 4096, temperature: 0.65, personal_memory: personalMemory.slice(0, 100) }),
       signal: controller.signal
     });
     if (!response.ok) {
