@@ -4,6 +4,7 @@ export type NeuralImage = { filename: string; mime_type: string; data_base64: st
 export type NeuralMcpTool = { server_name: string; name: string; description: string; input_schema: Record<string, unknown> };
 export type NeuralTurn = { role: "user" | "rus"; text: string };
 export type NeuralReply = { reply: string; usage?: { input_tokens: number; output_tokens: number; rus_tokens_used: number }; message_quota?: { limit: number; used: number; remaining: number; window_seconds: number | null; resets_at: number | null } };
+export type NeuralHealth = { ready?: boolean; qwen_configured?: boolean; qwen_backend?: string | null; qwen_model?: string | null; generator?: string | null };
 
 const API_URL = (Config.RUS_API_URL ?? "").replace(/\/$/, "");
 const API_TOKEN = Config.RUS_API_TOKEN ?? "";
@@ -38,6 +39,21 @@ export async function requestNeuralReply(history: NeuralTurn[], userAccessToken?
     const result = await response.json() as { reply?: unknown; usage?: NeuralReply["usage"]; message_quota?: NeuralReply["message_quota"] };
     if (typeof result.reply !== "string" || !result.reply.trim()) throw new Error("RUS API returned an empty reply.");
     return { reply: result.reply.trim(), usage: result.usage, message_quota: result.message_quota };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+
+export async function checkNeuralHealth(): Promise<NeuralHealth> {
+  if (!API_URL || !API_TOKEN) throw new Error("RUS API settings are missing from this build.");
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const response = await fetch(API_URL + "/health", { method: "GET", signal: controller.signal });
+    if (!response.ok) throw new Error("RUS API health check returned HTTP " + response.status + ".");
+    const result = await response.json() as NeuralHealth;
+    return result;
   } finally {
     clearTimeout(timeout);
   }
