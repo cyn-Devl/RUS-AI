@@ -583,7 +583,7 @@ export default function App() {
           </Pressable>}
           <Pressable style={styles.newConversation} onPress={newConversation}><Text style={styles.newConversationText}>＋   New Conversation</Text></Pressable>
           <Text style={styles.historyLabel}>SAVED CONVERSATIONS</Text>
-          <ScrollView style={styles.historyList}>
+          <View style={styles.historyList}>
             {conversations.map((c) => <View key={c.id} style={styles.historyRow}>
               <Pressable style={styles.historyOpen} onPress={() => { setActiveConversation(c.id); closeDrawer(); }}>
                 <Text numberOfLines={1} style={styles.historyTitle}>{c.title}</Text>
@@ -592,7 +592,7 @@ export default function App() {
             </View>)}
             {session && conversations.length === 0 ? <Text style={styles.emptyHistory}>Your saved chats will appear here.</Text> : null}
             {!session ? <Text style={styles.emptyHistory}>Your chats are saved on this device. Sign in to sync across devices.</Text> : null}
-          </ScrollView>
+          </View>
           <View style={styles.drawerBottom}><Text style={styles.statusLabel}>SYSTEM STATUS</Text><View style={styles.statusCard}><Text style={styles.statusValue}>{isNeuralEndpointConfigured() ? "●  Qwen connection configured" : "●  Offline mode"}</Text><Text style={styles.statusDetail}>{isNeuralEndpointConfigured() ? "RUS API is configured. Send a message to verify live inference." : "Connect the RUS inference API to enable generated replies."}</Text></View>
             <Pressable style={styles.drawerItem} onPress={() => { closeDrawer(); setMcpOpen(true); }}><Text style={styles.drawerItemText}>⚙   Settings & MCP Servers</Text></Pressable>
             <Pressable style={styles.drawerItem} onPress={async () => { const shared = await shareCrashReport(); if (!shared) Alert.alert("RUS diagnostics", "No saved crash report was found on this device."); }}><Text style={styles.drawerItemText}>▤   Share crash report{crashReportAvailable ? " · available" : ""}</Text></Pressable>
@@ -670,7 +670,7 @@ const styles = StyleSheet.create({
   signOutButton:{marginTop:12,alignSelf:"flex-start",paddingVertical:7,paddingHorizontal:12,borderRadius:8,backgroundColor:"#292930"},signOutText:{color:"#E2E2E8",fontSize:12},
   googleButton:{height:48,alignItems:"center",justifyContent:"center",backgroundColor:"#E7E7EB",borderRadius:12,marginBottom:14},googleButtonText:{color:"#111115",fontSize:14,fontWeight:"700"},
   newConversation:{height:50,justifyContent:"center",paddingHorizontal:16,backgroundColor:"#202024",borderColor:"#36363D",borderWidth:1,borderRadius:15,marginBottom:16},newConversationText:{color:"#F2F2F4",fontSize:15},
-  historyLabel:{color:"#696971",fontSize:10,letterSpacing:1.3,marginBottom:8},historyList:{flex:1},historyRow:{flexDirection:"row",alignItems:"center",borderRadius:8,backgroundColor:"#111115",marginBottom:5},
+  historyLabel:{color:"#696971",fontSize:10,letterSpacing:1.3,marginBottom:8},historyList:{flexGrow:0},historyRow:{flexDirection:"row",alignItems:"center",borderRadius:8,backgroundColor:"#111115",marginBottom:5},
   historyOpen:{flex:1,paddingVertical:12,paddingHorizontal:10},historyTitle:{color:"#D3D3D9",fontSize:13},historyDelete:{paddingHorizontal:12,paddingVertical:7},historyDeleteText:{color:"#888892",fontSize:20},
   emptyHistory:{color:"#777780",fontSize:12,lineHeight:18,paddingVertical:10},drawerBottom:{marginTop:22,paddingTop:18,borderTopWidth:1,borderTopColor:"#293142"},statusLabel:{color:"#8793A8",fontSize:10,letterSpacing:1.5,marginBottom:10,fontWeight:"800"},
   statusCard:{padding:14,borderRadius:16,backgroundColor:"#151D2B",borderWidth:1,borderColor:"#2C3B53",marginBottom:10},statusValue:{color:"#D9E5F8",fontSize:13,fontWeight:"700",marginBottom:6},statusDetail:{color:"#929FB4",fontSize:11,lineHeight:16},drawerItem:{paddingVertical:14,paddingHorizontal:10,borderRadius:12,marginTop:3},drawerItemText:{color:"#D8DFEB",fontSize:14,fontWeight:"500"},
