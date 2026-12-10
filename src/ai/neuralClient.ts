@@ -1,4 +1,5 @@
 import Config from "react-native-config";
+import { supabase } from "../lib/supabase";
 
 export type NeuralImage = { filename: string; mime_type: string; data_base64: string };
 export type NeuralMcpTool = { server_name: string; name: string; description: string; input_schema: Record<string, unknown> };
@@ -7,14 +8,28 @@ export type NeuralReply = { reply: string; generation_time_ms?: number; usage?: 
 export type NeuralHealth = { ready?: boolean; qwen_configured?: boolean; qwen_backend?: string | null; qwen_model?: string | null; groq_api_key_configured?: boolean; generator?: string | null; product_name?: string; product_model?: string; product_backend?: string; model_tiers?: string[] };
 
 const API_URL = (Config.RUS_API_URL ?? "").replace(/\/$/, "");
-const API_TOKEN = Config.RUS_API_TOKEN ?? "";
+
 
 export function isNeuralEndpointConfigured(): boolean {
-  return Boolean(API_URL && API_TOKEN);
+  return Boolean(API_URL);
 }
 
 export async function requestNeuralReply(history: NeuralTurn[], userAccessToken?: string, guestId?: string, images: NeuralImage[] = [], mcpTools: NeuralMcpTool[] = [], personalMemory: string[] = []): Promise<NeuralReply | null> {
   if (!isNeuralEndpointConfigured()) return null;
+  let accessToken = userAccessToken;
+  if (!accessToken) {
+    const current = await supabase.auth.getSession();
+    if (current.error) throw new Error("RUS couldn't restore its secure guest session: " + current.error.message);
+    let activeSession = current.data.session;
+    if (!activeSession) {
+      const created = await supabase.auth.signInAnonymously();
+      if (created.error || !created.data.session) {
+        throw new Error("RUS guest sign-in is unavailable. Enable Anonymous Sign-Ins in the Supabase Auth settings, then try again.");
+      }
+      activeSession = created.data.session;
+    }
+    accessToken = activeSession.access_token;
+  }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 180000);
   try {
@@ -22,7 +37,7 @@ export async function requestNeuralReply(history: NeuralTurn[], userAccessToken?
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: "Bearer " + (userAccessToken || API_TOKEN),
+        Authorization: "Bearer " + accessToken,
         ...(guestId ? { "X-RUS-Guest-ID": guestId } : {})
       },
       body: JSON.stringify({ history: history.slice(-40).map((turn, index, turns) => ({
@@ -48,7 +63,7 @@ export async function requestNeuralReply(history: NeuralTurn[], userAccessToken?
 
 
 export async function checkNeuralHealth(): Promise<NeuralHealth> {
-  if (!API_URL || !API_TOKEN) throw new Error("RUS API settings are missing from this build.");
+  if (!API_URL) throw new Error("RUS API URL is missing from this build.");
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10000);
   try {
