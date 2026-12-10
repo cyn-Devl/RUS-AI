@@ -13,6 +13,8 @@ import { deleteGuestChat, readGuestChats, upsertGuestChat, type GuestConversatio
 import { handlePersonalMemory, readPersonalFacts } from "./src/ai/personalMemory";
 import { callMcpTool, connectMcpServer, extractSuggestedMcpCall, parseMcpInput, readMcpServers, removeMcpCredential, removeMcpServer, saveMcpCredential, saveMcpServer, selectMcpToolsForPrompt, type McpServer, type SuggestedMcpCall } from "./src/ai/mcpClient";
 import RusMessage from "./src/components/RusMessage";
+import LinearGradient from "react-native-linear-gradient";
+import { Menu, Plus, UserRound, Sparkles, Code2, GraduationCap, ArrowUp, Paperclip, X, ChevronRight, Activity, Trash2, Settings2 } from "lucide-react-native";
 import { appendCrashReport, installCrashReporter, shareCrashReport, clearCrashReport } from "./src/diagnostics/crashReporter";
 
 const RUS_ICON = require("./assets/rus-crab.png");
@@ -607,13 +609,13 @@ export default function App() {
   if (booting) return <Animated.View style={[styles.loadingScreen, { opacity: splashOpacity }]}><StatusBar barStyle="light-content" backgroundColor="#050507" /><Animated.Image source={RUS_ICON} style={[styles.loadingMascot, { transform: [{ scale: mascotScale }, { rotate: mascotTilt.interpolate({ inputRange: [-1, 1], outputRange: ["-5deg", "5deg"] }) }] }]} /><Text style={styles.loadingBrand}>RUS</Text><ActivityIndicator size="small" color="#E8E8EF" style={{ marginTop: 26 }} /><Text style={styles.loadingCaption}>Waking up your crab…</Text></Animated.View>;
 
   return (
-    <View style={styles.root}>
+    <LinearGradient colors={["#080B18", "#10132A", "#0A1425"]} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.root}>
       <StatusBar barStyle="light-content" backgroundColor="#000000" />
-      <View style={styles.topBar}>
+      <LinearGradient colors={["#171D3A", "#10172F"]} start={{x:0,y:0}} end={{x:1,y:0}} style={styles.topBar}>
         <Pressable style={styles.brandButton} onPress={() => setDrawerOpen(true)}><Image source={RUS_ICON} style={styles.brandIcon} /><View><Text style={styles.brandName}>RUS</Text><Text style={styles.brandCaption}>PERSONAL AI</Text></View></Pressable>
-        <Pressable style={styles.topButton} onPress={newConversation}><Text style={styles.topIcon}>＋</Text></Pressable>
+        <Pressable style={styles.topButton} onPress={newConversation}><Plus color="#E2E8FF" size={21} /></Pressable>
         <View style={styles.topSpacer} />
-        {session ? <Pressable style={styles.accountButton} onPress={() => setDrawerOpen(true)}><Text style={styles.accountInitial}>{(session.user.email ?? "R")[0].toUpperCase()}</Text></Pressable> :
+        {session ? <Pressable style={styles.accountButton} onPress={() => setDrawerOpen(true)}><UserRound color="#E2E8FF" size={18} /></Pressable> :
           <Pressable style={styles.signInTop} onPress={signIn} disabled={busy}><Text style={styles.signInTopText}>Sign in</Text></Pressable>}
       </View>
       <KeyboardAvoidingView style={styles.content} behavior={Platform.OS === "ios" ? "padding" : "height"}>
@@ -621,20 +623,21 @@ export default function App() {
           keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
           onContentSizeChange={() => messagesRef.current?.scrollToEnd({ animated: true })}>
           {messages.length === 0 ? <View style={styles.welcomeContent}>
-            <View style={styles.welcomePanel}>
-              <View style={styles.welcomeEyebrow}><View style={styles.liveDot} /><Text style={styles.welcomeEyebrowText}>YOUR PERSONAL AI</Text></View>
+            <LinearGradient colors={["#28345F", "#1B2346", "#171D3A"]} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.welcomePanel}>
+              <View style={styles.welcomeEyebrow}><Sparkles color="#C5B7FF" size={14} /><Text style={styles.welcomeEyebrowText}>YOUR PERSONAL AI</Text><View style={styles.liveDot} /></View>
               <Image source={RUS_ICON} style={styles.mascot} />
               <Text style={styles.greeting}>What are we working on?</Text>
               <Text style={styles.subtitle}>Ask, create, learn, or build something new.</Text>
               <View style={styles.quickPrompts}>
-                <Pressable style={styles.quickPrompt} onPress={() => setPrompt("Help me plan a new project.")}><Text style={styles.quickPromptText}>✦  Plan a project</Text><Text style={styles.quickPromptArrow}>›</Text></Pressable>
-                <Pressable style={styles.quickPrompt} onPress={() => setPrompt("Help me debug some code.")}><Text style={styles.quickPromptText}>⌘  Debug code</Text><Text style={styles.quickPromptArrow}>›</Text></Pressable>
-                <Pressable style={styles.quickPrompt} onPress={() => setPrompt("Teach me something interesting.")}><Text style={styles.quickPromptText}>◈  Learn something</Text><Text style={styles.quickPromptArrow}>›</Text></Pressable>
+                <Pressable style={styles.quickPrompt} onPress={() => setPrompt("Help me plan a new project.")}><View style={styles.quickPromptLeft}><Sparkles color="#C7B7FF" size={18} /><Text style={styles.quickPromptText}>Plan a project</Text></View><ChevronRight color="#9CA9D8" size={18} /></Pressable>
+                <Pressable style={styles.quickPrompt} onPress={() => setPrompt("Help me debug some code.")}><View style={styles.quickPromptLeft}><Code2 color="#8EDCFF" size={18} /><Text style={styles.quickPromptText}>Debug code</Text></View><ChevronRight color="#9CA9D8" size={18} /></Pressable>
+                <Pressable style={styles.quickPrompt} onPress={() => setPrompt("Teach me something interesting.")}><View style={styles.quickPromptLeft}><GraduationCap color="#8FE6C6" size={18} /><Text style={styles.quickPromptText}>Learn something</Text></View><ChevronRight color="#9CA9D8" size={18} /></Pressable>
               </View>
             </View>
-          </View> : messages.map((m) => m.role === "user" ? <View key={m.id} style={[styles.messageBubble, styles.userBubble]}>
+          </LinearGradient>
+          </View> : messages.map((m) => m.role === "user" ? <LinearGradient key={m.id} colors={["#6A5AE0", "#4648B9"]} start={{x:0,y:0}} end={{x:1,y:1}} style={[styles.messageBubble, styles.userBubble]}>
             <Text style={styles.messageText}>{m.displayText ?? m.text}</Text>
-          </View> : <View key={m.id} style={styles.rusMessageRow}><Image source={RUS_ICON} style={styles.messageAvatar} /><View style={[styles.messageBubble, styles.rusBubble]}><RusMessage text={m.displayText ?? m.text} />{m.generationTimeMs ? <Text style={styles.generationMeta}>Worked for {(m.generationTimeMs / 1000).toFixed(1)}s</Text> : null}</View></View>)}
+          </LinearGradient> : <View key={m.id} style={styles.rusMessageRow}><Image source={RUS_ICON} style={styles.messageAvatar} /><View style={[styles.messageBubble, styles.rusBubble]}><RusMessage text={m.displayText ?? m.text} />{m.generationTimeMs ? <Text style={styles.generationMeta}>Worked for {(m.generationTimeMs / 1000).toFixed(1)}s</Text> : null}</View></View>)}
           {pendingMcpCall ? <View style={styles.mcpSuggestionCard}>
             <Text style={styles.mcpSuggestionTitle}>RUS wants to use {pendingMcpCall.server.name}</Text>
             <Text style={styles.mcpToolName}>{pendingMcpCall.toolName}</Text>
@@ -657,22 +660,22 @@ export default function App() {
           {attachments.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.attachmentStrip} contentContainerStyle={styles.attachmentStripContent}>
             {attachments.map((item) => <View key={item.id} style={styles.attachmentChip}><Text numberOfLines={1} style={styles.attachmentName}>{item.kind === "image" ? "▧ " : "▤ "}{item.name}</Text><Pressable onPress={() => setAttachments((current) => current.filter((entry) => entry.id !== item.id))}><Text style={styles.attachmentRemove}>×</Text></Pressable></View>)}
           </ScrollView> : null}
-          <View style={styles.composer}>
+          <LinearGradient colors={["#202B4A", "#171E36"]} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.composer}>
             <TextInput value={prompt} onChangeText={setPrompt} placeholder="Message RUS..." placeholderTextColor="#777780" style={styles.input}
               multiline blurOnSubmit={false} maxLength={24000} returnKeyType="default" />
             <View style={styles.composerActions}>
-              <Pressable style={styles.actionButton} onPress={() => Alert.alert("Add to RUS", "Choose what you'd like to attach.", [{ text: "Cancel", style: "cancel" }, { text: "Photo or image", onPress: () => { void pickAttachments("image"); } }, { text: "File or code", onPress: () => { void pickAttachments("file"); } }])}><Text style={styles.actionIcon}>＋</Text></Pressable>
+              <Pressable style={styles.actionButton} onPress={() => Alert.alert("Add to RUS", "Choose what you'd like to attach.", [{ text: "Cancel", style: "cancel" }, { text: "Photo or image", onPress: () => { void pickAttachments("image"); } }, { text: "File or code", onPress: () => { void pickAttachments("file"); } }])}><Paperclip color="#C6D0EE" size={20} /></Pressable>
               <Text style={styles.composerHint}>{busy ? "Generating…" : isNeuralEndpointConfigured() ? "RUS · Connection configured" : "RUS · Offline mode"}</Text><View style={styles.actionSpacer} />
-              <Pressable style={[styles.sendButton, ((!prompt.trim() && attachments.length === 0) || busy) && styles.sendDisabled]} onPress={() => { void sendMessage(); }} disabled={(!prompt.trim() && attachments.length === 0) || busy}><Text style={styles.sendIcon}>↑</Text></Pressable>
+              <Pressable style={[styles.sendButton, ((!prompt.trim() && attachments.length === 0) || busy) && styles.sendDisabled]} onPress={() => { void sendMessage(); }} disabled={(!prompt.trim() && attachments.length === 0) || busy}><ArrowUp color="#FFFFFF" size={22} strokeWidth={2.7} /></Pressable>
             </View>
-          </View>
+          </LinearGradient>
           {notice ? <Text style={styles.notice}>{notice}</Text> : null}
           <Text style={styles.disclaimer}>{isNeuralEndpointConfigured() ? "Connection settings loaded · send a message to test RUS" : "RUS · Offline mode · RUS response engine not configured"}</Text>
         </View> : null}
       </KeyboardAvoidingView>
       {drawerOpen && <View style={styles.drawerLayer}>
         <Pressable style={styles.scrim} onPress={closeDrawer} />
-        <Animated.View style={[styles.drawer, { width: drawerWidth, transform: [{ translateX: drawerX }] }]}>
+        <Animated.View style={[styles.drawer, { width: drawerWidth, transform: [{ translateX: drawerX }] }]}><LinearGradient colors={["#1B2344", "#11182F", "#101628"]} style={styles.drawerGradient}>
           <ScrollView style={styles.drawerScroll} contentContainerStyle={styles.drawerScrollContent} showsVerticalScrollIndicator={false}>
           <View style={styles.drawerBrand}><Image source={RUS_ICON} style={styles.drawerMascot} /><Text style={styles.drawerTitle}>RUS</Text><Text style={styles.drawerVersion}>Personal AI · Preview</Text></View>
           {session ? <View style={styles.profileCard}>
@@ -689,24 +692,24 @@ export default function App() {
               <Pressable style={styles.historyOpen} onPress={() => { setActiveConversation(c.id); closeDrawer(); }}>
                 <Text numberOfLines={1} style={styles.historyTitle}>{c.title}</Text>
               </Pressable>
-              <Pressable style={styles.historyDelete} onPress={() => deleteConversation(c.id)}><Text style={styles.historyDeleteText}>×</Text></Pressable>
+              <Pressable style={styles.historyDelete} onPress={() => deleteConversation(c.id)}><Trash2 color="#8793B6" size={16} /></Pressable>
             </View>)}
             {session && conversations.length === 0 ? <Text style={styles.emptyHistory}>Your saved chats will appear here.</Text> : null}
             {!session ? <Text style={styles.emptyHistory}>Your chats are saved on this device. Sign in to sync across devices.</Text> : null}
           </View>
           <View style={styles.drawerBottom}><Text style={styles.statusLabel}>SYSTEM STATUS</Text><View style={styles.statusCard}><Text style={styles.statusValue}>{systemStatus.online === true ? "●  " : systemStatus.online === false ? "●  " : "◌  "}{systemStatus.label}</Text><Text style={styles.statusDetail}>{systemStatus.detail}</Text><Pressable onPress={() => { void refreshSystemStatus(); }} style={styles.statusRefresh}><Text style={styles.statusRefreshText}>↻  Refresh status</Text></Pressable></View>
-            <Pressable style={styles.drawerItem} onPress={() => { closeDrawer(); setMcpOpen(true); }}><Text style={styles.drawerItemText}>⚙   Settings & MCP Servers</Text></Pressable>
-            <Pressable style={styles.drawerItem} onPress={async () => { const shared = await shareCrashReport(); if (!shared) Alert.alert("RUS diagnostics", "No saved crash report was found on this device."); }}><Text style={styles.drawerItemText}>▤   Share crash report{crashReportAvailable ? " · available" : ""}</Text></Pressable>
+            <Pressable style={styles.drawerItem} onPress={() => { closeDrawer(); setMcpOpen(true); }}><Settings2 color="#C5D0EF" size={18} /><Text style={styles.drawerItemText}>Settings & MCP Servers</Text><ChevronRight color="#7180A8" size={17} /></Pressable>
+            <Pressable style={styles.drawerItem} onPress={async () => { const shared = await shareCrashReport(); if (!shared) Alert.alert("RUS diagnostics", "No saved crash report was found on this device."); }}><Activity color="#C5D0EF" size={18} /><Text style={styles.drawerItemText}>Share crash report{crashReportAvailable ? " · available" : ""}</Text><ChevronRight color="#7180A8" size={17} /></Pressable>
             {crashReportAvailable ? <Pressable style={styles.drawerItem} onPress={() => Alert.alert("Clear crash report?", "This deletes the saved diagnostic file from this device.", [{ text: "Cancel", style: "cancel" }, { text: "Clear", style: "destructive", onPress: () => { void clearCrashReport().then(() => setCrashReportAvailable(false)); } }])}><Text style={styles.drawerItemText}>×   Clear crash report</Text></Pressable> : null}
           </View>
           </ScrollView>
-        </Animated.View>
+        </LinearGradient></Animated.View>
       </View>}
       <Modal visible={mcpOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setMcpOpen(false)}>
-        <View style={styles.mcpScreen}>
+        <LinearGradient colors={["#0B1020", "#151D39", "#10172B"]} style={styles.mcpScreen}>
           <View style={styles.mcpHeader}>
             <View><Text style={styles.mcpTitle}>MCP Connections</Text><Text style={styles.mcpSubtitle}>Connect Rustudio bridges and other Streamable HTTP tools.</Text></View>
-            <Pressable style={styles.mcpClose} onPress={() => setMcpOpen(false)}><Text style={styles.mcpCloseText}>×</Text></Pressable>
+            <Pressable style={styles.mcpClose} onPress={() => setMcpOpen(false)}><X color="#E8ECFF" size={20} /></Pressable>
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.mcpContent}>
             <Text style={styles.mcpSection}>ADD A SERVER</Text>
@@ -746,9 +749,9 @@ export default function App() {
             </View> : null}
             <Text style={styles.mcpSecurity}>Security: only connect to servers you trust. Use HTTPS for remote servers. Local HTTP endpoints should stay on your trusted Wi-Fi. Tool calls can change data, so RUS asks before running them. Never paste private keys or passwords into server JSON.</Text>
           </ScrollView>
-        </View>
+        </LinearGradient>
       </Modal>
-    </View>
+    </LinearGradient>
   );
 }
 
