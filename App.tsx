@@ -52,6 +52,7 @@ export default function App() {
   const [attachments, setAttachments] = useState<PickedAttachment[]>([]);
   const [mcpOpen, setMcpOpen] = useState(false);
   const [mcpInput, setMcpInput] = useState("");
+  const [mcpToolSearch, setMcpToolSearch] = useState("");
   const [mcpToken, setMcpToken] = useState("");
   const [mcpArgs, setMcpArgs] = useState("{}");
   const [mcpServers, setMcpServers] = useState<McpServer[]>([]);
@@ -725,7 +726,9 @@ export default function App() {
                 <Pressable onPress={() => { void reconnectMcp(server); }} style={styles.mcpSmallButton}><Text style={styles.mcpSmallText}>Connect</Text></Pressable>
                 <Pressable onPress={() => { void removeMcpCredential(server.id).then(() => removeMcpServer(server.id)).then(setMcpServers); }} style={styles.mcpSmallButton}><Text style={styles.mcpSmallText}>Remove</Text></Pressable>
               </View>
-              {server.tools.map((tool) => <View key={tool.name} style={styles.mcpToolRow}>
+              <TextInput value={mcpToolSearch} onChangeText={setMcpToolSearch} placeholder={"Search " + server.tools.length + " discovered tools..."} placeholderTextColor="#737D90" autoCapitalize="none" style={styles.mcpTokenInput} />
+              <Text style={styles.mcpHelp}>Showing {server.tools.filter((tool) => !mcpToolSearch.trim() || (tool.name + " " + (tool.description ?? "")).toLowerCase().includes(mcpToolSearch.trim().toLowerCase())).slice(0, 25).length} matching tools (maximum 25 shown at once).</Text>
+              {server.tools.filter((tool) => !mcpToolSearch.trim() || (tool.name + " " + (tool.description ?? "")).toLowerCase().includes(mcpToolSearch.trim().toLowerCase())).slice(0, 25).map((tool) => <View key={tool.name} style={styles.mcpToolRow}>
                 <View style={styles.mcpToolInfo}><Text style={styles.mcpToolName}>{tool.name}</Text>{tool.description ? <Text style={styles.mcpToolDescription}>{tool.description}</Text> : null}<Text numberOfLines={5} style={styles.mcpToolSchema}>{JSON.stringify(tool.inputSchema ?? {}).slice(0, 1200)}</Text></View>
                 <Pressable onPress={() => { setSelectedMcpTool({ server, name: tool.name }); setMcpArgs("{}"); }} style={styles.mcpRunButton}><Text style={styles.mcpRunText}>Prepare</Text></Pressable>
               </View>)}
