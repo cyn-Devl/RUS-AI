@@ -20,7 +20,8 @@
     "react-native-fs": "^2.20.0",
     "base-64": "^1.0.0",
     "react-native-keychain": "^9.2.2",
-    "@react-native-documents/picker": "12.1.0"
+    "@react-native-documents/picker": "12.1.0",
+    "react-native-webview": "^13.13.5"
   },
   "devDependencies": {
     "@react-native-community/cli": "20.0.0",
