@@ -68,3 +68,8 @@ RUS mobile supports MCP Streamable HTTP endpoints and remote relay URLs. Paste a
 - Optional bearer tokens are stored using Android secure credential storage, not in the JSON config or ordinary chat history.
 - RUS discovers tools but requires explicit approval before each tool call. Review the tool arguments before running it.
 - A desktop's `localhost` is not the phone's `localhost`. For a local PC/Rustudio bridge, use the PC's LAN IP and ensure both devices are on the same Wi-Fi.
+
+
+## Deploying the updated API
+
+The Android APK and the RUS API are separate deployments. The APK's GitHub Actions build does not update the Render API service. After the API changes in this branch are merged to the branch watched by Render (normally `main`), confirm Render has deployed the new commit and then check `GET /health` before testing attachments or MCP context. The updated API accepts image attachments and the discovered MCP tool descriptions sent by the app. Image analysis still requires a compatible `QWEN_VISION_MODEL` setting; MCP tools themselves connect directly from the Android app and require per-call approval.
