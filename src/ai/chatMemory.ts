@@ -1,4 +1,4 @@
-export type StoredMessage = { id: string; role: "user" | "rus"; text: string };
+export type StoredMessage = { id: string; role: "user" | "rus"; text: string; durationMs?: number };
 export type GuestConversation = {
   id: string;
   title: string;
@@ -29,7 +29,7 @@ export async function readGuestChats(storage: KeyValueStorage): Promise<GuestCon
         !!message && typeof message === "object" &&
         typeof (message as StoredMessage).id === "string" &&
         ["user", "rus"].includes((message as StoredMessage).role) &&
-        typeof (message as StoredMessage).text === "string"
+        typeof (message as StoredMessage).text === "string" &&\n        ((message as StoredMessage).durationMs === undefined || typeof (message as StoredMessage).durationMs === "number")
       )
     );
   } catch {
