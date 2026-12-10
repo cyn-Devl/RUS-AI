@@ -1,4 +1,4 @@
-"""RUS-owned API: RUS handles identity, knowledge, memory context and usage; Qwen only generates language."""
+"""RUS-owned API: RUS handles identity, knowledge, memory context and usage; Groq-hosted Qwen generates language."""
 import hashlib
 import hmac
 import os
@@ -255,7 +255,7 @@ def _qwen_config():
 def health():
     base, model, _, backend = _qwen_config()
     vision_model = os.environ.get("QWEN_VISION_MODEL", "").strip()
-    return {"service": "rus-api", "generator": "qwen" if base else None, "qwen_backend": backend if base else None,
+    return {"service": "rus-api", "generator": "groq" if base and backend == "openai" else ("qwen" if base else None), "qwen_backend": backend if base else None,
             "qwen_configured": bool(base), "qwen_model": model if base else None,
             "vision_configured": bool(base and vision_model),
             "ready": bool(base and os.environ.get("RUS_API_TOKEN")),
@@ -343,24 +343,24 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
         if "chat_template_kwargs" in provider_error:
             detail = ("The configured Qwen provider rejected chat_template_kwargs. RUS now strips that option from every outbound request; "
                       "if this persists, the configured inference endpoint or provider adapter is injecting it. "
-                      "Point QWEN_BASE_URL at the OpenAI-compatible Qwen/llama.cpp endpoint or update the provider adapter.")
+                      "Check that QWEN_BASE_URL points to https://api.groq.com/openai/v1 and QWEN_BACKEND is openai, or update the provider adapter.")
             raise HTTPException(status_code=502, detail=detail) from exc
-        raise HTTPException(status_code=502, detail=f"Qwen engine returned HTTP {exc.response.status_code}: {provider_error}") from exc
+        raise HTTPException(status_code=502, detail=f"Groq inference returned HTTP {exc.response.status_code}: {provider_error}") from exc
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"RUS could not reach its Qwen engine: {str(exc)[:500]}") from exc
+        raise HTTPException(status_code=502, detail=f"RUS could not reach Groq inference: {str(exc)[:500]}") from exc
     try:
         reply = result["choices"][0]["message"]["content"]
         if isinstance(reply, list):
             reply = "".join(p.get("text", "") for p in reply if isinstance(p, dict))
         reply = str(reply).strip()
     except (KeyError, IndexError, TypeError) as exc:
-        raise HTTPException(status_code=502, detail="Qwen returned an invalid response.") from exc
+        raise HTTPException(status_code=502, detail="Groq returned an invalid response.") from exc
     if not reply:
-        raise HTTPException(status_code=502, detail="Qwen returned an empty response.")
+        raise HTTPException(status_code=502, detail="Groq returned an empty response.")
     reported = result.get("usage") or {}
     input_tokens = int(reported.get("prompt_tokens") or max(1, len(str(messages)) // 4))
     output_tokens = int(reported.get("completion_tokens") or max(1, len(reply) // 4))
     account = await _usage(account_key, input_tokens, output_tokens)
-    return {"reply": reply, "model": "RUS", "engine": "Qwen",
+    return {"reply": reply, "model": "RUS", "engine": "Groq",
             "usage": {"input_tokens": input_tokens, "output_tokens": output_tokens,
                       "rus_tokens_used": output_tokens, "account": account}, "message_quota": quota}
