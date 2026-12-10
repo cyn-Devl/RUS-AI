@@ -356,7 +356,11 @@ def health():
     vision_model = os.environ.get("QWEN_VISION_MODEL", "").strip()
     api_token_configured = len(os.environ.get("RUS_API_TOKEN", "")) >= 24
     api_key_configured = bool(os.environ.get("QWEN_API_KEY", ""))
-    return {"service": "rus-api", "generator": "groq" if base and backend == "openai" else ("qwen" if base else None), "qwen_backend": backend if base else None,
+    return {"service": "rus-api", "product_name": "RUS-SDT",
+            "product_model": "RSSAI/SDT-RSS-10A", "product_backend": "RSSAI",
+            "model_tiers": ["RUS Base", "Rusaric Pro", "RusSA Ultra", "BrusRuss"],
+            "generator": "rssai" if base and backend == "openai" else ("qwen" if base else None),
+            "qwen_backend": backend if base else None,
             "qwen_configured": bool(base), "qwen_model": model if base else None,
             "groq_api_key_configured": api_key_configured,
             "vision_configured": bool(base and vision_model),
@@ -473,7 +477,7 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
     generation_seconds = time.perf_counter() - generation_started
     quota = _finalize_message_quota(account_key, quota_event_id, generation_seconds)
     account = await _usage(account_key, input_tokens, output_tokens)
-    return {"reply": reply, "model": "RUS", "engine": "Groq",
+    return {"reply": reply, "model": "RSSAI/SDT-RSS-10A", "engine": "RSSAI backend", "product": "RUS-SDT",
             "usage": {"input_tokens": input_tokens, "output_tokens": output_tokens,
                       "rus_tokens_used": output_tokens, "account": account}, "message_quota": quota,
             "generation_time_ms": round(generation_seconds * 1000)}
