@@ -4,7 +4,7 @@ export type NeuralImage = { filename: string; mime_type: string; data_base64: st
 export type NeuralMcpTool = { server_name: string; name: string; description: string; input_schema: Record<string, unknown> };
 export type NeuralTurn = { role: "user" | "rus"; text: string };
 export type NeuralReply = { reply: string; generation_time_ms?: number; usage?: { input_tokens: number; output_tokens: number; rus_tokens_used: number }; message_quota?: { limit: number; used: number; remaining: number; window_seconds: number | null; resets_at: number | null; daily_limit: number; daily_used: number; daily_remaining: number; daily_resets_at: number | null; unit: "rus_tokens" } };
-export type NeuralHealth = { ready?: boolean; qwen_configured?: boolean; qwen_backend?: string | null; qwen_model?: string | null; groq_api_key_configured?: boolean; generator?: string | null };
+export type NeuralHealth = { ready?: boolean; qwen_configured?: boolean; qwen_backend?: string | null; qwen_model?: string | null; groq_api_key_configured?: boolean; generator?: string | null; product_name?: string; product_model?: string; product_backend?: string; model_tiers?: string[] };
 
 const API_URL = (Config.RUS_API_URL ?? "").replace(/\/$/, "");
 const API_TOKEN = Config.RUS_API_TOKEN ?? "";
