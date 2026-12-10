@@ -149,14 +149,14 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
     const sessionReady = supabase.auth.getSession()
-      .then(({ data }) => setSession(data.session))
+      .then(({ data }) => setSession(data.session?.user?.is_anonymous ? null : data.session))
       .catch(() => setNotice("Couldn't restore your sign-in session. You can still use RUS as a guest."));
     const minimumSplash = new Promise<void>((resolve) => setTimeout(() => resolve(), 950));
     void Promise.all([sessionReady, minimumSplash]).finally(() => {
       if (!cancelled) setBooting(false);
     });
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
-      setSession(next);
+      setSession(next?.user?.is_anonymous ? null : next);
       setActiveConversation(null);
       setMessages([]);
       setConversations([]);
