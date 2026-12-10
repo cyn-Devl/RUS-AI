@@ -367,7 +367,7 @@ def health():
 @app.get("/usage")
 async def usage(account_key: str = Depends(authorize)):
     account = await _usage(account_key)
-    account["message_quota"] = _quota_status(account_key)
+    account["message_quota"] = _quota_snapshot(account_key)
     return account
 
 
