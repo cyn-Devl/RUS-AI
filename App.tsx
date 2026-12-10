@@ -244,18 +244,18 @@ export default function App() {
       const health = await checkNeuralHealth();
       if (health.ready && health.qwen_configured) {
         setSystemStatus({
-          label: "API online · Groq configured",
-          detail: "Model: " + (health.qwen_model ?? "Qwen") + " · " + (health.qwen_backend ?? "inference") + " backend. Send a chat message to test actual generation.",
+          label: "RUS configured",
+          detail: "RUS-SDT · RSSAI/SDT-RSS-10A · RSSAI backend. Model family: RUS Base, Rusaric Pro, RusSA Ultra, BrusRuss. Send a message to test generation.",
           online: true,
         });
       } else {
         setSystemStatus({
-          label: health.qwen_configured && !health.groq_api_key_configured ? "Groq API key missing" : "API reachable · inference not ready",
+          label: health.qwen_configured && !health.groq_api_key_configured ? "RUS backend configuration incomplete" : "RUS reachable · model not ready",
           detail: !health.qwen_configured
-            ? "The Groq endpoint URL is not configured on the server."
+            ? "The RUS-SDT inference endpoint is not configured on the server."
             : !health.groq_api_key_configured
-              ? "Add the Groq API key to the Render service as QWEN_API_KEY, then redeploy."
-              : "The API responded, but its backend mode or server credentials are not ready.",
+              ? "The configured inference provider credential is missing from the server environment."
+              : "The API responded, but the RSSAI inference configuration is not ready.",
           online: false,
         });
       }
