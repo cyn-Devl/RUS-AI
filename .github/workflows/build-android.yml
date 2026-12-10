@@ -62,7 +62,7 @@ jobs:
               marker = "dependencies {"
               if marker not in source:
                   raise SystemExit("Could not find Android dependencies block")
-              source = source.replace(marker, marker + "\\n" + dependency, 1)
+              source = source.replace(marker, marker + "\n" + dependency, 1)
               gradle.write_text(source)
           print("Enabled native Android GIF decoding through Fresco.")
           PY
