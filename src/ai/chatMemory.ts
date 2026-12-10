@@ -49,8 +49,20 @@ export async function upsertGuestChat(
   chat: GuestConversation
 ): Promise<GuestConversation[]> {
   const chats = await readGuestChats(storage);
-  const next = [chat, ...chats.filter((item) => item.id !== chat.id)]
-    .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  // Keep local history bounded so a long-running guest chat cannot exhaust
+  // Android memory when the entire conversation is rendered or serialized.
+  const boundedChat: GuestConversation = {
+    ...chat,
+    title: chat.title.slice(0, 120),
+    messages: chat.messages.slice(-80).map((message) => ({
+      id: String(message.id).slice(0, 120),
+      role: message.role === "rus" ? "rus" : "user",
+      text: String(message.text ?? "").slice(0, 12000),
+    })),
+  };
+  const next = [boundedChat, ...chats.filter((item) => item.id !== chat.id)]
+    .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+    .slice(0, 30);
   await writeGuestChats(storage, next);
   return next;
 }
