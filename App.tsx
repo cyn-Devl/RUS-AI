@@ -194,7 +194,7 @@ export default function App() {
       let reply = memoryReply ?? getPreviewReply(text, history, savedFacts);
       if (isNeuralEndpointConfigured()) {
         try {
-          const neural = await requestNeuralReply(history.map(({ role, text: content }) => ({ role, text: content })), undefined, guestDeviceId);
+          const neural = await requestNeuralReply(history.map(({ role, text: content }) => ({ role, text: content })), undefined, guestDeviceId, savedFacts.map((fact) => fact.text));
           if (neural) { if (!memoryReply) reply = neural.reply; generationTimeMs = neural.generation_time_ms; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 5 guest messages left"); }
         } catch (error) {
           neuralWarning = error instanceof Error ? error.message : "RUS could not reach its neural model.";
@@ -252,7 +252,7 @@ export default function App() {
     let reply = memoryReply ?? getPreviewReply(text, currentHistory, savedFacts);
     if (!memoryReply && isNeuralEndpointConfigured()) {
       try {
-        const neural = await requestNeuralReply(currentHistory.map(({ role, text: content }) => ({ role, text: content })), session?.access_token);
+        const neural = await requestNeuralReply(currentHistory.map(({ role, text: content }) => ({ role, text: content })), session?.access_token, undefined, savedFacts.map((fact) => fact.text));
         if (neural) { reply = neural.reply; generationTimeMs = neural.generation_time_ms; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 75 messages left · resets every 10 min"); }
       } catch (error) {
         neuralWarning = error instanceof Error ? error.message : "RUS could not reach its neural model.";
