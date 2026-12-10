@@ -24,6 +24,7 @@ export default function App() {
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [personalFacts, setPersonalFacts] = useState<Awaited<ReturnType<typeof readPersonalFacts>>>([]);
   const [activeConversation, setActiveConversation] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false);
@@ -89,6 +90,10 @@ export default function App() {
   useEffect(() => {
     Animated.timing(drawerX, { toValue: drawerOpen ? 0 : -drawerWidth, duration: drawerOpen ? 280 : 220, easing: drawerOpen ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic), useNativeDriver: true }).start();
   }, [drawerOpen, drawerWidth, drawerX]);
+
+  useEffect(() => {
+    if (drawerOpen) void readPersonalFacts(AsyncStorage).then(setPersonalFacts);
+  }, [drawerOpen]);
 
   useEffect(() => {
     if (!session) {
@@ -355,6 +360,10 @@ export default function App() {
             {session && conversations.length === 0 ? <Text style={styles.emptyHistory}>Your saved chats will appear here.</Text> : null}
             {!session ? <Text style={styles.emptyHistory}>Your chats are saved on this device. Sign in to sync across devices.</Text> : null}
           </ScrollView>
+          <Text style={styles.historyLabel}>RUS MEMORY · {personalFacts.length} SAVED</Text>
+          <ScrollView style={styles.memoryList} nestedScrollEnabled>
+            {personalFacts.length ? personalFacts.slice(0, 8).map((fact) => <View key={fact.id} style={styles.memoryRow}><Text style={styles.memoryText}>{fact.text}</Text><Text style={styles.memoryDate}>Saved {new Date(fact.created_at).toLocaleDateString()}</Text></View>) : <Text style={styles.emptyHistory}>Say “Remember that …” in chat to save a non-sensitive fact.</Text>}
+          </ScrollView>
           <View style={styles.drawerBottom}><Text style={styles.statusLabel}>SYSTEM STATUS</Text><Text style={styles.statusValue}>●  Ready</Text>
             <Pressable style={styles.drawerItem} onPress={() => closeDrawer()}><Text style={styles.drawerItemText}>⚙   Settings</Text></Pressable>
           </View>
@@ -385,7 +394,7 @@ const styles = StyleSheet.create({
   signOutButton:{marginTop:12,alignSelf:"flex-start",paddingVertical:7,paddingHorizontal:12,borderRadius:8,backgroundColor:"#292930"},signOutText:{color:"#E2E2E8",fontSize:12},
   googleButton:{height:48,alignItems:"center",justifyContent:"center",backgroundColor:"#E7E7EB",borderRadius:12,marginBottom:14},googleButtonText:{color:"#111115",fontSize:14,fontWeight:"700"},
   newConversation:{height:50,justifyContent:"center",paddingHorizontal:16,backgroundColor:"#202024",borderColor:"#36363D",borderWidth:1,borderRadius:15,marginBottom:16},newConversationText:{color:"#F2F2F4",fontSize:15},
-  historyLabel:{color:"#696971",fontSize:10,letterSpacing:1.3,marginBottom:8},historyList:{flex:1},historyRow:{flexDirection:"row",alignItems:"center",borderRadius:8,backgroundColor:"#111115",marginBottom:5},
+  historyLabel:{color:"#696971",fontSize:10,letterSpacing:1.3,marginBottom:8},historyList:{flex:1},memoryList:{maxHeight:132,marginBottom:8},memoryRow:{paddingVertical:7,paddingHorizontal:9,backgroundColor:"#111115",borderRadius:8,marginBottom:5},memoryText:{color:"#D3D3D9",fontSize:11,lineHeight:15},memoryDate:{color:"#777780",fontSize:9,marginTop:3},historyRow:{flexDirection:"row",alignItems:"center",borderRadius:8,backgroundColor:"#111115",marginBottom:5},
   historyOpen:{flex:1,paddingVertical:12,paddingHorizontal:10},historyTitle:{color:"#D3D3D9",fontSize:13},historyDelete:{paddingHorizontal:12,paddingVertical:7},historyDeleteText:{color:"#888892",fontSize:20},
   emptyHistory:{color:"#777780",fontSize:12,lineHeight:18,paddingVertical:10},drawerBottom:{marginTop:"auto"},statusLabel:{color:"#696971",fontSize:10,letterSpacing:1.4,marginBottom:10},
   statusValue:{color:"#A8A8B0",fontSize:14,marginBottom:10},drawerItem:{paddingVertical:14,paddingHorizontal:8},drawerItemText:{color:"#D3D3D9",fontSize:15}
