@@ -190,6 +190,7 @@ export default function App() {
       const memoryReply = await handlePersonalMemory(text, AsyncStorage);
       const savedFacts = await readPersonalFacts(AsyncStorage);
       let neuralWarning = "";
+      let generationTimeMs: number | undefined;
       let reply = memoryReply ?? getPreviewReply(text, history, savedFacts);
       if (isNeuralEndpointConfigured()) {
         try {
@@ -247,6 +248,7 @@ export default function App() {
     const savedFacts = await readPersonalFacts(AsyncStorage);
     const currentHistory = [...messages, { id: "pending-user", role: "user" as const, text }];
     let neuralWarning = "";
+    let generationTimeMs: number | undefined;
     let reply = memoryReply ?? getPreviewReply(text, currentHistory, savedFacts);
     if (!memoryReply && isNeuralEndpointConfigured()) {
       try {
