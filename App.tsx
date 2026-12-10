@@ -15,6 +15,7 @@ import { callMcpTool, connectMcpServer, parseMcpInput, readMcpServers, removeMcp
 import { appendCrashReport, installCrashReporter, shareCrashReport, clearCrashReport } from "./src/diagnostics/crashReporter";
 
 const RUS_ICON = require("./assets/rus-crab.png");
+const RUS_THINKING_GIF = { uri: "https://imagepaste.org/v/jw3b9sry.gif" };
 const REDIRECT_URI = "rusai://auth/callback";
 
 type Message = { id: string; role: "user" | "rus"; text: string; displayText?: string; attachments?: { name: string; mimeType: string; dataBase64: string }[] };
@@ -29,6 +30,8 @@ export default function App() {
   const splashOpacity = useRef(new Animated.Value(0)).current;
   const mascotScale = useRef(new Animated.Value(0.82)).current;
   const mascotTilt = useRef(new Animated.Value(0)).current;
+  const thinkingOpacity = useRef(new Animated.Value(0)).current;
+  const [thinkingVisible, setThinkingVisible] = useState(false);
   const { width: screenWidth } = useWindowDimensions();
   const drawerWidth = Math.min(screenWidth * 0.88, 360);
   const drawerX = useRef(new Animated.Value(-drawerWidth)).current;
@@ -54,7 +57,19 @@ export default function App() {
 
   useEffect(() => {
     void installCrashReporter().then(setCrashReportAvailable);
+    void Image.prefetch(RUS_THINKING_GIF.uri).catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    if (busy) {
+      setThinkingVisible(true);
+      Animated.timing(thinkingOpacity, { toValue: 1, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    } else if (thinkingVisible) {
+      Animated.timing(thinkingOpacity, { toValue: 0, duration: 440, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start(({ finished }) => {
+        if (finished) setThinkingVisible(false);
+      });
+    }
+  }, [busy, thinkingVisible, thinkingOpacity]);
 
   useEffect(() => {
     if (!booting) return;
@@ -559,7 +574,7 @@ export default function App() {
     <View style={styles.root}>
       <StatusBar barStyle="light-content" backgroundColor="#000000" />
       <View style={styles.topBar}>
-        <Pressable style={styles.topButton} onPress={() => setDrawerOpen(true)}><Image source={RUS_ICON} style={styles.brandIcon} /></Pressable>
+        <Pressable style={styles.brandButton} onPress={() => setDrawerOpen(true)}><Image source={RUS_ICON} style={styles.brandIcon} /><View><Text style={styles.brandName}>RUS</Text><Text style={styles.brandCaption}>PERSONAL AI</Text></View></Pressable>
         <Pressable style={styles.topButton} onPress={newConversation}><Text style={styles.topIcon}>＋</Text></Pressable>
         <View style={styles.topSpacer} />
         {session ? <Pressable style={styles.accountButton} onPress={() => setDrawerOpen(true)}><Text style={styles.accountInitial}>{(session.user.email ?? "R")[0].toUpperCase()}</Text></Pressable> :
@@ -571,20 +586,20 @@ export default function App() {
           onContentSizeChange={() => messagesRef.current?.scrollToEnd({ animated: true })}>
           {messages.length === 0 ? <View style={styles.welcomeContent}>
             <View style={styles.welcomePanel}>
-              <View style={styles.welcomeEyebrow}><View style={styles.liveDot} /><Text style={styles.welcomeEyebrowText}>RUS AI WORKSPACE</Text></View>
+              <View style={styles.welcomeEyebrow}><View style={styles.liveDot} /><Text style={styles.welcomeEyebrowText}>YOUR PERSONAL AI</Text></View>
               <Image source={RUS_ICON} style={styles.mascot} />
-              <Text style={styles.greeting}>A smarter space to think, create, and build.</Text>
-              <Text style={styles.subtitle}>Your ideas, tools, and conversations — all in one place.</Text>
+              <Text style={styles.greeting}>What are we working on?</Text>
+              <Text style={styles.subtitle}>Ask, create, learn, or build something new.</Text>
               <View style={styles.quickPrompts}>
-                <Pressable style={styles.quickPrompt} onPress={() => setPrompt("Help me plan a new project.")}><Text style={styles.quickPromptText}>✦  Plan a project</Text></Pressable>
-                <Pressable style={styles.quickPrompt} onPress={() => setPrompt("Help me debug some code.")}><Text style={styles.quickPromptText}>⌘  Debug code</Text></Pressable>
-                <Pressable style={styles.quickPrompt} onPress={() => setPrompt("Teach me something interesting.")}><Text style={styles.quickPromptText}>◈  Learn something</Text></Pressable>
+                <Pressable style={styles.quickPrompt} onPress={() => setPrompt("Help me plan a new project.")}><Text style={styles.quickPromptText}>✦  Plan a project</Text><Text style={styles.quickPromptArrow}>›</Text></Pressable>
+                <Pressable style={styles.quickPrompt} onPress={() => setPrompt("Help me debug some code.")}><Text style={styles.quickPromptText}>⌘  Debug code</Text><Text style={styles.quickPromptArrow}>›</Text></Pressable>
+                <Pressable style={styles.quickPrompt} onPress={() => setPrompt("Teach me something interesting.")}><Text style={styles.quickPromptText}>◈  Learn something</Text><Text style={styles.quickPromptArrow}>›</Text></Pressable>
               </View>
             </View>
-          </View> : messages.map((m) => <View key={m.id} style={[styles.messageBubble, m.role === "user" ? styles.userBubble : styles.rusBubble]}>
+          </View> : messages.map((m) => m.role === "user" ? <View key={m.id} style={[styles.messageBubble, styles.userBubble]}>
             <Text style={styles.messageText}>{m.displayText ?? m.text}</Text>
-          </View>)}
-          {busy ? <View style={[styles.messageBubble, styles.rusBubble, styles.typingBubble]}><ActivityIndicator size="small" color="#D8D8E0" /><Text style={styles.typingText}>RUS is thinking…</Text></View> : null}
+          </View> : <View key={m.id} style={styles.rusMessageRow}><Image source={RUS_ICON} style={styles.messageAvatar} /><View style={[styles.messageBubble, styles.rusBubble]}><Text style={styles.messageText}>{m.displayText ?? m.text}</Text></View></View>)}
+          {(busy || thinkingVisible) ? <View style={[styles.messageBubble, styles.rusBubble, styles.typingBubble]}><View style={styles.thinkingMascotWrap}><Image source={RUS_ICON} style={styles.thinkingMascot} /><Animated.Image source={RUS_THINKING_GIF} style={[styles.thinkingMascot, styles.thinkingMascotOverlay, { opacity: thinkingOpacity }]} /></View><View style={styles.thinkingCopy}><Text style={styles.typingText}>{busy ? "RUS is thinking…" : "RUS is ready"}</Text><Text style={styles.thinkingSubtext}>{busy ? "Putting the pieces together" : "Reply complete"}</Text></View></View> : null}
         </ScrollView>
         {!drawerOpen ? <View style={styles.composerWrap}>
           <View style={styles.composerMeta}><Text style={styles.metaText}>{session ? "◉  Chats synced" : "▣  This Device"}</Text><Text style={styles.metaText}>{session ? quotaText : "RUS Base  ·  " + quotaText}</Text></View>
