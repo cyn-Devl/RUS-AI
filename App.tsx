@@ -667,7 +667,7 @@ export default function App() {
             <View style={styles.composerActions}>
               <Pressable style={styles.actionButton} onPress={() => Alert.alert("Add to RUS", "Choose what you'd like to attach.", [{ text: "Cancel", style: "cancel" }, { text: "Photo or image", onPress: () => { void pickAttachments("image"); } }, { text: "File or code", onPress: () => { void pickAttachments("file"); } }])}><Text style={styles.actionIcon}>＋</Text></Pressable>
               <Text style={styles.composerHint}>{busy ? "Generating…" : isNeuralEndpointConfigured() ? "RUS · Connection configured" : "RUS · Offline mode"}</Text><View style={styles.actionSpacer} />
-              <Pressable style={[styles.sendButton, ((!prompt.trim() && attachments.length === 0) || busy) && styles.sendDisabled]} onPress={sendMessage} disabled={(!prompt.trim() && attachments.length === 0) || busy}><Text style={styles.sendIcon}>↑</Text></Pressable>
+              <Pressable style={[styles.sendButton, ((!prompt.trim() && attachments.length === 0) || busy) && styles.sendDisabled]} onPress={() => { void sendMessage(); }} disabled={(!prompt.trim() && attachments.length === 0) || busy}><Text style={styles.sendIcon}>↑</Text></Pressable>
             </View>
           </View>
           {notice ? <Text style={styles.notice}>{notice}</Text> : null}
