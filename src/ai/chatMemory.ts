@@ -31,7 +31,14 @@ export async function readGuestChats(storage: KeyValueStorage): Promise<GuestCon
         ["user", "rus"].includes((message as StoredMessage).role) &&
         typeof (message as StoredMessage).text === "string"
       )
-    );
+    ).slice(0, 30).map((chat) => ({
+      ...chat,
+      title: chat.title.slice(0, 120),
+      messages: chat.messages.slice(-80).map((message) => ({
+        ...message,
+        text: message.text.slice(0, 12000),
+      })),
+    }));
   } catch {
     return [];
   }
