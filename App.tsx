@@ -1,22 +1,34 @@
 import React, { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { ActivityIndicator, Animated, Easing, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, Linking, StyleSheet, Text, TextInput, View, Vibration, useWindowDimensions } from "react-native";
+import { ActivityIndicator, Alert, Animated, Easing, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StatusBar, Linking, StyleSheet, Text, TextInput, View, Vibration, useWindowDimensions } from "react-native";
+import { errorCodes, isErrorWithCode, keepLocalCopy, pick } from "@react-native-documents/picker";
+import { launchImageLibrary } from "react-native-image-picker";
+import RNFS from "react-native-fs";
+import { decode as decodeBase64 } from "base-64";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./src/lib/supabase";
-import { getPreviewReply } from "./src/ai/localReply";
-import { isNeuralEndpointConfigured, requestNeuralReply } from "./src/ai/neuralClient";
+import { getPreviewReply, isDeterministicReply } from "./src/ai/localReply";
+import { checkNeuralHealth, isNeuralEndpointConfigured, requestNeuralReply } from "./src/ai/neuralClient";
 import { deleteGuestChat, readGuestChats, upsertGuestChat, type GuestConversation } from "./src/ai/chatMemory";
 import { handlePersonalMemory, readPersonalFacts } from "./src/ai/personalMemory";
+import { callMcpTool, connectMcpServer, parseMcpInput, readMcpServers, removeMcpCredential, removeMcpServer, saveMcpCredential, saveMcpServer, type McpServer } from "./src/ai/mcpClient";
+import { appendCrashReport, installCrashReporter, shareCrashReport, clearCrashReport } from "./src/diagnostics/crashReporter";
 
 const RUS_ICON = require("./assets/rus-crab.png");
 const REDIRECT_URI = "rusai://auth/callback";
 
-type Message = { id: string; role: "user" | "rus"; text: string };
+type Message = { id: string; role: "user" | "rus"; text: string; displayText?: string; attachments?: { name: string; mimeType: string; dataBase64: string }[] };
+type PickedAttachment = { id: string; name: string; mimeType: string; kind: "image" | "file"; uri?: string; dataBase64?: string; textContent?: string };
 type Conversation = { id: string; title: string; updated_at: string };
 
 export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [booting, setBooting] = useState(true);
+  const [crashReportAvailable, setCrashReportAvailable] = useState(false);
+  const [systemStatus, setSystemStatus] = useState({ label: "Not checked", detail: "Open the menu to check the RUS API.", online: null as boolean | null });
+  const splashOpacity = useRef(new Animated.Value(0)).current;
+  const mascotScale = useRef(new Animated.Value(0.82)).current;
+  const mascotTilt = useRef(new Animated.Value(0)).current;
   const { width: screenWidth } = useWindowDimensions();
   const drawerWidth = Math.min(screenWidth * 0.88, 360);
   const drawerX = useRef(new Animated.Value(-drawerWidth)).current;
@@ -28,7 +40,43 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [quotaText, setQuotaText] = useState("5 guest messages · Sign in for 75 / 10 min");
+  const [attachments, setAttachments] = useState<PickedAttachment[]>([]);
+  const [mcpOpen, setMcpOpen] = useState(false);
+  const [mcpInput, setMcpInput] = useState("");
+  const [mcpToken, setMcpToken] = useState("");
+  const [mcpArgs, setMcpArgs] = useState("{}");
+  const [mcpServers, setMcpServers] = useState<McpServer[]>([]);
+  const [mcpBusy, setMcpBusy] = useState(false);
+  const [mcpOutput, setMcpOutput] = useState("");
+  const [mcpHasToolResult, setMcpHasToolResult] = useState(false);
+  const [selectedMcpTool, setSelectedMcpTool] = useState<{ server: McpServer; name: string } | null>(null);
   const messagesRef = useRef<ScrollView>(null);
+
+  useEffect(() => {
+    void installCrashReporter().then(setCrashReportAvailable);
+  }, []);
+
+  useEffect(() => {
+    if (!booting) return;
+    const entrance = Animated.parallel([
+      Animated.timing(splashOpacity, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.spring(mascotScale, { toValue: 1, speed: 1.8, bounciness: 9, useNativeDriver: true })
+    ]);
+    entrance.start();
+    const idle = Animated.loop(Animated.parallel([
+      Animated.sequence([
+        Animated.timing(mascotScale, { toValue: 1.055, duration: 850, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(mascotScale, { toValue: 1, duration: 850, easing: Easing.inOut(Easing.sin), useNativeDriver: true })
+      ]),
+      Animated.sequence([
+        Animated.timing(mascotTilt, { toValue: 1, duration: 850, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(mascotTilt, { toValue: -1, duration: 850, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(mascotTilt, { toValue: 0, duration: 500, easing: Easing.inOut(Easing.sin), useNativeDriver: true })
+      ])
+    ]));
+    idle.start();
+    return () => idle.stop();
+  }, [booting, mascotScale, mascotTilt, splashOpacity]);
 
   useEffect(() => {
     const completeRedirect = async (url: string) => {
@@ -68,11 +116,22 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    void readMcpServers().then(setMcpServers);
+  }, []);
+
+  useEffect(() => {
     setQuotaText(session ? "75 messages / 10 min" : "5 guest messages · Sign in for 75 / 10 min");
   }, [session]);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session)).finally(() => setBooting(false));
+    let cancelled = false;
+    const sessionReady = supabase.auth.getSession()
+      .then(({ data }) => setSession(data.session))
+      .catch(() => setNotice("Couldn't restore your sign-in session. You can still use RUS as a guest."));
+    const minimumSplash = new Promise<void>((resolve) => setTimeout(() => resolve(), 950));
+    void Promise.all([sessionReady, minimumSplash]).finally(() => {
+      if (!cancelled) setBooting(false);
+    });
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
       setActiveConversation(null);
@@ -80,7 +139,7 @@ export default function App() {
       setConversations([]);
       setNotice("");
     });
-    return () => data.subscription.unsubscribe();
+    return () => { cancelled = true; data.subscription.unsubscribe(); };
   }, []);
 
   function closeDrawer() { Animated.timing(drawerX, { toValue: -drawerWidth, duration: 220, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => setDrawerOpen(false)); }
@@ -156,15 +215,215 @@ export default function App() {
     closeDrawer(); setBusy(false);
   }
 
+  async function refreshSystemStatus() {
+    setSystemStatus({ label: "Checking connection…", detail: "Contacting the RUS API health endpoint.", online: null });
+    try {
+      const health = await checkNeuralHealth();
+      if (health.ready && health.qwen_configured) {
+        setSystemStatus({
+          label: "API online · Groq configured",
+          detail: "Model: " + (health.qwen_model ?? "Qwen") + " · " + (health.qwen_backend ?? "inference") + " backend. Send a chat message to test actual generation.",
+          online: true,
+        });
+      } else {
+        setSystemStatus({
+          label: health.qwen_configured && !health.groq_api_key_configured ? "Groq API key missing" : "API reachable · inference not ready",
+          detail: !health.qwen_configured
+            ? "The Groq endpoint URL is not configured on the server."
+            : !health.groq_api_key_configured
+              ? "Add the Groq API key to the Render service as QWEN_API_KEY, then redeploy."
+              : "The API responded, but its backend mode or server credentials are not ready.",
+          online: false,
+        });
+      }
+    } catch (error) {
+      setSystemStatus({
+        label: "API unavailable",
+        detail: error instanceof Error ? error.message : "Could not reach the RUS API.",
+        online: false,
+      });
+    }
+  }
+
+  useEffect(() => {
+    if (drawerOpen) void refreshSystemStatus();
+  }, [drawerOpen]);
+
   function newConversation() {
-    setActiveConversation(null); setMessages([]); setPrompt(""); setNotice(""); closeDrawer();
+    setActiveConversation(null); setMessages([]); setPrompt(""); setAttachments([]); setNotice(""); closeDrawer();
+  }
+
+  async function addMcpInput(raw: string) {
+    setMcpBusy(true); setMcpOutput(""); setMcpHasToolResult(false);
+    try {
+      const parsed = parseMcpInput(raw);
+      const candidate: McpServer = {
+        id: mcpServers.find((item) => item.url === parsed.url)?.id ?? "mcp-" + Date.now().toString(36),
+        name: parsed.name,
+        url: parsed.url,
+        status: "saved",
+        tools: [],
+      };
+      if (mcpToken.trim()) await saveMcpCredential(candidate.id, mcpToken);
+      const saved = await saveMcpServer(candidate);
+      setMcpServers(saved);
+      try {
+        const connected = await connectMcpServer(candidate);
+        setMcpServers(await saveMcpServer(connected));
+        setMcpOutput("Connected to " + connected.name + ". Discovered " + connected.tools.length + " tools. RUS will ask before running any tool.");
+      } catch (error) {
+        const failed = { ...candidate, status: "error" as const, error: error instanceof Error ? error.message : "Connection failed." };
+        setMcpServers(await saveMcpServer(failed));
+        setMcpOutput("Saved the endpoint, but could not connect: " + failed.error);
+      }
+      setMcpInput("");
+      setMcpToken("");
+    } catch (error) {
+      setMcpOutput(error instanceof Error ? error.message : "Invalid MCP configuration.");
+    } finally { setMcpBusy(false); }
+  }
+
+  async function reconnectMcp(server: McpServer) {
+    setMcpBusy(true); setMcpOutput(""); setMcpHasToolResult(false);
+    try {
+      const connected = await connectMcpServer(server);
+      setMcpServers(await saveMcpServer(connected));
+      setMcpOutput("Connected. Discovered " + connected.tools.length + " tools.");
+    } catch (error) {
+      setMcpOutput(error instanceof Error ? error.message : "MCP connection failed.");
+    } finally { setMcpBusy(false); }
+  }
+
+  async function runMcpTool(server: McpServer, toolName: string) {
+    let args: Record<string, unknown>;
+    try {
+      const parsed = JSON.parse(mcpArgs || "{}");
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
+      args = parsed;
+    } catch {
+      setMcpOutput("Tool arguments must be a JSON object.");
+      return;
+    }
+    Alert.alert("Approve MCP tool call?", "RUS will send arguments to " + server.name + " and run " + toolName + ". Only continue if you trust this server and understand the action.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Run tool", onPress: () => {
+        setMcpBusy(true);
+        void (async () => {
+          const liveServer = await connectMcpServer(server);
+          setMcpServers(await saveMcpServer(liveServer));
+          const result = await callMcpTool(liveServer, toolName, args);
+          setMcpOutput(result);
+          setMcpHasToolResult(true);
+        })().catch((error) => setMcpOutput(error instanceof Error ? error.message : "Tool call failed.")).finally(() => setMcpBusy(false));
+      } },
+    ]);
+  }
+
+  async function pickAttachments(kind: "image" | "file") {
+    try {
+      if (kind === "image") {
+        const result = await launchImageLibrary({ mediaType: "photo", selectionLimit: 2, includeBase64: true, quality: 0.7, maxWidth: 1280, maxHeight: 1280 });
+        if (result.didCancel) return;
+        if (result.errorCode) throw new Error(result.errorMessage ?? "Couldn't open the photo library.");
+        const selected = (result.assets ?? []).filter((asset) => asset.base64 && asset.uri && ["image/jpeg", "image/png", "image/webp"].includes(asset.type ?? "image/jpeg") && asset.base64.length <= 2800000).map((asset, index) => ({
+          id: "image-" + Date.now() + "-" + index,
+          name: asset.fileName ?? "image-" + (index + 1) + ".jpg",
+          mimeType: asset.type ?? "image/jpeg",
+          kind: "image" as const,
+          uri: asset.uri,
+          dataBase64: asset.base64,
+        }));
+        if (selected.length !== (result.assets ?? []).length) setNotice("Some images were skipped. RUS accepts JPEG, PNG, or WebP images up to about 2 MB each.");
+        setAttachments((current) => [...current, ...selected].slice(0, 4));
+      } else {
+        const selected = await pick({ allowMultiSelection: true });
+        const filesToCopy = selected.slice(0, 4);
+        if (filesToCopy.length === 0) return;
+        const copyRequests = filesToCopy.map((file, index) => ({
+          uri: file.uri,
+          fileName: file.name ?? "attachment-" + (index + 1),
+        }));
+        const copies = await keepLocalCopy({
+          files: copyRequests as [typeof copyRequests[number], ...typeof copyRequests[number][]],
+          destination: "cachesDirectory",
+        });
+        const additions: PickedAttachment[] = [];
+        for (const [index, file] of filesToCopy.entries()) {
+          const copy = copies[index];
+          const uri = copy?.status === "success" ? copy.localUri : file.uri;
+          const name = file.name ?? "attachment";
+          const mimeType = file.type ?? "application/octet-stream";
+          const extension = name.split(".").pop()?.toLowerCase() ?? "";
+          const isText = /^(txt|md|json|csv|py|lua|luau|html|htm|css|js|ts|tsx|jsx|xml|rbxmx|rbxlx|anim|yaml|yml|toml|sql|log|sh)$/i.test(extension);
+          let textContent: string | undefined;
+          const maxTextFileBytes = /^(rbxmx|rbxlx|anim)$/i.test(extension) ? 1500000 : 250000;
+          if (isText && file.size != null && file.size <= maxTextFileBytes && uri.startsWith("file://")) {
+            const encoded = await RNFS.readFile(uri.replace("file://", ""), "base64");
+            textContent = decodeBase64(encoded).slice(0, 30000);
+          } else {
+            setNotice(isText ? "That file is too large or could not be read as text. Small code, JSON, and Roblox XML files can be inspected." : "Attached " + name + ". This file type is selected, but RUS does not decode this binary format yet.");
+          }
+          additions.push({ id: "file-" + Date.now() + "-" + additions.length, name, mimeType, kind: "file", uri, textContent });
+        }
+        setAttachments((current) => [...current, ...additions].slice(0, 4));
+      }
+    } catch (error) {
+      if (isErrorWithCode(error) && error.code === errorCodes.OPERATION_CANCELED) return;
+      setNotice(error instanceof Error ? error.message : "Couldn't add that attachment.");
+    }
   }
 
   async function sendMessage() {
     const text = prompt.trim();
-    if (!text || busy) return;
+    if ((!text && attachments.length === 0) || busy) return;
+    if (text.startsWith("{") || text.startsWith("```")) {
+      try {
+        parseMcpInput(text);
+        setPrompt("");
+        setMcpOpen(true);
+        await addMcpInput(text);
+        return;
+      } catch { /* Ordinary JSON/code remains a normal RUS message. */ }
+    }
+    const mcpUrl = text.match(/^(?:connect mcp\s+)?(https?:\/\/\S+)$/i);
+    if (mcpUrl && (/^connect mcp/i.test(text) || /(mcp|relay|streamable)/i.test(mcpUrl[1]))) {
+      setPrompt("");
+      setMcpOpen(true);
+      await addMcpInput(mcpUrl[1]);
+      return;
+    }
+    const chosenAttachments = attachments;
+    const configFile = chosenAttachments.find((item) => item.kind === "file" && item.textContent && /\.json$/i.test(item.name));
+    if (configFile?.textContent) {
+      try {
+        parseMcpInput(configFile.textContent);
+        setAttachments([]);
+        setPrompt("");
+        setMcpOpen(true);
+        await addMcpInput(configFile.textContent);
+        return;
+      } catch { /* A normal JSON file should remain a regular attachment. */ }
+    }
     setBusy(true); setNotice("");
-    Vibration.vibrate(12);
+    try {
+    const imagePayload = chosenAttachments.filter((item) => item.kind === "image" && item.dataBase64).slice(0, 2).map((item) => ({ filename: item.name.slice(0, 120), mime_type: item.mimeType, data_base64: item.dataBase64! }));
+    const mcpToolContext = mcpServers.flatMap((server) => {
+      if (!server || !Array.isArray(server.tools)) return [];
+      return server.tools.slice(0, 10).filter((tool) => tool && typeof tool.name === "string").map((tool) => {
+        const schema = tool.inputSchema && typeof tool.inputSchema === "object" ? tool.inputSchema : {};
+        const schemaText = JSON.stringify(schema);
+        return {
+          server_name: String(server.name ?? "MCP server").slice(0, 80) + (server.status === "connected" ? "" : " (saved; reconnect first)"),
+          name: tool.name.slice(0, 100),
+          description: String(tool.description ?? "").slice(0, 400),
+          input_schema: schemaText.length <= 2500 ? schema : {},
+        };
+      });
+    }).slice(0, 20);
+    const fileContext = chosenAttachments.filter((item) => item.kind === "file" && item.textContent).map((item) => "\n\n[File: " + item.name + "]\n" + item.textContent).join("").slice(0, 12000);
+    const attachmentLabels = chosenAttachments.slice(0, 4).map((item) => "[Attachment: " + item.name.slice(0, 120) + "]");
+    const requestText = (text + fileContext + (attachmentLabels.length ? "\n\n" + attachmentLabels.join("\n") : "")).slice(0, 18000);
+    setAttachments([]);
     let guestDeviceId = "";
     if (!session) {
       const guestUsed = Number((await AsyncStorage.getItem("rus_guest_message_count")) ?? "0");
@@ -182,21 +441,22 @@ export default function App() {
       }
       const conversationId = activeConversation ?? "guest-" + Date.now();
       const existing = (await readGuestChats(AsyncStorage)).find((chat) => chat.id === conversationId);
-      const userMessage = { id: "user-" + Date.now(), role: "user" as const, text };
-      const history = [...(existing?.messages ?? messages), userMessage];
+      const userMessage = { id: "user-" + Date.now(), role: "user" as const, text: requestText, displayText: text + (attachmentLabels.length ? "\n" + attachmentLabels.join(" · ") : "") };
+      const history = [...(existing?.messages ?? messages), userMessage].slice(-80);
       setMessages(history);
       setPrompt("");
       const memoryReply = await handlePersonalMemory(text, AsyncStorage);
       const savedFacts = await readPersonalFacts(AsyncStorage);
-      let neuralWarning = "";
-      let reply = memoryReply ?? getPreviewReply(text, history, savedFacts);
-      if (isNeuralEndpointConfigured()) {
+      let neuralWarning = chosenAttachments.length && !isNeuralEndpointConfigured() ? "Attachments are selected, but RUS's neural connection is not configured, so it cannot inspect them yet." : "";
+      let reply = memoryReply ?? getPreviewReply(text || "Please inspect my attachments.", history, savedFacts);
+      if (isNeuralEndpointConfigured() && (!isDeterministicReply(text) || imagePayload.length > 0)) {
         try {
-          const neural = await requestNeuralReply(history.map(({ role, text: content }) => ({ role, text: content })), undefined, guestDeviceId);
-          if (neural) { if (!memoryReply) reply = neural.reply; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 5 guest messages left"); }
+          const neural = await requestNeuralReply(history.map(({ role, text: content }) => ({ role, text: content })), undefined, guestDeviceId, imagePayload, mcpToolContext);
+          if (neural) { if (!memoryReply || imagePayload.length > 0) reply = neural.reply; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 5 guest messages left"); }
         } catch (error) {
+          void appendCrashReport("RUS API request failure", error instanceof Error ? (error.stack || error.message) : String(error));
           neuralWarning = error instanceof Error ? error.message : "RUS could not reach its neural model.";
-          reply = "I could not generate a response because the RUS model is temporarily unavailable. Your message is saved; please try again shortly.";
+          reply = imagePayload.length ? "I received your image attachment, but RUS's connected inference service does not have image understanding enabled yet." : "I could not generate a response because the RUS model is temporarily unavailable. Your message is saved; please try again shortly.";
         }
       }
       const assistantMessage = { id: "rus-" + Date.now(), role: "rus" as const, text: reply };
@@ -215,11 +475,10 @@ export default function App() {
         setPrompt("");
         setNotice(neuralWarning || "Saved on this device. Sign in to sync chats across devices.");
       } catch {
-        setMessages((current) => [...current, userMessage, assistantMessage]);
+        setMessages((current) => [...current, assistantMessage]);
         setNotice("RUS replied, but this chat couldn't be saved on this device.");
       }
       setBusy(false);
-      Vibration.vibrate(18);
       return;
     }
     let conversationId = activeConversation;
@@ -233,10 +492,10 @@ export default function App() {
       setConversations((current) => [data, ...current]);
     }
     const { data: saved, error: saveError } = await supabase.from("messages")
-      .insert({ conversation_id: conversationId, role: "user", content: text })
+      .insert({ conversation_id: conversationId, role: "user", content: requestText })
       .select("id,role,content").single();
     if (saveError || !saved) { setNotice("Couldn't save your message."); setBusy(false); return; }
-    setMessages((current) => [...current, { id: saved.id, role: "user", text: saved.content }]);
+    setMessages((current) => [...current, { id: saved.id, role: "user", text: saved.content, displayText: text + (attachmentLabels.length ? "\n" + attachmentLabels.join(" · ") : "") }]);
     setPrompt("");
     const updatedAt = new Date().toISOString();
     const title = text.slice(0, 48) || "New chat";
@@ -244,16 +503,17 @@ export default function App() {
     setConversations((current) => current.map((c) => c.id === conversationId ? { ...c, title, updated_at: updatedAt } : c));
     const memoryReply = await handlePersonalMemory(text, AsyncStorage);
     const savedFacts = await readPersonalFacts(AsyncStorage);
-    const currentHistory = [...messages, { id: "pending-user", role: "user" as const, text }];
-    let neuralWarning = "";
-    let reply = memoryReply ?? getPreviewReply(text, currentHistory, savedFacts);
-    if (!memoryReply && isNeuralEndpointConfigured()) {
+    const currentHistory = [...messages, { id: "pending-user", role: "user" as const, text: requestText }];
+    let neuralWarning = chosenAttachments.length && !isNeuralEndpointConfigured() ? "Attachments are selected, but RUS's neural connection is not configured, so it cannot inspect them yet." : "";
+    let reply = memoryReply ?? getPreviewReply(text || "Please inspect my attachments.", currentHistory, savedFacts);
+    if ((!memoryReply || imagePayload.length > 0) && (!isDeterministicReply(text) || imagePayload.length > 0) && isNeuralEndpointConfigured()) {
       try {
-        const neural = await requestNeuralReply(currentHistory.map(({ role, text: content }) => ({ role, text: content })), session?.access_token);
+        const neural = await requestNeuralReply(currentHistory.map(({ role, text: content }) => ({ role, text: content })), session?.access_token, undefined, imagePayload, mcpToolContext);
         if (neural) { reply = neural.reply; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 75 messages left · resets every 10 min"); }
       } catch (error) {
+        void appendCrashReport("RUS API request failure", error instanceof Error ? (error.stack || error.message) : String(error));
         neuralWarning = error instanceof Error ? error.message : "RUS could not reach its neural model.";
-        reply = "I could not generate a response because the RUS model is temporarily unavailable. Your message is saved; please try again shortly.";
+        reply = imagePayload.length ? "I received your image attachment, but RUS's connected inference service does not have image understanding enabled yet." : "I could not generate a response because the RUS model is temporarily unavailable. Your message is saved; please try again shortly.";
       }
     }
     const { data: assistantSaved, error: assistantError } = await supabase.from("messages")
@@ -269,8 +529,13 @@ export default function App() {
       }]);
       setNotice(neuralWarning);
     }
-    setBusy(false);
-    Vibration.vibrate(18);
+    } catch (error) {
+      void appendCrashReport("Chat send failure", error instanceof Error ? (error.stack || error.message) : String(error));
+      const message = error instanceof Error ? error.message : "Something went wrong while RUS was replying.";
+      setNotice("RUS hit an unexpected error. Your app is still safe to use. " + message.slice(0, 180));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function deleteConversation(id: string) {
@@ -288,7 +553,7 @@ export default function App() {
     if (activeConversation === id) newConversation();
   }
 
-  if (booting) return <View style={styles.loadingScreen}><StatusBar barStyle="light-content" backgroundColor="#050507" /><Image source={RUS_ICON} style={styles.loadingMascot} /><Text style={styles.loadingBrand}>RUS</Text><ActivityIndicator size="small" color="#E8E8EF" style={{ marginTop: 26 }} /><Text style={styles.loadingCaption}>Preparing your space…</Text></View>;
+  if (booting) return <Animated.View style={[styles.loadingScreen, { opacity: splashOpacity }]}><StatusBar barStyle="light-content" backgroundColor="#050507" /><Animated.Image source={RUS_ICON} style={[styles.loadingMascot, { transform: [{ scale: mascotScale }, { rotate: mascotTilt.interpolate({ inputRange: [-1, 1], outputRange: ["-5deg", "5deg"] }) }] }]} /><Text style={styles.loadingBrand}>RUS</Text><ActivityIndicator size="small" color="#E8E8EF" style={{ marginTop: 26 }} /><Text style={styles.loadingCaption}>Waking up your crab…</Text></Animated.View>;
 
   return (
     <View style={styles.root}>
@@ -305,32 +570,44 @@ export default function App() {
           keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
           onContentSizeChange={() => messagesRef.current?.scrollToEnd({ animated: true })}>
           {messages.length === 0 ? <View style={styles.welcomeContent}>
-            <Image source={RUS_ICON} style={styles.mascot} />
-            <Text style={styles.greeting}>Hey there. What should we build today?</Text>
-            <Text style={styles.subtitle}>I'm RUS. Ready when you are.</Text>
+            <View style={styles.welcomePanel}>
+              <View style={styles.welcomeEyebrow}><View style={styles.liveDot} /><Text style={styles.welcomeEyebrowText}>RUS AI WORKSPACE</Text></View>
+              <Image source={RUS_ICON} style={styles.mascot} />
+              <Text style={styles.greeting}>A smarter space to think, create, and build.</Text>
+              <Text style={styles.subtitle}>Your ideas, tools, and conversations — all in one place.</Text>
+              <View style={styles.quickPrompts}>
+                <Pressable style={styles.quickPrompt} onPress={() => setPrompt("Help me plan a new project.")}><Text style={styles.quickPromptText}>✦  Plan a project</Text></Pressable>
+                <Pressable style={styles.quickPrompt} onPress={() => setPrompt("Help me debug some code.")}><Text style={styles.quickPromptText}>⌘  Debug code</Text></Pressable>
+                <Pressable style={styles.quickPrompt} onPress={() => setPrompt("Teach me something interesting.")}><Text style={styles.quickPromptText}>◈  Learn something</Text></Pressable>
+              </View>
+            </View>
           </View> : messages.map((m) => <View key={m.id} style={[styles.messageBubble, m.role === "user" ? styles.userBubble : styles.rusBubble]}>
-            <Text style={styles.messageText}>{m.text}</Text>
+            <Text style={styles.messageText}>{m.displayText ?? m.text}</Text>
           </View>)}
           {busy ? <View style={[styles.messageBubble, styles.rusBubble, styles.typingBubble]}><ActivityIndicator size="small" color="#D8D8E0" /><Text style={styles.typingText}>RUS is thinking…</Text></View> : null}
         </ScrollView>
-        <View style={styles.composerWrap}>
+        {!drawerOpen ? <View style={styles.composerWrap}>
           <View style={styles.composerMeta}><Text style={styles.metaText}>{session ? "◉  Chats synced" : "▣  This Device"}</Text><Text style={styles.metaText}>{session ? quotaText : "RUS Base  ·  " + quotaText}</Text></View>
+          {attachments.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.attachmentStrip} contentContainerStyle={styles.attachmentStripContent}>
+            {attachments.map((item) => <View key={item.id} style={styles.attachmentChip}><Text numberOfLines={1} style={styles.attachmentName}>{item.kind === "image" ? "▧ " : "▤ "}{item.name}</Text><Pressable onPress={() => setAttachments((current) => current.filter((entry) => entry.id !== item.id))}><Text style={styles.attachmentRemove}>×</Text></Pressable></View>)}
+          </ScrollView> : null}
           <View style={styles.composer}>
             <TextInput value={prompt} onChangeText={setPrompt} placeholder="Message RUS..." placeholderTextColor="#777780" style={styles.input}
               multiline blurOnSubmit={false} maxLength={6000} returnKeyType="default" />
             <View style={styles.composerActions}>
-              <Pressable style={styles.actionButton} onPress={() => {}}><Text style={styles.actionIcon}>＋</Text></Pressable>
+              <Pressable style={styles.actionButton} onPress={() => Alert.alert("Add to RUS", "Choose what you'd like to attach.", [{ text: "Cancel", style: "cancel" }, { text: "Photo or image", onPress: () => { void pickAttachments("image"); } }, { text: "File or code", onPress: () => { void pickAttachments("file"); } }])}><Text style={styles.actionIcon}>＋</Text></Pressable>
               <Text style={styles.composerHint}>{busy ? "Generating…" : isNeuralEndpointConfigured() ? "RUS · Connection configured" : "RUS · Offline mode"}</Text><View style={styles.actionSpacer} />
-              <Pressable style={[styles.sendButton, (!prompt.trim() || busy) && styles.sendDisabled]} onPress={sendMessage} disabled={!prompt.trim() || busy}><Text style={styles.sendIcon}>↑</Text></Pressable>
+              <Pressable style={[styles.sendButton, ((!prompt.trim() && attachments.length === 0) || busy) && styles.sendDisabled]} onPress={sendMessage} disabled={(!prompt.trim() && attachments.length === 0) || busy}><Text style={styles.sendIcon}>↑</Text></Pressable>
             </View>
           </View>
           {notice ? <Text style={styles.notice}>{notice}</Text> : null}
           <Text style={styles.disclaimer}>{isNeuralEndpointConfigured() ? "Connection settings loaded · send a message to test RUS" : "RUS · Offline mode · RUS response engine not configured"}</Text>
-        </View>
+        </View> : null}
       </KeyboardAvoidingView>
       {drawerOpen && <View style={styles.drawerLayer}>
         <Pressable style={styles.scrim} onPress={closeDrawer} />
         <Animated.View style={[styles.drawer, { width: drawerWidth, transform: [{ translateX: drawerX }] }]}>
+          <ScrollView style={styles.drawerScroll} contentContainerStyle={styles.drawerScrollContent} showsVerticalScrollIndicator={false}>
           <View style={styles.drawerBrand}><Image source={RUS_ICON} style={styles.drawerMascot} /><Text style={styles.drawerTitle}>RUS</Text><Text style={styles.drawerVersion}>Personal AI · Preview</Text></View>
           {session ? <View style={styles.profileCard}>
             <Text style={styles.profileName}>{session.user.user_metadata?.full_name ?? "Signed in"}</Text>
@@ -341,7 +618,7 @@ export default function App() {
           </Pressable>}
           <Pressable style={styles.newConversation} onPress={newConversation}><Text style={styles.newConversationText}>＋   New Conversation</Text></Pressable>
           <Text style={styles.historyLabel}>SAVED CONVERSATIONS</Text>
-          <ScrollView style={styles.historyList}>
+          <View style={styles.historyList}>
             {conversations.map((c) => <View key={c.id} style={styles.historyRow}>
               <Pressable style={styles.historyOpen} onPress={() => { setActiveConversation(c.id); closeDrawer(); }}>
                 <Text numberOfLines={1} style={styles.historyTitle}>{c.title}</Text>
@@ -350,39 +627,87 @@ export default function App() {
             </View>)}
             {session && conversations.length === 0 ? <Text style={styles.emptyHistory}>Your saved chats will appear here.</Text> : null}
             {!session ? <Text style={styles.emptyHistory}>Your chats are saved on this device. Sign in to sync across devices.</Text> : null}
-          </ScrollView>
-          <View style={styles.drawerBottom}><Text style={styles.statusLabel}>SYSTEM STATUS</Text><Text style={styles.statusValue}>●  Ready</Text>
-            <Pressable style={styles.drawerItem} onPress={() => closeDrawer()}><Text style={styles.drawerItemText}>⚙   Settings</Text></Pressable>
           </View>
+          <View style={styles.drawerBottom}><Text style={styles.statusLabel}>SYSTEM STATUS</Text><View style={styles.statusCard}><Text style={styles.statusValue}>{systemStatus.online === true ? "●  " : systemStatus.online === false ? "●  " : "◌  "}{systemStatus.label}</Text><Text style={styles.statusDetail}>{systemStatus.detail}</Text><Pressable onPress={() => { void refreshSystemStatus(); }} style={styles.statusRefresh}><Text style={styles.statusRefreshText}>↻  Refresh status</Text></Pressable></View>
+            <Pressable style={styles.drawerItem} onPress={() => { closeDrawer(); setMcpOpen(true); }}><Text style={styles.drawerItemText}>⚙   Settings & MCP Servers</Text></Pressable>
+            <Pressable style={styles.drawerItem} onPress={async () => { const shared = await shareCrashReport(); if (!shared) Alert.alert("RUS diagnostics", "No saved crash report was found on this device."); }}><Text style={styles.drawerItemText}>▤   Share crash report{crashReportAvailable ? " · available" : ""}</Text></Pressable>
+            {crashReportAvailable ? <Pressable style={styles.drawerItem} onPress={() => Alert.alert("Clear crash report?", "This deletes the saved diagnostic file from this device.", [{ text: "Cancel", style: "cancel" }, { text: "Clear", style: "destructive", onPress: () => { void clearCrashReport().then(() => setCrashReportAvailable(false)); } }])}><Text style={styles.drawerItemText}>×   Clear crash report</Text></Pressable> : null}
+          </View>
+          </ScrollView>
         </Animated.View>
       </View>}
+      <Modal visible={mcpOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setMcpOpen(false)}>
+        <View style={styles.mcpScreen}>
+          <View style={styles.mcpHeader}>
+            <View><Text style={styles.mcpTitle}>MCP Connections</Text><Text style={styles.mcpSubtitle}>Connect Rustudio bridges and other Streamable HTTP tools.</Text></View>
+            <Pressable style={styles.mcpClose} onPress={() => setMcpOpen(false)}><Text style={styles.mcpCloseText}>×</Text></Pressable>
+          </View>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.mcpContent}>
+            <Text style={styles.mcpSection}>ADD A SERVER</Text>
+            <Text style={styles.mcpHelp}>Paste an HTTPS endpoint, a trusted local Streamable HTTP URL, or JSON containing url, endpoint, serverUrl, remoteRelayEndpointUrl, or streamableHttp.url. Desktop stdio configs cannot run directly on Android.</Text>
+            <TextInput value={mcpInput} onChangeText={setMcpInput} multiline placeholder="https://your-mcp-relay.example/mcp or paste JSON…" placeholderTextColor="#777B88" style={styles.mcpInput} autoCapitalize="none" />
+            <TextInput value={mcpToken} onChangeText={setMcpToken} placeholder="Optional MCP bearer token (stored securely)" placeholderTextColor="#777B88" style={styles.mcpTokenInput} secureTextEntry autoCapitalize="none" />
+            <Pressable style={[styles.mcpPrimary, mcpBusy && styles.mcpDisabled]} disabled={mcpBusy || !mcpInput.trim()} onPress={() => { void addMcpInput(mcpInput); }}><Text style={styles.mcpPrimaryText}>{mcpBusy ? "Connecting…" : "Add & connect"}</Text></Pressable>
+            {mcpOutput ? <Text style={styles.mcpOutput}>{mcpOutput}</Text> : null}
+            {mcpHasToolResult ? <Pressable style={styles.mcpSmallButton} onPress={() => { setPrompt("Please analyze this MCP tool result and help me with the next step:\n" + mcpOutput); setMcpOpen(false); }}><Text style={styles.mcpSmallText}>Ask RUS to analyze result</Text></Pressable> : null}
+            <Text style={styles.mcpSection}>SAVED SERVERS · {mcpServers.length}</Text>
+            {mcpServers.map((server) => <View key={server.id} style={styles.mcpServerCard}>
+              <View style={styles.mcpServerTop}><Text style={styles.mcpServerName}>{server.name}</Text><Text style={styles.mcpServerStatus}>{server.status.toUpperCase()}</Text></View>
+              <Text numberOfLines={2} style={styles.mcpServerUrl}>{server.url}</Text>
+              {server.error ? <Text style={styles.mcpError}>{server.error}</Text> : null}
+              <View style={styles.mcpServerActions}>
+                <Pressable onPress={() => { void reconnectMcp(server); }} style={styles.mcpSmallButton}><Text style={styles.mcpSmallText}>Connect</Text></Pressable>
+                <Pressable onPress={() => { void removeMcpCredential(server.id).then(() => removeMcpServer(server.id)).then(setMcpServers); }} style={styles.mcpSmallButton}><Text style={styles.mcpSmallText}>Remove</Text></Pressable>
+              </View>
+              {server.tools.map((tool) => <View key={tool.name} style={styles.mcpToolRow}>
+                <View style={styles.mcpToolInfo}><Text style={styles.mcpToolName}>{tool.name}</Text>{tool.description ? <Text style={styles.mcpToolDescription}>{tool.description}</Text> : null}<Text numberOfLines={5} style={styles.mcpToolSchema}>{JSON.stringify(tool.inputSchema ?? {}).slice(0, 1200)}</Text></View>
+                <Pressable onPress={() => { setSelectedMcpTool({ server, name: tool.name }); setMcpArgs("{}"); }} style={styles.mcpRunButton}><Text style={styles.mcpRunText}>Prepare</Text></Pressable>
+              </View>)}
+            </View>)}
+            {mcpServers.length === 0 ? <Text style={styles.mcpEmpty}>No MCP servers added yet.</Text> : null}
+            {selectedMcpTool ? <View style={styles.mcpServerCard}>
+              <Text style={styles.mcpSection}>TOOL APPROVAL</Text>
+              <Text style={styles.mcpToolName}>{selectedMcpTool.server.name} · {selectedMcpTool.name}</Text>
+              <Text style={styles.mcpHelp}>Review the JSON arguments. RUS will not run this tool until you explicitly approve it.</Text>
+              <TextInput value={mcpArgs} onChangeText={setMcpArgs} multiline autoCapitalize="none" style={styles.mcpInput} />
+              <View style={styles.mcpServerActions}>
+                <Pressable style={styles.mcpSmallButton} onPress={() => setSelectedMcpTool(null)}><Text style={styles.mcpSmallText}>Cancel</Text></Pressable>
+                <Pressable style={styles.mcpPrimary} onPress={() => void runMcpTool(selectedMcpTool.server, selectedMcpTool.name)}><Text style={styles.mcpPrimaryText}>Review & run</Text></Pressable>
+              </View>
+            </View> : null}
+            <Text style={styles.mcpSecurity}>Security: only connect to servers you trust. Use HTTPS for remote servers. Local HTTP endpoints should stay on your trusted Wi-Fi. Tool calls can change data, so RUS asks before running them. Never paste private keys or passwords into server JSON.</Text>
+          </ScrollView>
+        </View>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root:{flex:1,backgroundColor:"#050507",paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0},loadingScreen:{flex:1,backgroundColor:"#050507",alignItems:"center",justifyContent:"center",padding:28},loadingMascot:{width:104,height:104,resizeMode:"contain"},loadingBrand:{color:"#F4F4F6",fontSize:26,fontWeight:"600",letterSpacing:5,marginTop:12},loadingCaption:{color:"#777780",fontSize:13,marginTop:12},topBar:{height:58,paddingHorizontal:12,flexDirection:"row",alignItems:"center",borderBottomWidth:1,borderBottomColor:"#111114"},
-  topButton:{width:48,height:46,alignItems:"center",justifyContent:"center"},brandIcon:{width:34,height:34,resizeMode:"contain",borderRadius:17},topIcon:{color:"#C5C5CC",fontSize:27},topSpacer:{flex:1},
+  mcpScreen:{flex:1,backgroundColor:"#0B0D13",paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0)+18 : 22},mcpHeader:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:20,paddingBottom:16,borderBottomWidth:1,borderBottomColor:"#242833"},mcpTitle:{color:"#F6F6FA",fontSize:22,fontWeight:"700"},mcpSubtitle:{color:"#969BAA",fontSize:12,marginTop:5},mcpClose:{width:36,height:36,borderRadius:18,backgroundColor:"#202431",alignItems:"center",justifyContent:"center"},mcpCloseText:{color:"#FFFFFF",fontSize:25},mcpContent:{padding:18,paddingBottom:40,gap:12},mcpSection:{color:"#E76A78",fontSize:11,fontWeight:"800",letterSpacing:1.3,marginTop:10},mcpHelp:{color:"#A1A6B3",fontSize:12,lineHeight:18},mcpInput:{minHeight:88,maxHeight:180,borderRadius:14,borderWidth:1,borderColor:"#333A49",backgroundColor:"#141923",color:"#F4F5F8",padding:13,textAlignVertical:"top",fontSize:13},mcpTokenInput:{height:46,borderRadius:12,borderWidth:1,borderColor:"#333A49",backgroundColor:"#141923",color:"#F4F5F8",paddingHorizontal:13,fontSize:13},mcpPrimary:{alignSelf:"flex-start",paddingHorizontal:16,paddingVertical:11,borderRadius:12,backgroundColor:"#E85B68"},mcpPrimaryText:{color:"#FFFFFF",fontSize:13,fontWeight:"700"},mcpDisabled:{opacity:0.5},mcpOutput:{color:"#B8D9C1",fontSize:12,lineHeight:18},mcpServerCard:{padding:14,borderRadius:16,borderWidth:1,borderColor:"#2B3140",backgroundColor:"#121721",gap:9},mcpServerTop:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},mcpServerName:{color:"#F1F3F7",fontSize:15,fontWeight:"700",flex:1},mcpServerStatus:{color:"#B9C4D8",fontSize:10,fontWeight:"800"},mcpServerUrl:{color:"#929AAA",fontSize:11},mcpError:{color:"#E7A0A0",fontSize:11},mcpServerActions:{flexDirection:"row",gap:8,alignItems:"center",marginTop:5},mcpSmallButton:{paddingHorizontal:12,paddingVertical:8,borderRadius:9,backgroundColor:"#262D3B"},mcpSmallText:{color:"#DDE2EB",fontSize:12,fontWeight:"600"},mcpToolRow:{flexDirection:"row",alignItems:"center",gap:8,borderTopWidth:1,borderTopColor:"#252C39",paddingTop:10},mcpToolInfo:{flex:1},mcpToolName:{color:"#F2F3F7",fontSize:12,fontWeight:"700"},mcpToolDescription:{color:"#969DAC",fontSize:11,lineHeight:16,marginTop:3},mcpToolSchema:{color:"#6F7B90",fontSize:9,lineHeight:13,marginTop:3},mcpRunButton:{paddingHorizontal:10,paddingVertical:7,borderRadius:8,backgroundColor:"#303A50"},mcpRunText:{color:"#E5EBF7",fontSize:11,fontWeight:"700"},mcpEmpty:{color:"#8B92A0",fontSize:13,paddingVertical:12},mcpSecurity:{color:"#858D9C",fontSize:11,lineHeight:17,marginTop:8},attachmentStrip:{maxHeight:40,marginBottom:8},attachmentStripContent:{gap:7,alignItems:"center"},attachmentChip:{flexDirection:"row",alignItems:"center",gap:7,paddingHorizontal:10,paddingVertical:7,borderRadius:12,backgroundColor:"#202634",borderWidth:1,borderColor:"#343D50",maxWidth:220},attachmentName:{color:"#DDE3EE",fontSize:11,maxWidth:175},attachmentRemove:{color:"#F08A94",fontSize:17,fontWeight:"700"},
+  root:{flex:1,backgroundColor:"#08090D",paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0},loadingScreen:{flex:1,backgroundColor:"#050507",alignItems:"center",justifyContent:"center",padding:28},loadingMascot:{width:104,height:104,resizeMode:"contain"},loadingBrand:{color:"#F4F4F6",fontSize:26,fontWeight:"600",letterSpacing:5,marginTop:12},loadingCaption:{color:"#777780",fontSize:13,marginTop:12},topBar:{height:62,paddingHorizontal:14,flexDirection:"row",alignItems:"center",backgroundColor:"#0C0D12",borderBottomWidth:1,borderBottomColor:"#20222B"},
+  topButton:{width:48,height:46,alignItems:"center",justifyContent:"center"},brandIcon:{width:34,height:34,resizeMode:"contain",borderRadius:17},topIcon:{color:"#F06A76",fontSize:28,fontWeight:"500"},topSpacer:{flex:1},
   accountButton:{width:34,height:34,borderRadius:17,backgroundColor:"#283653",alignItems:"center",justifyContent:"center"},accountInitial:{color:"#E4ECFF",fontWeight:"700"},
   signInTop:{paddingHorizontal:14,paddingVertical:8,borderRadius:18,backgroundColor:"#E7E7EB"},signInTopText:{color:"#111115",fontSize:12,fontWeight:"700"},
-  content:{flex:1},messages:{flex:1},welcome:{flexGrow:1,justifyContent:"center",alignItems:"center",padding:28},welcomeContent:{alignItems:"center",width:"100%",marginTop:-20},
-  mascot:{width:150,height:150,resizeMode:"contain",marginBottom:28},greeting:{color:"#F4F4F6",fontSize:25,lineHeight:34,textAlign:"center"},subtitle:{color:"#777780",fontSize:14,marginTop:12},
-  messageList:{padding:18,paddingBottom:28,gap:14},messageBubble:{maxWidth:"88%",borderRadius:20,padding:14},userBubble:{alignSelf:"flex-end",backgroundColor:"#242428"},rusBubble:{alignSelf:"flex-start",backgroundColor:"#101013"},
-  messageText:{color:"#F3F3F5",fontSize:16,lineHeight:23},typingBubble:{flexDirection:"row",alignItems:"center",gap:10,minWidth:150},typingText:{color:"#A5A5AF",fontSize:13},composerWrap:{paddingHorizontal:16,paddingBottom:Platform.OS === "android" ? 28 : 12,paddingTop:10},composerMeta:{flexDirection:"row",gap:18,paddingHorizontal:12,paddingBottom:10},
-  metaText:{color:"#8E8E98",fontSize:13},composer:{minHeight:118,borderWidth:1,borderColor:"#34343B",borderRadius:25,backgroundColor:"#111115",paddingHorizontal:16,paddingTop:14,paddingBottom:10},
+  content:{flex:1},messages:{flex:1},welcome:{flexGrow:1,justifyContent:"center",alignItems:"center",padding:28},welcomeContent:{alignItems:"center",width:"100%",paddingHorizontal:4},
+  mascot:{width:142,height:142,resizeMode:"contain",marginBottom:24},greeting:{color:"#F7F7FA",fontSize:27,lineHeight:36,fontWeight:"700",textAlign:"center",letterSpacing:-0.5},subtitle:{color:"#9699A6",fontSize:14,marginTop:12},
+  messageList:{paddingHorizontal:16,paddingTop:20,paddingBottom:30,gap:14},messageBubble:{maxWidth:"89%",borderRadius:22,paddingHorizontal:16,paddingVertical:13},userBubble:{alignSelf:"flex-end",backgroundColor:"#34313A",borderBottomRightRadius:7,borderWidth:1,borderColor:"#51414A"},rusBubble:{alignSelf:"flex-start",backgroundColor:"#151820",borderBottomLeftRadius:7,borderWidth:1,borderColor:"#272B36"},
+  messageText:{color:"#F5F5F8",fontSize:16,lineHeight:24,letterSpacing:0.05},typingBubble:{flexDirection:"row",alignItems:"center",gap:10,minWidth:150},typingText:{color:"#A5A5AF",fontSize:13},composerWrap:{paddingHorizontal:14,paddingBottom:Platform.OS === "android" ? 20 : 12,paddingTop:12,backgroundColor:"#08090D"},composerMeta:{flexDirection:"row",gap:18,paddingHorizontal:12,paddingBottom:10},
+  metaText:{color:"#9699A6",fontSize:12,fontWeight:"500"},composer:{minHeight:116,borderWidth:1,borderColor:"#303441",borderRadius:25,backgroundColor:"#151820",paddingHorizontal:16,paddingTop:14,paddingBottom:10,shadowColor:"#000000",shadowOpacity:0.22,shadowRadius:12,shadowOffset:{width:0,height:5},elevation:4},
   input:{color:"#F5F5F7",fontSize:16,minHeight:38,maxHeight:110,textAlignVertical:"top"},composerActions:{flexDirection:"row",alignItems:"center",marginTop:8},
   actionButton:{width:34,height:34,alignItems:"center",justifyContent:"center"},actionIcon:{color:"#D7D7DE",fontSize:25},composerHint:{color:"#8E8E98",fontSize:12,marginLeft:7},actionSpacer:{flex:1},
-  sendButton:{width:38,height:38,borderRadius:19,backgroundColor:"#E7E7EB",alignItems:"center",justifyContent:"center"},sendDisabled:{backgroundColor:"#34343B"},sendIcon:{color:"#111115",fontSize:24,fontWeight:"600",marginTop:-2},
+  sendButton:{width:40,height:40,borderRadius:20,backgroundColor:"#E85B68",alignItems:"center",justifyContent:"center",shadowColor:"#E85B68",shadowOpacity:0.24,shadowRadius:7,shadowOffset:{width:0,height:3},elevation:3},sendDisabled:{backgroundColor:"#3A3D48",shadowOpacity:0},sendIcon:{color:"#FFFFFF",fontSize:25,fontWeight:"700",marginTop:-2},
   disclaimer:{color:"#55555D",fontSize:10,textAlign:"center",marginTop:9},notice:{color:"#E4BD83",fontSize:11,lineHeight:16,textAlign:"center",marginTop:8,paddingHorizontal:10},
   drawerLayer:{...StyleSheet.absoluteFillObject,flexDirection:"row",zIndex:20},scrim:{...StyleSheet.absoluteFillObject,backgroundColor:"rgba(0,0,0,0.68)"},
-  drawer:{height:"100%",backgroundColor:"#0A0A0D",paddingHorizontal:20,paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) + 24 : 58,paddingBottom:Platform.OS === "android" ? 30 : 18,borderRightWidth:1,borderRightColor:"#242429",elevation:18},
+  drawer:{height:"100%",backgroundColor:"#0D111A",paddingHorizontal:18,paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) + 16 : 54,paddingBottom:Platform.OS === "android" ? 42 : 24,borderRightWidth:1,borderRightColor:"#293142",elevation:18},drawerScroll:{flex:1},drawerScrollContent:{flexGrow:1,paddingBottom:30},
   drawerBrand:{alignItems:"flex-start",marginBottom:22},drawerMascot:{width:70,height:70,resizeMode:"contain",marginBottom:8},drawerTitle:{color:"#F4F4F6",fontSize:22,fontWeight:"600"},drawerVersion:{color:"#777780",fontSize:12,marginTop:3},
   profileCard:{padding:13,borderRadius:13,borderWidth:1,borderColor:"#303039",backgroundColor:"#141419",marginBottom:14},profileName:{color:"#F2F2F4",fontSize:14,fontWeight:"600"},profileEmail:{color:"#888892",fontSize:11,marginTop:4},
   signOutButton:{marginTop:12,alignSelf:"flex-start",paddingVertical:7,paddingHorizontal:12,borderRadius:8,backgroundColor:"#292930"},signOutText:{color:"#E2E2E8",fontSize:12},
   googleButton:{height:48,alignItems:"center",justifyContent:"center",backgroundColor:"#E7E7EB",borderRadius:12,marginBottom:14},googleButtonText:{color:"#111115",fontSize:14,fontWeight:"700"},
   newConversation:{height:50,justifyContent:"center",paddingHorizontal:16,backgroundColor:"#202024",borderColor:"#36363D",borderWidth:1,borderRadius:15,marginBottom:16},newConversationText:{color:"#F2F2F4",fontSize:15},
-  historyLabel:{color:"#696971",fontSize:10,letterSpacing:1.3,marginBottom:8},historyList:{flex:1},historyRow:{flexDirection:"row",alignItems:"center",borderRadius:8,backgroundColor:"#111115",marginBottom:5},
+  historyLabel:{color:"#696971",fontSize:10,letterSpacing:1.3,marginBottom:8},historyList:{flexGrow:0},historyRow:{flexDirection:"row",alignItems:"center",borderRadius:8,backgroundColor:"#111115",marginBottom:5},
   historyOpen:{flex:1,paddingVertical:12,paddingHorizontal:10},historyTitle:{color:"#D3D3D9",fontSize:13},historyDelete:{paddingHorizontal:12,paddingVertical:7},historyDeleteText:{color:"#888892",fontSize:20},
-  emptyHistory:{color:"#777780",fontSize:12,lineHeight:18,paddingVertical:10},drawerBottom:{marginTop:"auto"},statusLabel:{color:"#696971",fontSize:10,letterSpacing:1.4,marginBottom:10},
-  statusValue:{color:"#A8A8B0",fontSize:14,marginBottom:10},drawerItem:{paddingVertical:14,paddingHorizontal:8},drawerItemText:{color:"#D3D3D9",fontSize:15}
+  emptyHistory:{color:"#777780",fontSize:12,lineHeight:18,paddingVertical:10},drawerBottom:{marginTop:22,paddingTop:18,borderTopWidth:1,borderTopColor:"#293142"},statusLabel:{color:"#8793A8",fontSize:10,letterSpacing:1.5,marginBottom:10,fontWeight:"800"},
+  statusCard:{padding:14,borderRadius:16,backgroundColor:"#151D2B",borderWidth:1,borderColor:"#2C3B53",marginBottom:10},statusValue:{color:"#D9E5F8",fontSize:13,fontWeight:"700",marginBottom:6},statusDetail:{color:"#929FB4",fontSize:11,lineHeight:16},statusRefresh:{alignSelf:"flex-start",marginTop:12,paddingVertical:7,paddingHorizontal:10,borderRadius:9,backgroundColor:"#233148"},statusRefreshText:{color:"#D6E3F7",fontSize:11,fontWeight:"700"},drawerItem:{paddingVertical:14,paddingHorizontal:10,borderRadius:12,marginTop:3},drawerItemText:{color:"#D8DFEB",fontSize:14,fontWeight:"500"},
+  welcomePanel:{width:"100%",maxWidth:460,alignItems:"center",paddingHorizontal:20,paddingTop:22,paddingBottom:20,borderRadius:28,backgroundColor:"#111722",borderWidth:1,borderColor:"#283247",shadowColor:"#000",shadowOpacity:0.28,shadowRadius:24,shadowOffset:{width:0,height:10},elevation:6},welcomeEyebrow:{flexDirection:"row",alignItems:"center",gap:8,paddingHorizontal:12,paddingVertical:7,borderRadius:20,backgroundColor:"#1A2637",borderWidth:1,borderColor:"#2B3A51",marginBottom:14},liveDot:{width:7,height:7,borderRadius:4,backgroundColor:"#75D6AE"},welcomeEyebrowText:{color:"#AFC1D9",fontSize:10,fontWeight:"800",letterSpacing:1.6},quickPrompts:{width:"100%",gap:9,marginTop:22},quickPrompt:{paddingVertical:12,paddingHorizontal:14,borderRadius:13,backgroundColor:"#192231",borderWidth:1,borderColor:"#2B3B52"},quickPromptText:{color:"#D6E1F2",fontSize:13,fontWeight:"600"}
 });
