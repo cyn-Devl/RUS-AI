@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { ActivityIndicator, Alert, Animated, Easing, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StatusBar, Linking, StyleSheet, Text, TextInput, View, Vibration, useWindowDimensions } from "react-native";
+import { ActivityIndicator, Alert, Animated, Easing, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StatusBar, Linking, Share, StyleSheet, Text, TextInput, View, Vibration, useWindowDimensions } from "react-native";
 import { errorCodes, isErrorWithCode, keepLocalCopy, pick } from "@react-native-documents/picker";
 import { launchImageLibrary } from "react-native-image-picker";
 import RNFS from "react-native-fs";
@@ -12,6 +12,7 @@ import { isNeuralEndpointConfigured, requestNeuralReply } from "./src/ai/neuralC
 import { deleteGuestChat, readGuestChats, upsertGuestChat, type GuestConversation } from "./src/ai/chatMemory";
 import { handlePersonalMemory, readPersonalFacts } from "./src/ai/personalMemory";
 import { callMcpTool, connectMcpServer, parseMcpInput, readMcpServers, removeMcpCredential, removeMcpServer, saveMcpCredential, saveMcpServer, type McpServer } from "./src/ai/mcpClient";
+import { installCrashReporter, shareCrashReport, clearCrashReport } from "./src/diagnostics/crashReporter";
 
 const RUS_ICON = require("./assets/rus-crab.png");
 const REDIRECT_URI = "rusai://auth/callback";
@@ -23,6 +24,7 @@ type Conversation = { id: string; title: string; updated_at: string };
 export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [booting, setBooting] = useState(true);
+  const [crashReportAvailable, setCrashReportAvailable] = useState(false);
   const splashOpacity = useRef(new Animated.Value(0)).current;
   const mascotScale = useRef(new Animated.Value(0.82)).current;
   const mascotTilt = useRef(new Animated.Value(0)).current;
@@ -48,6 +50,10 @@ export default function App() {
   const [mcpHasToolResult, setMcpHasToolResult] = useState(false);
   const [selectedMcpTool, setSelectedMcpTool] = useState<{ server: McpServer; name: string } | null>(null);
   const messagesRef = useRef<ScrollView>(null);
+
+  useEffect(() => {
+    void installCrashReporter().then(setCrashReportAvailable);
+  }, []);
 
   useEffect(() => {
     if (!booting) return;
@@ -577,6 +583,8 @@ export default function App() {
           </ScrollView>
           <View style={styles.drawerBottom}><Text style={styles.statusLabel}>SYSTEM STATUS</Text><Text style={styles.statusValue}>●  Ready</Text>
             <Pressable style={styles.drawerItem} onPress={() => { closeDrawer(); setMcpOpen(true); }}><Text style={styles.drawerItemText}>⚙   Settings & MCP Servers</Text></Pressable>
+            <Pressable style={styles.drawerItem} onPress={async () => { const shared = await shareCrashReport(); if (!shared) Alert.alert("RUS diagnostics", "No saved crash report was found on this device."); }}><Text style={styles.drawerItemText}>▤   Share crash report{crashReportAvailable ? " · available" : ""}</Text></Pressable>
+            {crashReportAvailable ? <Pressable style={styles.drawerItem} onPress={() => Alert.alert("Clear crash report?", "This deletes the saved diagnostic file from this device.", [{ text: "Cancel", style: "cancel" }, { text: "Clear", style: "destructive", onPress: () => { void clearCrashReport().then(() => setCrashReportAvailable(false)); } }])}><Text style={styles.drawerItemText}>×   Clear crash report</Text></Pressable> : null}
           </View>
         </Animated.View>
       </View>}
