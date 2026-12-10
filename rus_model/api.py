@@ -64,16 +64,19 @@ def _hash(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
+def _supabase_account_key(user: dict) -> str | None:
+    user_id = user.get("id")
+    if not user_id:
+        return None
+    # Supabase verifies the access token before this helper is called.
+    if user.get("is_anonymous") is True:
+        return "guest:" + _hash(str(user_id))
+    return "user:" + str(user_id)
+
+
 async def authorize(authorization: str | None = Header(default=None), guest_id: str | None = Header(default=None, alias="X-RUS-Guest-ID")) -> str:
-    expected = os.environ.get("RUS_API_TOKEN", "")
-    if len(expected) < 24:
-        raise HTTPException(status_code=503, detail="RUS_API_TOKEN is not configured.")
     supplied = authorization.removeprefix("Bearer ").strip() if authorization else ""
-    if hmac.compare_digest(supplied, expected):
-        if not guest_id or len(guest_id) < 16 or len(guest_id) > 128:
-            raise HTTPException(status_code=400, detail="A valid guest device ID is required.")
-        return "guest:" + _hash(guest_id)
-    # Signed-in RUS users use their own Supabase session token, never the shared app secret.
+    # Guest and signed-in clients authenticate with their own Supabase-issued session JWT.
     supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
     supabase_key = os.environ.get("SUPABASE_ANON_KEY", "")
     if supplied and supabase_url and supabase_key:
@@ -84,11 +87,18 @@ async def authorize(authorization: str | None = Header(default=None), guest_id: 
                     headers={"apikey": supabase_key, "Authorization": "Bearer " + supplied},
                 )
             if response.status_code == 200:
-                user = response.json()
-                if user.get("id"):
-                    return "user:" + str(user["id"])
+                account_key = _supabase_account_key(response.json())
+                if account_key:
+                    return account_key
         except (httpx.HTTPError, ValueError):
             pass
+    # Legacy server-side token support remains for local/older clients only. It is never
+    # written into the Android build or shipped in the APK.
+    expected = os.environ.get("RUS_API_TOKEN", "")
+    if len(expected) >= 24 and hmac.compare_digest(supplied, expected):
+        if not guest_id or len(guest_id) < 16 or len(guest_id) > 128:
+            raise HTTPException(status_code=400, detail="A valid guest device ID is required.")
+        return "guest:" + _hash(guest_id)
     raise HTTPException(status_code=401, detail="Unauthorized")
 
 
@@ -354,7 +364,6 @@ def _qwen_config():
 def health():
     base, model, _, backend = _qwen_config()
     vision_model = os.environ.get("QWEN_VISION_MODEL", "").strip()
-    api_token_configured = len(os.environ.get("RUS_API_TOKEN", "")) >= 24
     api_key_configured = bool(os.environ.get("QWEN_API_KEY", ""))
     return {"service": "rus-api", "product_name": "RUS-SDT",
             "product_model": "RSSAI/SDT-RSS-10A", "product_backend": "RSSAI",
@@ -364,7 +373,8 @@ def health():
             "qwen_configured": bool(base), "qwen_model": model if base else None,
             "groq_api_key_configured": api_key_configured,
             "vision_configured": bool(base and vision_model),
-            "ready": bool(base and api_token_configured and api_key_configured and backend == "openai"),
+            "ready": bool(base and api_key_configured and backend == "openai"),
+            "auth_mode": "supabase_sessions",
             "usage_storage": "supabase" if os.environ.get("SUPABASE_SERVICE_ROLE_KEY") else "temporary-sqlite"}
 
 
