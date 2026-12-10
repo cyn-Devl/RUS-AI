@@ -50,6 +50,22 @@ jobs:
           npx @react-native-community/cli@20.0.0 init RUSNative --version 0.81.5 --directory .native-scaffold --skip-install --skip-git-init
           cp -R .native-scaffold/android ./android
           rm -rf .native-scaffold
+      - name: Enable Android animated GIF support
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          gradle = Path("android/app/build.gradle")
+          source = gradle.read_text()
+          dependency = '    implementation("com.facebook.fresco:animated-gif:3.6.0")'
+          if dependency not in source:
+              marker = "dependencies {"
+              if marker not in source:
+                  raise SystemExit("Could not find Android dependencies block")
+              source = source.replace(marker, marker + "\\n" + dependency, 1)
+              gradle.write_text(source)
+          print("Enabled native Android GIF decoding through Fresco.")
+          PY
       - name: Configure RUS Android identity and deep link
         run: |
           python - <<'PY'
