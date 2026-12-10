@@ -271,3 +271,44 @@ export async function callMcpTool(server: McpServer, toolName: string, args: Rec
   const value = result.result?.content ?? result.result ?? {};
   return JSON.stringify(value, null, 2).slice(0, 16000);
 }
+
+
+export type SuggestedMcpCall = {
+  server: McpServer;
+  toolName: string;
+  arguments: Record<string, unknown>;
+};
+
+export function extractSuggestedMcpCall(reply: string, servers: McpServer[]): {
+  reply: string;
+  call?: SuggestedMcpCall;
+  error?: string;
+} {
+  const pattern = /```rus-mcp-call\s*([\s\S]*?)```/i;
+  const match = reply.match(pattern);
+  if (!match) return { reply };
+  let payload: any;
+  try { payload = JSON.parse(match[1]); }
+  catch { return { reply: reply.replace(match[0], "").trim(), error: "RUS suggested an MCP action, but its argument block was not valid JSON." }; }
+  const serverHint = String(payload?.server ?? payload?.server_name ?? "");
+  const toolName = String(payload?.tool ?? payload?.name ?? "");
+  const args = payload?.arguments ?? payload?.args ?? {};
+  if (!toolName || !args || typeof args !== "object" || Array.isArray(args)) {
+    return { reply: reply.replace(match[0], "").trim(), error: "RUS suggested an MCP action with invalid fields." };
+  }
+  const server = servers.find((item) =>
+    item.status === "connected" &&
+    (item.id === serverHint || item.name.toLowerCase() === serverHint.toLowerCase()) &&
+    item.tools.some((tool) => tool.name === toolName)
+  );
+  if (!server) {
+    return {
+      reply: reply.replace(match[0], "").trim(),
+      error: "RUS suggested " + toolName + ", but that server/tool is not currently connected and advertised. Reconnect it before trying again.",
+    };
+  }
+  return {
+    reply: reply.replace(match[0], "").trim(),
+    call: { server, toolName, arguments: args as Record<string, unknown> },
+  };
+}
