@@ -3,7 +3,7 @@ import Config from "react-native-config";
 export type NeuralImage = { filename: string; mime_type: string; data_base64: string };
 export type NeuralMcpTool = { server_name: string; name: string; description: string; input_schema: Record<string, unknown> };
 export type NeuralTurn = { role: "user" | "rus"; text: string };
-export type NeuralReply = { reply: string; generation_time_ms?: number; usage?: { input_tokens: number; output_tokens: number; rus_tokens_used: number }; message_quota?: { limit: number; used: number; remaining: number; window_seconds: number | null; resets_at: number | null } };
+export type NeuralReply = { reply: string; generation_time_ms?: number; usage?: { input_tokens: number; output_tokens: number; rus_tokens_used: number }; message_quota?: { limit: number; used: number; remaining: number; window_seconds: number | null; resets_at: number | null; daily_limit: number; daily_used: number; daily_remaining: number; daily_resets_at: number | null; unit: "rus_tokens" } };
 export type NeuralHealth = { ready?: boolean; qwen_configured?: boolean; qwen_backend?: string | null; qwen_model?: string | null; groq_api_key_configured?: boolean; generator?: string | null };
 
 const API_URL = (Config.RUS_API_URL ?? "").replace(/\/$/, "");
@@ -32,9 +32,11 @@ export async function requestNeuralReply(history: NeuralTurn[], userAccessToken?
       signal: controller.signal
     });
     if (!response.ok) {
-      const body = await response.json().catch(() => null) as { detail?: string | { message?: string } } | null;
+      const body = await response.json().catch(() => null) as { detail?: string | { message?: string; retry_after_seconds?: number } } | null;
       const detail = typeof body?.detail === "string" ? body.detail : body?.detail?.message;
-      throw new Error(detail ?? "RUS API returned HTTP " + response.status);
+      const retry = typeof body?.detail === "object" && body.detail ? body.detail.retry_after_seconds : undefined;
+      const wait = typeof retry === "number" && retry > 0 ? " Try again in " + (retry >= 86400 ? Math.ceil(retry / 86400) + " day(s)." : Math.ceil(retry / 60) + " minute(s).") : "";
+      throw new Error((detail ?? "RUS API returned HTTP " + response.status) + wait);
     }
     const result = await response.json() as { reply?: unknown; generation_time_ms?: number; usage?: NeuralReply["usage"]; message_quota?: NeuralReply["message_quota"] };
     if (typeof result.reply !== "string" || !result.reply.trim()) throw new Error("RUS API returned an empty reply.");
