@@ -230,6 +230,20 @@ def _consume_message_quota(account_key: str) -> dict:
         conn.close()
 
 
+
+def _remove_unsupported_template_kwargs(value):
+    """Strip provider-specific template options unsupported by strict OpenAI-compatible endpoints."""
+    if isinstance(value, dict):
+        return {
+            key: _remove_unsupported_template_kwargs(item)
+            for key, item in value.items()
+            if key != "chat_template_kwargs"
+        }
+    if isinstance(value, list):
+        return [_remove_unsupported_template_kwargs(item) for item in value]
+    return value
+
+
 def _qwen_config():
     return (os.environ.get("QWEN_BASE_URL", "").rstrip("/"),
             os.environ.get("QWEN_MODEL", "Qwen/Qwen3-0.6B"),
@@ -308,8 +322,10 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
     headers = {"Content-Type": "application/json"}
     if api_key:
         headers["Authorization"] = "Bearer " + api_key
-    payload = {"model": model, "messages": messages, "max_tokens": request.max_new_tokens,
-               "temperature": request.temperature, "stream": False}
+    payload = _remove_unsupported_template_kwargs({
+        "model": model, "messages": messages, "max_tokens": request.max_new_tokens,
+        "temperature": request.temperature, "stream": False,
+    })
     try:
         if backend == "gradio":
             from gradio_client import Client
@@ -323,7 +339,13 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
                 response.raise_for_status()
                 result = response.json()
     except httpx.HTTPStatusError as exc:
-        raise HTTPException(status_code=502, detail=f"Qwen engine returned HTTP {exc.response.status_code}: {exc.response.text[:500]}") from exc
+        provider_error = exc.response.text[:500]
+        if "chat_template_kwargs" in provider_error:
+            detail = ("The configured Qwen provider rejected chat_template_kwargs. RUS now strips that option from every outbound request; "
+                      "if this persists, the configured inference endpoint or provider adapter is injecting it. "
+                      "Point QWEN_BASE_URL at the OpenAI-compatible Qwen/llama.cpp endpoint or update the provider adapter.")
+            raise HTTPException(status_code=502, detail=detail) from exc
+        raise HTTPException(status_code=502, detail=f"Qwen engine returned HTTP {exc.response.status_code}: {provider_error}") from exc
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"RUS could not reach its Qwen engine: {str(exc)[:500]}") from exc
     try:
