@@ -81,6 +81,13 @@ def test_in_flight_request_finishes_and_charges_generation_time(monkeypatch, tmp
     assert final["remaining"] == 72
 
 
+def test_guest_device_id_can_authorize_without_a_shared_app_secret():
+    device_id = "rus-installation-id-123456789"
+    assert api._guest_account_key(device_id) == "guest:" + api._hash(device_id)
+    assert api._guest_account_key(None) is None
+    assert api._guest_account_key("short") is None
+
+
 def test_supabase_anonymous_users_receive_guest_quota_identity():
     assert api._supabase_account_key({"id": "anon-123", "is_anonymous": True}) == "guest:" + api._hash("anon-123")
 
