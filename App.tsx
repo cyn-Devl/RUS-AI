@@ -227,8 +227,12 @@ export default function App() {
         });
       } else {
         setSystemStatus({
-          label: "API reachable · model not ready",
-          detail: "The API responded, but its Qwen model or server configuration is not ready.",
+          label: health.qwen_configured && !health.groq_api_key_configured ? "Groq API key missing" : "API reachable · inference not ready",
+          detail: !health.qwen_configured
+            ? "The Groq endpoint URL is not configured on the server."
+            : !health.groq_api_key_configured
+              ? "Add the Groq API key to the Render service as QWEN_API_KEY, then redeploy."
+              : "The API responded, but its backend mode or server credentials are not ready.",
           online: false,
         });
       }
