@@ -51,9 +51,11 @@ def test_signed_in_quota_is_75_per_25_minutes(monkeypatch, tmp_path):
 
 def test_daily_limit_is_140_even_after_short_window_resets(monkeypatch, tmp_path):
     set_time = _use_test_db(monkeypatch, tmp_path)
-    for _ in range(140):
+    for _ in range(75):
         api._reserve_message_quota("user:daily", 100)
     set_time(1_800_001_501)
+    for _ in range(65):
+        api._reserve_message_quota("user:daily", 100)
     with pytest.raises(HTTPException) as error:
         api._reserve_message_quota("user:daily", 100)
     assert error.value.status_code == 429
