@@ -8,7 +8,7 @@ import { decode as decodeBase64 } from "base-64";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./src/lib/supabase";
 import { getPreviewReply, isDeterministicReply } from "./src/ai/localReply";
-import { isNeuralEndpointConfigured, requestNeuralReply } from "./src/ai/neuralClient";
+import { checkNeuralHealth, isNeuralEndpointConfigured, requestNeuralReply } from "./src/ai/neuralClient";
 import { deleteGuestChat, readGuestChats, upsertGuestChat, type GuestConversation } from "./src/ai/chatMemory";
 import { handlePersonalMemory, readPersonalFacts } from "./src/ai/personalMemory";
 import { callMcpTool, connectMcpServer, parseMcpInput, readMcpServers, removeMcpCredential, removeMcpServer, saveMcpCredential, saveMcpServer, type McpServer } from "./src/ai/mcpClient";
@@ -25,6 +25,7 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [booting, setBooting] = useState(true);
   const [crashReportAvailable, setCrashReportAvailable] = useState(false);
+  const [systemStatus, setSystemStatus] = useState({ label: "Not checked", detail: "Open the menu to check the RUS API.", online: null as boolean | null });
   const splashOpacity = useRef(new Animated.Value(0)).current;
   const mascotScale = useRef(new Animated.Value(0.82)).current;
   const mascotTilt = useRef(new Animated.Value(0)).current;
@@ -213,6 +214,36 @@ export default function App() {
     if (error) setNotice(error.message);
     closeDrawer(); setBusy(false);
   }
+
+  async function refreshSystemStatus() {
+    setSystemStatus({ label: "Checking connection…", detail: "Contacting the RUS API health endpoint.", online: null });
+    try {
+      const health = await checkNeuralHealth();
+      if (health.ready && health.qwen_configured) {
+        setSystemStatus({
+          label: "API online · Qwen configured",
+          detail: "Model: " + (health.qwen_model ?? "Qwen") + " · " + (health.qwen_backend ?? "inference") + " backend. Send a chat message to test actual generation.",
+          online: true,
+        });
+      } else {
+        setSystemStatus({
+          label: "API reachable · model not ready",
+          detail: "The API responded, but its Qwen model or server configuration is not ready.",
+          online: false,
+        });
+      }
+    } catch (error) {
+      setSystemStatus({
+        label: "API unavailable",
+        detail: error instanceof Error ? error.message : "Could not reach the RUS API.",
+        online: false,
+      });
+    }
+  }
+
+  useEffect(() => {
+    if (drawerOpen) void refreshSystemStatus();
+  }, [drawerOpen]);
 
   function newConversation() {
     setActiveConversation(null); setMessages([]); setPrompt(""); setAttachments([]); setNotice(""); closeDrawer();
@@ -593,7 +624,7 @@ export default function App() {
             {session && conversations.length === 0 ? <Text style={styles.emptyHistory}>Your saved chats will appear here.</Text> : null}
             {!session ? <Text style={styles.emptyHistory}>Your chats are saved on this device. Sign in to sync across devices.</Text> : null}
           </View>
-          <View style={styles.drawerBottom}><Text style={styles.statusLabel}>SYSTEM STATUS</Text><View style={styles.statusCard}><Text style={styles.statusValue}>{isNeuralEndpointConfigured() ? "●  Qwen connection configured" : "●  Offline mode"}</Text><Text style={styles.statusDetail}>{isNeuralEndpointConfigured() ? "RUS API is configured. Send a message to verify live inference." : "Connect the RUS inference API to enable generated replies."}</Text></View>
+          <View style={styles.drawerBottom}><Text style={styles.statusLabel}>SYSTEM STATUS</Text><View style={styles.statusCard}><Text style={styles.statusValue}>{systemStatus.online === true ? "●  " : systemStatus.online === false ? "●  " : "◌  "}{systemStatus.label}</Text><Text style={styles.statusDetail}>{systemStatus.detail}</Text><Pressable onPress={() => { void refreshSystemStatus(); }} style={styles.statusRefresh}><Text style={styles.statusRefreshText}>↻  Refresh status</Text></Pressable></View>
             <Pressable style={styles.drawerItem} onPress={() => { closeDrawer(); setMcpOpen(true); }}><Text style={styles.drawerItemText}>⚙   Settings & MCP Servers</Text></Pressable>
             <Pressable style={styles.drawerItem} onPress={async () => { const shared = await shareCrashReport(); if (!shared) Alert.alert("RUS diagnostics", "No saved crash report was found on this device."); }}><Text style={styles.drawerItemText}>▤   Share crash report{crashReportAvailable ? " · available" : ""}</Text></Pressable>
             {crashReportAvailable ? <Pressable style={styles.drawerItem} onPress={() => Alert.alert("Clear crash report?", "This deletes the saved diagnostic file from this device.", [{ text: "Cancel", style: "cancel" }, { text: "Clear", style: "destructive", onPress: () => { void clearCrashReport().then(() => setCrashReportAvailable(false)); } }])}><Text style={styles.drawerItemText}>×   Clear crash report</Text></Pressable> : null}
@@ -673,6 +704,6 @@ const styles = StyleSheet.create({
   historyLabel:{color:"#696971",fontSize:10,letterSpacing:1.3,marginBottom:8},historyList:{flexGrow:0},historyRow:{flexDirection:"row",alignItems:"center",borderRadius:8,backgroundColor:"#111115",marginBottom:5},
   historyOpen:{flex:1,paddingVertical:12,paddingHorizontal:10},historyTitle:{color:"#D3D3D9",fontSize:13},historyDelete:{paddingHorizontal:12,paddingVertical:7},historyDeleteText:{color:"#888892",fontSize:20},
   emptyHistory:{color:"#777780",fontSize:12,lineHeight:18,paddingVertical:10},drawerBottom:{marginTop:22,paddingTop:18,borderTopWidth:1,borderTopColor:"#293142"},statusLabel:{color:"#8793A8",fontSize:10,letterSpacing:1.5,marginBottom:10,fontWeight:"800"},
-  statusCard:{padding:14,borderRadius:16,backgroundColor:"#151D2B",borderWidth:1,borderColor:"#2C3B53",marginBottom:10},statusValue:{color:"#D9E5F8",fontSize:13,fontWeight:"700",marginBottom:6},statusDetail:{color:"#929FB4",fontSize:11,lineHeight:16},drawerItem:{paddingVertical:14,paddingHorizontal:10,borderRadius:12,marginTop:3},drawerItemText:{color:"#D8DFEB",fontSize:14,fontWeight:"500"},
+  statusCard:{padding:14,borderRadius:16,backgroundColor:"#151D2B",borderWidth:1,borderColor:"#2C3B53",marginBottom:10},statusValue:{color:"#D9E5F8",fontSize:13,fontWeight:"700",marginBottom:6},statusDetail:{color:"#929FB4",fontSize:11,lineHeight:16},statusRefresh:{alignSelf:"flex-start",marginTop:12,paddingVertical:7,paddingHorizontal:10,borderRadius:9,backgroundColor:"#233148"},statusRefreshText:{color:"#D6E3F7",fontSize:11,fontWeight:"700"},drawerItem:{paddingVertical:14,paddingHorizontal:10,borderRadius:12,marginTop:3},drawerItemText:{color:"#D8DFEB",fontSize:14,fontWeight:"500"},
   welcomePanel:{width:"100%",maxWidth:460,alignItems:"center",paddingHorizontal:20,paddingTop:22,paddingBottom:20,borderRadius:28,backgroundColor:"#111722",borderWidth:1,borderColor:"#283247",shadowColor:"#000",shadowOpacity:0.28,shadowRadius:24,shadowOffset:{width:0,height:10},elevation:6},welcomeEyebrow:{flexDirection:"row",alignItems:"center",gap:8,paddingHorizontal:12,paddingVertical:7,borderRadius:20,backgroundColor:"#1A2637",borderWidth:1,borderColor:"#2B3A51",marginBottom:14},liveDot:{width:7,height:7,borderRadius:4,backgroundColor:"#75D6AE"},welcomeEyebrowText:{color:"#AFC1D9",fontSize:10,fontWeight:"800",letterSpacing:1.6},quickPrompts:{width:"100%",gap:9,marginTop:22},quickPrompt:{paddingVertical:12,paddingHorizontal:14,borderRadius:13,backgroundColor:"#192231",borderWidth:1,borderColor:"#2B3B52"},quickPromptText:{color:"#D6E1F2",fontSize:13,fontWeight:"600"}
 });
