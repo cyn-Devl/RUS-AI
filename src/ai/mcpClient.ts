@@ -361,7 +361,8 @@ export function selectMcpToolsForPrompt(
     const name = String(tool?.name ?? "");
     const description = String(tool?.description ?? "");
     const schema = tool?.inputSchema && typeof tool.inputSchema === "object" ? tool.inputSchema : {};
-    const searchableText = (name + " " + description + " " + JSON.stringify(schema)).toLowerCase();\n    const searchable = new Set(words(searchableText));
+    const searchableText = (name + " " + description + " " + JSON.stringify(schema)).toLowerCase();
+    const searchable = new Set(words(searchableText));
     let score = 0;
     for (const word of queryWords) {
       if (searchable.has(word) || searchableText.includes(word)) score += word.includes("_") ? 5 : 2;
