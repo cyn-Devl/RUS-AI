@@ -633,8 +633,7 @@ export default function App() {
                 <Pressable style={styles.quickPrompt} onPress={() => setPrompt("Help me debug some code.")}><View style={styles.quickPromptLeft}><Code2 color="#8EDCFF" size={18} /><Text style={styles.quickPromptText}>Debug code</Text></View><ChevronRight color="#9CA9D8" size={18} /></Pressable>
                 <Pressable style={styles.quickPrompt} onPress={() => setPrompt("Teach me something interesting.")}><View style={styles.quickPromptLeft}><GraduationCap color="#8FE6C6" size={18} /><Text style={styles.quickPromptText}>Learn something</Text></View><ChevronRight color="#9CA9D8" size={18} /></Pressable>
               </View>
-            </View>
-          </LinearGradient>
+            </LinearGradient>
           </View> : messages.map((m) => m.role === "user" ? <LinearGradient key={m.id} colors={["#6A5AE0", "#4648B9"]} start={{x:0,y:0}} end={{x:1,y:1}} style={[styles.messageBubble, styles.userBubble]}>
             <Text style={styles.messageText}>{m.displayText ?? m.text}</Text>
           </LinearGradient> : <View key={m.id} style={styles.rusMessageRow}><Image source={RUS_ICON} style={styles.messageAvatar} /><View style={[styles.messageBubble, styles.rusBubble]}><RusMessage text={m.displayText ?? m.text} />{m.generationTimeMs ? <Text style={styles.generationMeta}>Worked for {(m.generationTimeMs / 1000).toFixed(1)}s</Text> : null}</View></View>)}
