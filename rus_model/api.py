@@ -64,6 +64,12 @@ def _hash(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
+def _guest_account_key(guest_id: str | None) -> str | None:
+    if not guest_id or len(guest_id) < 16 or len(guest_id) > 128:
+        return None
+    return "guest:" + _hash(guest_id)
+
+
 def _supabase_account_key(user: dict) -> str | None:
     user_id = user.get("id")
     if not user_id:
@@ -92,6 +98,11 @@ async def authorize(authorization: str | None = Header(default=None), guest_id: 
                     return account_key
         except (httpx.HTTPError, ValueError):
             pass
+    # Guest clients use a random, persistent per-installation ID. This keeps the
+    # shared server credential out of the APK and does not require anonymous Supabase auth.
+    guest_account = _guest_account_key(guest_id)
+    if guest_account:
+        return guest_account
     # Legacy server-side token support remains for local/older clients only. It is never
     # written into the Android build or shipped in the APK.
     expected = os.environ.get("RUS_API_TOKEN", "")
