@@ -10,7 +10,7 @@ export function isNeuralEndpointConfigured(): boolean {
   return Boolean(API_URL && API_TOKEN);
 }
 
-export async function requestNeuralReply(history: NeuralTurn[], userAccessToken?: string, guestId?: string): Promise<NeuralReply | null> {
+export async function requestNeuralReply(history: NeuralTurn[], userAccessToken?: string, guestId?: string, personalMemory: string[] = []): Promise<NeuralReply | null> {
   if (!isNeuralEndpointConfigured()) return null;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 180000);
@@ -22,7 +22,7 @@ export async function requestNeuralReply(history: NeuralTurn[], userAccessToken?
         Authorization: "Bearer " + (userAccessToken || API_TOKEN),
         ...(guestId ? { "X-RUS-Guest-ID": guestId } : {})
       },
-      body: JSON.stringify({ history: history.slice(-40), max_new_tokens: 2048, temperature: 0.65 }),
+      body: JSON.stringify({ history: history.slice(-40), max_new_tokens: 2048, temperature: 0.65, personal_memory: personalMemory.slice(0, 100) }),
       signal: controller.signal
     });
     if (!response.ok) {
