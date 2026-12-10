@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { ActivityIndicator, Alert, Animated, Easing, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StatusBar, Linking, Share, StyleSheet, Text, TextInput, View, Vibration, useWindowDimensions } from "react-native";
+import { ActivityIndicator, Alert, Animated, Easing, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StatusBar, Linking, StyleSheet, Text, TextInput, View, Vibration, useWindowDimensions } from "react-native";
 import { errorCodes, isErrorWithCode, keepLocalCopy, pick } from "@react-native-documents/picker";
 import { launchImageLibrary } from "react-native-image-picker";
 import RNFS from "react-native-fs";
@@ -12,7 +12,7 @@ import { isNeuralEndpointConfigured, requestNeuralReply } from "./src/ai/neuralC
 import { deleteGuestChat, readGuestChats, upsertGuestChat, type GuestConversation } from "./src/ai/chatMemory";
 import { handlePersonalMemory, readPersonalFacts } from "./src/ai/personalMemory";
 import { callMcpTool, connectMcpServer, parseMcpInput, readMcpServers, removeMcpCredential, removeMcpServer, saveMcpCredential, saveMcpServer, type McpServer } from "./src/ai/mcpClient";
-import { installCrashReporter, shareCrashReport, clearCrashReport } from "./src/diagnostics/crashReporter";
+import { appendCrashReport, installCrashReporter, shareCrashReport, clearCrashReport } from "./src/diagnostics/crashReporter";
 
 const RUS_ICON = require("./assets/rus-crab.png");
 const REDIRECT_URI = "rusai://auth/callback";
@@ -419,6 +419,7 @@ export default function App() {
           const neural = await requestNeuralReply(history.map(({ role, text: content }) => ({ role, text: content })), undefined, guestDeviceId, imagePayload, mcpToolContext);
           if (neural) { if (!memoryReply || imagePayload.length > 0) reply = neural.reply; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 5 guest messages left"); }
         } catch (error) {
+          void appendCrashReport("RUS API request failure", error instanceof Error ? (error.stack || error.message) : String(error));
           neuralWarning = error instanceof Error ? error.message : "RUS could not reach its neural model.";
           reply = imagePayload.length ? "I received your image attachment, but RUS's connected inference service does not have image understanding enabled yet." : "I could not generate a response because the RUS model is temporarily unavailable. Your message is saved; please try again shortly.";
         }
@@ -475,6 +476,7 @@ export default function App() {
         const neural = await requestNeuralReply(currentHistory.map(({ role, text: content }) => ({ role, text: content })), session?.access_token, undefined, imagePayload, mcpToolContext);
         if (neural) { reply = neural.reply; if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 75 messages left · resets every 10 min"); }
       } catch (error) {
+        void appendCrashReport("RUS API request failure", error instanceof Error ? (error.stack || error.message) : String(error));
         neuralWarning = error instanceof Error ? error.message : "RUS could not reach its neural model.";
         reply = imagePayload.length ? "I received your image attachment, but RUS's connected inference service does not have image understanding enabled yet." : "I could not generate a response because the RUS model is temporarily unavailable. Your message is saved; please try again shortly.";
       }
@@ -493,6 +495,7 @@ export default function App() {
       setNotice(neuralWarning);
     }
     } catch (error) {
+      void appendCrashReport("Chat send failure", error instanceof Error ? (error.stack || error.message) : String(error));
       const message = error instanceof Error ? error.message : "Something went wrong while RUS was replying.";
       setNotice("RUS hit an unexpected error. Your app is still safe to use. " + message.slice(0, 180));
     } finally {
