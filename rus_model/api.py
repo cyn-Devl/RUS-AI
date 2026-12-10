@@ -521,7 +521,7 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
                     if not isinstance(arguments, dict):
                         raise ValueError("Tool arguments must be a JSON object.")
                     proposal = {"server": mapped["server"], "tool": mapped["tool"], "arguments": arguments}
-                    reply = (str(reply).strip() + "\\n\\n" if str(reply).strip() else "") + "&#96;&#96;&#96;rus-mcp-call\\n" + json.dumps(proposal, ensure_ascii=False) + "\\n&#96;&#96;&#96;"
+                    reply = (str(reply).strip() + "\n\n" if str(reply).strip() else "") + "&#96;&#96;&#96;rus-mcp-call\n" + json.dumps(proposal, ensure_ascii=False) + "\n&#96;&#96;&#96;"
                     reply = reply.replace("&#96;", chr(96))
                 except (TypeError, ValueError, json.JSONDecodeError):
                     pass
