@@ -125,14 +125,14 @@ jobs:
               raise SystemExit(f"Expected one MainApplication.kt, found {len(candidates)}")
           main = candidates[0]
           source = main.read_text()
-          package_match = re.search(r"^package\\s+([\\w.]+)", source, re.M)
+          package_match = re.search(r"^package\s+([\w.]+)", source, re.M)
           if not package_match:
               raise SystemExit("Could not determine MainApplication package")
           package = package_match.group(1)
           if "CrashReportHandler.install(this)" not in source:
               source, count = re.subn(
-                  r"(override\\s+fun\\s+onCreate\\s*\\([^)]*\\)\\s*\\{\\s*super\\.onCreate\\(\\))",
-                  r"\\1\\n    CrashReportHandler.install(this)",
+                  r"(override\s+fun\s+onCreate\s*\([^)]*\)\s*\{\s*super\.onCreate\(\))",
+                  r"\1\n    CrashReportHandler.install(this)",
                   source,
                   count=1,
               )
@@ -160,7 +160,7 @@ jobs:
                           appendLine()
                           appendLine("===== RUS NATIVE CRASH =====")
                           appendLine("Time: $timestamp")
-                          appendLine("Thread: ${thread.name}")
+                          appendLine("Thread: \${thread.name}")
                           appendLine(error.stackTraceToString())
                           appendLine("===== END NATIVE CRASH =====")
                       }
