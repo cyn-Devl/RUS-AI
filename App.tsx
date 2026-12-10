@@ -317,7 +317,7 @@ export default function App() {
           <View style={styles.composerMeta}><Text style={styles.metaText}>{session ? "◉  Chats synced" : "▣  This Device"}</Text><Text style={styles.metaText}>{session ? quotaText : "RUS Base  ·  " + quotaText}</Text></View>
           <View style={styles.composer}>
             <TextInput value={prompt} onChangeText={setPrompt} placeholder="Message RUS..." placeholderTextColor="#777780" style={styles.input}
-              multiline blurOnSubmit={false} maxLength={6000} returnKeyType="default" />
+              multiline blurOnSubmit={false} maxLength={24000} returnKeyType="default" />
             <View style={styles.composerActions}>
               <Pressable style={styles.actionButton} onPress={() => {}}><Text style={styles.actionIcon}>＋</Text></Pressable>
               <Text style={styles.composerHint}>{busy ? "Generating…" : isNeuralEndpointConfigured() ? "RUS · Connection configured" : "RUS · Offline mode"}</Text><View style={styles.actionSpacer} />
