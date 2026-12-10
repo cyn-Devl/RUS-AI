@@ -50,6 +50,22 @@ jobs:
           npx @react-native-community/cli@20.0.0 init RUSNative --version 0.81.5 --directory .native-scaffold --skip-install --skip-git-init
           cp -R .native-scaffold/android ./android
           rm -rf .native-scaffold
+      - name: Enable Android animated GIF support
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          gradle = Path("android/app/build.gradle")
+          source = gradle.read_text()
+          dependency = '    implementation("com.facebook.fresco:animated-gif:3.6.0")'
+          if dependency not in source:
+              marker = "dependencies {"
+              if marker not in source:
+                  raise SystemExit("Could not find Android dependencies block")
+              source = source.replace(marker, marker + "\n" + dependency, 1)
+              gradle.write_text(source)
+          print("Enabled native Android GIF decoding through Fresco.")
+          PY
       - name: Configure RUS Android identity and deep link
         run: |
           python - <<'PY'
@@ -85,6 +101,11 @@ jobs:
           if main_activity is None:
               names = [node.get(android_ns + "name", "") for node in root.findall(".//activity")]
               raise SystemExit("Could not find MainActivity; found activities: " + repr(names))
+          application = root.find("application")
+          if application is None:
+              raise SystemExit("Could not find Android application manifest node")
+          # The app's MCP URL validator permits cleartext only for local/private LAN hosts.
+          application.set(android_ns + "usesCleartextTraffic", "true")
           if not any(
               data.get(android_ns + "scheme") == "rusai"
               for intent in main_activity.findall("intent-filter")
@@ -108,6 +129,82 @@ jobs:
                   except UnicodeDecodeError:
                       continue
                   path.write_text(value.replace("com.rusnative", "com.cyndevl.rus").replace("RUSNative", "RUS"))
+          PY
+      - name: Install native Android crash report handler
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          candidates = list(Path("android/app/src/main/java").rglob("MainApplication.kt"))
+          if len(candidates) != 1:
+              raise SystemExit(f"Expected one MainApplication.kt, found {len(candidates)}")
+          main = candidates[0]
+          source = main.read_text()
+          package_match = re.search(r"^package\s+([\w.]+)", source, re.M)
+          if not package_match:
+              raise SystemExit("Could not determine MainApplication package")
+          package = package_match.group(1)
+          if "CrashReportHandler.install(this)" not in source:
+              source, count = re.subn(
+                  r"(override\s+fun\s+onCreate\s*\([^)]*\)\s*\{\s*super\.onCreate\(\))",
+                  r"\1\n    CrashReportHandler.install(this)",
+                  source,
+                  count=1,
+              )
+              if count != 1:
+                  raise SystemExit("Could not install native crash handler in MainApplication.onCreate")
+              main.write_text(source)
+
+          handler = main.parent / "CrashReportHandler.kt"
+          handler.write_text("""package PLACEHOLDER
+
+          import android.app.Application
+          import android.os.Process
+          import java.text.SimpleDateFormat
+          import java.util.Date
+          import java.util.Locale
+
+          class CrashReportHandler private constructor(
+              private val application: Application,
+              private val previous: Thread.UncaughtExceptionHandler?
+          ) : Thread.UncaughtExceptionHandler {
+              override fun uncaughtException(thread: Thread, error: Throwable) {
+                  try {
+                      val timestamp = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ", Locale.US).format(Date())
+                      val report = buildString {
+                          appendLine()
+                          appendLine("===== RUS NATIVE CRASH =====")
+                          appendLine("Time: $timestamp")
+                          appendLine("Thread: ${thread.name}")
+                          appendLine(error.stackTraceToString())
+                          appendLine("===== END NATIVE CRASH =====")
+                      }
+                      application.openFileOutput("rus-crash-report.txt", Application.MODE_APPEND).use {
+                          it.write(report.toByteArray(Charsets.UTF_8))
+                      }
+                  } catch (_: Throwable) {
+                      // Never prevent Android's normal crash handling.
+                  }
+                  if (previous != null && previous !== this) {
+                      previous.uncaughtException(thread, error)
+                  } else {
+                      Process.killProcess(Process.myPid())
+                      kotlin.system.exitProcess(10)
+                  }
+              }
+
+              companion object {
+                  fun install(application: Application) {
+                      val current = Thread.getDefaultUncaughtExceptionHandler()
+                      if (current !is CrashReportHandler) {
+                          Thread.setDefaultUncaughtExceptionHandler(CrashReportHandler(application, current))
+                      }
+                  }
+              }
+          }
+          """.replace("PLACEHOLDER", package))
+          print("Installed native uncaught-exception handler:", handler)
           PY
       - name: Download RUS mascot asset
         run: |
