@@ -271,7 +271,7 @@ export async function callMcpTool(server: McpServer, toolName: string, args: Rec
   const payload = result.result ?? {};
   if (payload.isError === true) {
     const detail = Array.isArray(payload.content)
-      ? payload.content.map((item: any) => typeof item?.text === "string" ? item.text : JSON.stringify(item)).join("\\n")
+      ? payload.content.map((item: any) => typeof item?.text === "string" ? item.text : JSON.stringify(item)).join("\n")
       : "The MCP server reported that the tool call failed.";
     throw new Error(detail.slice(0, 4000));
   }
