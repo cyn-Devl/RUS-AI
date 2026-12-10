@@ -19,7 +19,7 @@ function splitMessage(value: string): Part[] {
 }
 
 function InlineText({ value }: { value: string }) {
-  const pieces = value.split(/(`[^`]+\`|\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  const pieces = value.split(/(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g);
   return <Text>{pieces.map((piece, index) => {
     if (piece.startsWith("`") && piece.endsWith("`")) return <Text key={index} style={styles.inlineCode}>{piece.slice(1, -1)}</Text>;
     if (piece.startsWith("**") && piece.endsWith("**")) return <Text key={index} style={styles.bold}>{piece.slice(2, -2)}</Text>;
