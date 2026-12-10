@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import WebView from "react-native-webview";
+import Clipboard from "@react-native-clipboard/clipboard";
 
 type Part = { kind: "text"; value: string } | { kind: "code"; language: string; value: string };
 
@@ -51,11 +52,12 @@ function TextMarkdown({ value }: { value: string }) {
 
 function CodeArtifact({ language, value }: { language: string; value: string }) {
   const [preview, setPreview] = useState(false);
+  const [copied, setCopied] = useState(false);
   const isHtml = language === "html" || language === "htm";
   return <View style={styles.codeCard}>
     <View style={styles.codeHeader}>
       <View><Text style={styles.artifactLabel}>{isHtml ? "HTML ARTIFACT" : "CODE BLOCK"}</Text><Text style={styles.language}>{language.toUpperCase()}</Text></View>
-      {isHtml ? <Pressable onPress={() => setPreview(!preview)} style={styles.previewButton}><Text style={styles.previewText}>{preview ? "View code" : "Preview"}</Text></Pressable> : null}
+      <View style={styles.codeActions}><Pressable onPress={() => { Clipboard.setString(value); setCopied(true); setTimeout(() => setCopied(false), 1600); }} style={styles.copyButton}><Text style={styles.copyText}>{copied ? "Copied!" : "Copy"}</Text></Pressable>{isHtml ? <Pressable onPress={() => setPreview(!preview)} style={styles.previewButton}><Text style={styles.previewText}>{preview ? "View code" : "Preview"}</Text></Pressable> : null}</View>
     </View>
     {isHtml && preview
       ? <View style={styles.previewFrame}><WebView originWhitelist={["about:blank"]} source={{ html: value }} javaScriptEnabled domStorageEnabled={false} allowFileAccess={false} allowUniversalAccessFromFileURLs={false} mixedContentMode="never" /></View>
@@ -94,6 +96,9 @@ const styles = StyleSheet.create({
   codeHeader: { paddingHorizontal: 12, paddingVertical: 9, backgroundColor: "#17171C", flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   artifactLabel: { color: "#A8DDB9", fontSize: 10, fontWeight: "800", letterSpacing: 1 },
   language: { color: "#85858F", fontSize: 10, marginTop: 2 },
+  codeActions: { flexDirection: "row", alignItems: "center", gap: 7 },
+  copyButton: { backgroundColor: "#25252D", borderColor: "#454550", borderWidth: 1, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8 },
+  copyText: { color: "#F0F0F4", fontSize: 12, fontWeight: "700" },
   previewButton: { backgroundColor: "#25372C", borderColor: "#3B7451", borderWidth: 1, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8 },
   previewText: { color: "#B7E4C5", fontSize: 12, fontWeight: "700" },
   codeScroll: { maxHeight: 460, padding: 12 },
