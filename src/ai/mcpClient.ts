@@ -361,10 +361,10 @@ export function selectMcpToolsForPrompt(
     const name = String(tool?.name ?? "");
     const description = String(tool?.description ?? "");
     const schema = tool?.inputSchema && typeof tool.inputSchema === "object" ? tool.inputSchema : {};
-    const searchable = new Set(words(name + " " + description + " " + JSON.stringify(schema)));
+    const searchableText = (name + " " + description + " " + JSON.stringify(schema)).toLowerCase();\n    const searchable = new Set(words(searchableText));
     let score = 0;
     for (const word of queryWords) {
-      if (searchable.has(word)) score += word.includes("_") ? 5 : 2;
+      if (searchable.has(word) || searchableText.includes(word)) score += word.includes("_") ? 5 : 2;
       else if ([...searchable].some((candidate) => candidate.includes(word) || word.includes(candidate))) score += 1;
     }
     // Give broadly useful inspection tools a small baseline so RUS can
