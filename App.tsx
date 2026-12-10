@@ -11,7 +11,7 @@ import { getPreviewReply, isDeterministicReply } from "./src/ai/localReply";
 import { checkNeuralHealth, isNeuralEndpointConfigured, requestNeuralReply } from "./src/ai/neuralClient";
 import { deleteGuestChat, readGuestChats, upsertGuestChat, type GuestConversation } from "./src/ai/chatMemory";
 import { handlePersonalMemory, readPersonalFacts } from "./src/ai/personalMemory";
-import { callMcpTool, connectMcpServer, extractSuggestedMcpCall, parseMcpInput, readMcpServers, removeMcpCredential, removeMcpServer, saveMcpCredential, saveMcpServer, type McpServer, type SuggestedMcpCall } from "./src/ai/mcpClient";
+import { callMcpTool, connectMcpServer, extractSuggestedMcpCall, parseMcpInput, readMcpServers, removeMcpCredential, removeMcpServer, saveMcpCredential, saveMcpServer, selectMcpToolsForPrompt, type McpServer, type SuggestedMcpCall } from "./src/ai/mcpClient";
 import RusMessage from "./src/components/RusMessage";
 import { appendCrashReport, installCrashReporter, shareCrashReport, clearCrashReport } from "./src/diagnostics/crashReporter";
 
@@ -451,19 +451,9 @@ export default function App() {
     setBusy(true); setNotice("");
     try {
     const imagePayload = chosenAttachments.filter((item) => item.kind === "image" && item.dataBase64).slice(0, 2).map((item) => ({ filename: item.name.slice(0, 120), mime_type: item.mimeType, data_base64: item.dataBase64! }));
-    const mcpToolContext = mcpServers.flatMap((server) => {
-      if (!server || server.status !== "connected" || !Array.isArray(server.tools)) return [];
-      return server.tools.slice(0, 10).filter((tool) => tool && typeof tool.name === "string").map((tool) => {
-        const schema = tool.inputSchema && typeof tool.inputSchema === "object" ? tool.inputSchema : {};
-        const schemaText = JSON.stringify(schema);
-        return {
-          server_name: String(server.name ?? "MCP server").slice(0, 80) + (server.status === "connected" ? "" : " (saved; reconnect first)"),
-          name: tool.name.slice(0, 100),
-          description: String(tool.description ?? "").slice(0, 400),
-          input_schema: schemaText.length <= 2500 ? schema : {},
-        };
-      });
-    }).slice(0, 20);
+    // Select from the full discovered catalogue. Rustudio exposes hundreds of
+    // tools, so taking the first 10 hides most of its editing and execution tools.
+    const mcpToolContext = selectMcpToolsForPrompt(text, mcpServers, 50);
     const fileContext = chosenAttachments.filter((item) => item.kind === "file" && item.textContent).map((item) => "\n\n[File: " + item.name + "]\n" + item.textContent).join("").slice(0, 12000);
     const attachmentLabels = chosenAttachments.slice(0, 4).map((item) => "[Attachment: " + item.name.slice(0, 120) + "]");
     const requestText = (text + fileContext + (attachmentLabels.length ? "\n\n" + attachmentLabels.join("\n") : "")).slice(0, 24000);
