@@ -221,7 +221,7 @@ export default function App() {
       const health = await checkNeuralHealth();
       if (health.ready && health.qwen_configured) {
         setSystemStatus({
-          label: "API online · Qwen configured",
+          label: "API online · Groq configured",
           detail: "Model: " + (health.qwen_model ?? "Qwen") + " · " + (health.qwen_backend ?? "inference") + " backend. Send a chat message to test actual generation.",
           online: true,
         });
