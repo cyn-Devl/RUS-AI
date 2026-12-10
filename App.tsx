@@ -363,20 +363,26 @@ export default function App() {
         return;
       } catch { /* A normal JSON file should remain a regular attachment. */ }
     }
-    const imagePayload = chosenAttachments.filter((item) => item.kind === "image" && item.dataBase64).map((item) => ({ filename: item.name, mime_type: item.mimeType, data_base64: item.dataBase64! }));
-    const mcpToolContext = mcpServers.flatMap((server) => server.tools.map((tool) => ({
-      server_name: server.name + (server.status === "connected" ? "" : " (saved; reconnect first)"),
-      name: tool.name,
-      description: tool.description ?? "",
-      input_schema: tool.inputSchema ?? {},
-    }))).slice(0, 60);
-    const fileContext = chosenAttachments.filter((item) => item.kind === "file" && item.textContent).map((item) => "\n\n[File: " + item.name + "]\n" + item.textContent).join("").slice(0, 24000);
-    const attachmentLabels = chosenAttachments.map((item) => "[Attachment: " + item.name + "]");
-    const requestText = text + fileContext + (attachmentLabels.length ? "\n\n" + attachmentLabels.join("\n") : "");
-    setAttachments([]);
     setBusy(true); setNotice("");
-    Vibration.vibrate(12);
     try {
+    const imagePayload = chosenAttachments.filter((item) => item.kind === "image" && item.dataBase64).slice(0, 2).map((item) => ({ filename: item.name.slice(0, 120), mime_type: item.mimeType, data_base64: item.dataBase64! }));
+    const mcpToolContext = mcpServers.flatMap((server) => {
+      if (!server || !Array.isArray(server.tools)) return [];
+      return server.tools.slice(0, 10).filter((tool) => tool && typeof tool.name === "string").map((tool) => {
+        const schema = tool.inputSchema && typeof tool.inputSchema === "object" ? tool.inputSchema : {};
+        const schemaText = JSON.stringify(schema);
+        return {
+          server_name: String(server.name ?? "MCP server").slice(0, 80) + (server.status === "connected" ? "" : " (saved; reconnect first)"),
+          name: tool.name.slice(0, 100),
+          description: String(tool.description ?? "").slice(0, 400),
+          input_schema: schemaText.length <= 2500 ? schema : {},
+        };
+      });
+    }).slice(0, 20);
+    const fileContext = chosenAttachments.filter((item) => item.kind === "file" && item.textContent).map((item) => "\n\n[File: " + item.name + "]\n" + item.textContent).join("").slice(0, 12000);
+    const attachmentLabels = chosenAttachments.slice(0, 4).map((item) => "[Attachment: " + item.name.slice(0, 120) + "]");
+    const requestText = (text + fileContext + (attachmentLabels.length ? "\n\n" + attachmentLabels.join("\n") : "")).slice(0, 18000);
+    setAttachments([]);
     let guestDeviceId = "";
     if (!session) {
       const guestUsed = Number((await AsyncStorage.getItem("rus_guest_message_count")) ?? "0");
@@ -431,7 +437,6 @@ export default function App() {
         setNotice("RUS replied, but this chat couldn't be saved on this device.");
       }
       setBusy(false);
-      Vibration.vibrate(18);
       return;
     }
     let conversationId = activeConversation;
@@ -481,7 +486,6 @@ export default function App() {
       }]);
       setNotice(neuralWarning);
     }
-    Vibration.vibrate(18);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Something went wrong while RUS was replying.";
       setNotice("RUS hit an unexpected error. Your app is still safe to use. " + message.slice(0, 180));
