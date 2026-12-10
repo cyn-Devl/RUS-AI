@@ -19,6 +19,11 @@ const RUS_ICON = require("./assets/rus-crab.png");
 const RUS_THINKING_GIF = { uri: "https://imagepaste.org/v/jw3b9sry.gif" };
 const REDIRECT_URI = "rusai://auth/callback";
 
+function formatQuota(quota: { limit: number; used: number; remaining: number; daily_limit: number; daily_used: number; daily_remaining: number; window_seconds: number | null }) {
+  const short = quota.window_seconds ? `${quota.remaining.toFixed(1)} / ${quota.limit} RUS tokens · 25 min` : `${quota.remaining.toFixed(1)} / ${quota.limit} guest tokens`;
+  return `${short} · ${quota.daily_remaining.toFixed(1)} / ${quota.daily_limit} daily`;
+}
+
 type Message = { id: string; role: "user" | "rus"; text: string; displayText?: string; generationTimeMs?: number; attachments?: { name: string; mimeType: string; dataBase64: string }[] };
 type PickedAttachment = { id: string; name: string; mimeType: string; kind: "image" | "file"; uri?: string; dataBase64?: string; textContent?: string };
 type Conversation = { id: string; title: string; updated_at: string };
@@ -43,7 +48,7 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const [quotaText, setQuotaText] = useState("5 guest messages · Sign in for 75 / 10 min");
+  const [quotaText, setQuotaText] = useState("5 guest tokens daily · Sign in for 75 / 25 min + 140 / day");
   const [attachments, setAttachments] = useState<PickedAttachment[]>([]);
   const [mcpOpen, setMcpOpen] = useState(false);
   const [mcpInput, setMcpInput] = useState("");
@@ -138,7 +143,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    setQuotaText(session ? "75 messages / 10 min" : "5 guest messages · Sign in for 75 / 10 min");
+    setQuotaText(session ? "75 RUS tokens / 25 min · 140 / day" : "5 guest tokens daily · Sign in for 75 / 25 min + 140 / day");
   }, [session]);
 
   useEffect(() => {
@@ -498,7 +503,7 @@ export default function App() {
             if (proposal.call) setPendingMcpCall(proposal.call);
             if (proposal.error) setNotice(proposal.error);
             generationTimeMs = neural.generation_time_ms;
-            if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 5 guest messages left");
+            if (neural.message_quota) setQuotaText(formatQuota(neural.message_quota));
           }
         } catch (error) {
           void appendCrashReport("RUS API request failure", error instanceof Error ? (error.stack || error.message) : String(error));
@@ -563,7 +568,7 @@ export default function App() {
           if (proposal.call) setPendingMcpCall(proposal.call);
           if (proposal.error) setNotice(proposal.error);
           generationTimeMs = neural.generation_time_ms;
-          if (neural.message_quota) setQuotaText(neural.message_quota.remaining + " of 75 messages left · resets every 10 min");
+          if (neural.message_quota) setQuotaText(formatQuota(neural.message_quota));
         }
       } catch (error) {
         void appendCrashReport("RUS API request failure", error instanceof Error ? (error.stack || error.message) : String(error));
