@@ -255,10 +255,13 @@ def _qwen_config():
 def health():
     base, model, _, backend = _qwen_config()
     vision_model = os.environ.get("QWEN_VISION_MODEL", "").strip()
+    api_token_configured = len(os.environ.get("RUS_API_TOKEN", "")) >= 24
+    api_key_configured = bool(os.environ.get("QWEN_API_KEY", ""))
     return {"service": "rus-api", "generator": "groq" if base and backend == "openai" else ("qwen" if base else None), "qwen_backend": backend if base else None,
             "qwen_configured": bool(base), "qwen_model": model if base else None,
+            "groq_api_key_configured": api_key_configured,
             "vision_configured": bool(base and vision_model),
-            "ready": bool(base and os.environ.get("RUS_API_TOKEN")),
+            "ready": bool(base and api_token_configured and api_key_configured and backend == "openai"),
             "usage_storage": "supabase" if os.environ.get("SUPABASE_SERVICE_ROLE_KEY") else "temporary-sqlite"}
 
 
