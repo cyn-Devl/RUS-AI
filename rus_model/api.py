@@ -371,7 +371,7 @@ def _fit_messages_to_budget(messages: list[dict], budget: int = 5600) -> list[di
             if len(content) > allowance:
                 head = allowance // 2
                 last = dict(last)
-                last["content"] = content[:head] + "\\n\\n[Earlier context omitted to fit the model limit.]\\n\\n" + content[-(allowance-head):]
+                last["content"] = content[:head] + " [Earlier context omitted to fit the model limit.] " + content[-(allowance-head):]
                 fitted[-1] = last
     return fitted
 
@@ -517,7 +517,7 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
                 "parameters": schema,
             }})
     estimated_prompt_tokens = _estimate_prompt_tokens(messages)
-    safe_output_tokens = max(128, min(request.max_new_tokens, 7600 - estimated_prompt_tokens))
+    safe_output_tokens = max(128, min(request.max_new_tokens, 6900 - estimated_prompt_tokens))
     payload = _remove_unsupported_template_kwargs({
         "model": model, "messages": messages, "max_tokens": safe_output_tokens,
         "temperature": request.temperature, "stream": False,
@@ -547,6 +547,11 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
     except httpx.HTTPStatusError as exc:
         _refund_message_quota(account_key, quota_event_id)
         provider_error = exc.response.text[:500]
+        if exc.response.status_code == 413:
+            detail = ("RUS reduced the conversation and output budget to stay below the configured model limit, "
+                      "but the provider still rejected this request as too large. Try sending a shorter message "
+                      "or removing a large pasted MCP result. The MCP connection itself is not the cause.")
+            raise HTTPException(status_code=413, detail=detail) from exc
         if "chat_template_kwargs" in provider_error:
             detail = ("The configured Qwen provider rejected chat_template_kwargs. RUS now strips that option from every outbound request; "
                       "if this persists, the configured inference endpoint or provider adapter is injecting it. "
