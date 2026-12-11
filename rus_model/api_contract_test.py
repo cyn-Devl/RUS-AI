@@ -28,6 +28,43 @@ def test_rejects_output_budget_above_the_supported_limit():
         ChatRequest(history=[Turn(role="user", text="hello")], max_new_tokens=4097)
 
 
+def test_default_generation_budget_is_reduced_for_strict_tpm():
+    request = ChatRequest(history=[Turn(role="user", text="hello")])
+    assert request.max_new_tokens == 1024
+
+
+def test_prompt_budget_drops_old_context_before_truncating_latest_turn():
+    messages = [
+        {"role": "system", "content": "system instructions"},
+        {"role": "user", "content": "old context " * 3000},
+        {"role": "assistant", "content": "old reply " * 3000},
+        {"role": "user", "content": "Please inspect this MCP result " + ("result " * 3000)},
+    ]
+    fitted = api._fit_messages_to_budget(messages, budget=900)
+    assert len(fitted) <= 2
+    assert fitted[0]["role"] == "system"
+    assert fitted[-1]["role"] == "user"
+    assert len(fitted[-1]["content"]) < len(messages[-1]["content"])
+
+
+def test_mcp_tool_selection_is_relevant_and_bounded():
+    tools = [
+        api.McpToolContext(server_name="rustudio", name="get_explorer",
+                           description="Read Roblox Studio Explorer tree",
+                           input_schema={"type": "object", "properties": {}}),
+        api.McpToolContext(server_name="rustudio", name="play_test",
+                           description="Run the Roblox game in play mode",
+                           input_schema={"type": "object", "properties": {}}),
+        api.McpToolContext(server_name="rustudio", name="delete_instance",
+                           description="Delete a selected instance",
+                           input_schema={"type": "object", "properties": {}}),
+    ]
+    selected = api._select_mcp_tools(tools, "inspect the Explorer tree")
+    assert selected
+    assert selected[0].name == "get_explorer"
+    assert len(selected) <= 12
+
+
 def _use_test_db(monkeypatch, tmp_path, now=1_800_000_000):
     monkeypatch.setattr(api, "USAGE_DB", tmp_path / "rus-quota-test.sqlite3")
     monkeypatch.setattr(api.time, "time", lambda: now)
