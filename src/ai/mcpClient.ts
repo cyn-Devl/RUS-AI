@@ -261,16 +261,10 @@ export async function connectMcpServer(server: McpServer): Promise<McpServer> {
     cursor = typeof listed.result?.nextCursor === "string" && discovered.length < 600 ? listed.result.nextCursor : undefined;
   } while (cursor);
 
-  let sessionInfo: string | undefined;
-  if (discovered.some((tool) => tool.name === "session_info")) {
-    try {
-      const result = await rpc(server.url, "tools/call", { name: "session_info", arguments: {} },
-        initialized.sessionId, false, token, protocolVersion);
-      sessionInfo = JSON.stringify(result.result?.content ?? result.result ?? {}, null, 2).slice(0, 5000);
-    } catch {
-      sessionInfo = "session_info is available but could not be read during connection verification.";
-    }
-  }
+  // A successful initialize handshake and complete tools/list pagination verify
+  // the MCP session. Avoid invoking arbitrary session_info tools during connect:
+  // some servers require arguments or permissions for that diagnostic tool.
+  const sessionInfo = "MCP session established; tool discovery completed.";
 
   return {
     ...server,
