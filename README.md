@@ -110,7 +110,8 @@ The Render-hosted RUS API can use an OpenAI-compatible Nexus gateway. Configure 
 - `NEXUS_FAST_MODEL=llm:openai:gpt-6-sol`
 - `NEXUS_CODE_MODEL=llm:claude:claude-opus-5`
 - `NEXUS_REASONING_MODEL=llm:openai:gpt-6-astra`
+- `NEXUS_CREATIVE_MODEL=llm:claude:claude-fable-5`
 
-RUS routes ordinary questions to the fast model, programming/Roblox/Luau work to the coding model, and architecture or multi-step planning to the reasoning model. The model IDs above are the IDs shown in the user's Nexus model-permissions screenshots; actual availability still depends on the API key's permissions.
+RUS routes ordinary questions to the fast model, programming/Roblox/Luau scripts to the coding model, Roblox 3D assets/models to the creative model, and architecture or multi-step planning to the reasoning model. The model IDs above are the IDs shown in the user's Nexus model-permissions screenshots; actual availability still depends on the API key's permissions.
 
 To reduce usage, the app sends at most the latest 16 conversation turns, 24 MCP tool descriptions, and 30 saved memory facts. The API uses smaller output budgets for quick replies and larger budgets only for coding or complex tasks. Existing `QWEN_BASE_URL`, `QWEN_API_KEY`, and `QWEN_MODEL` settings remain as a backward-compatible fallback when Nexus is not configured.
