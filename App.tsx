@@ -321,7 +321,7 @@ export default function App() {
   }
   async function pickChatBackground() {
     try {
-      const result = await launchImageLibrary({ mediaType: "photo", selectionLimit: 1, includeBase64: true, quality: 0.92, maxWidth: 1920, maxHeight: 1920 });
+      const result = await launchImageLibrary({ mediaType: "photo", selectionLimit: 1, includeBase64: true, quality: 1, maxWidth: 1920, maxHeight: 1920 });
       if (result.didCancel) return;
       if (result.errorCode) throw new Error(result.errorMessage ?? "Unable to open the photo library.");
       const asset = result.assets?.[0];
