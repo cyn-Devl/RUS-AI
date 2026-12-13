@@ -140,3 +140,38 @@ def test_guest_limit_remains_five_per_day(monkeypatch, tmp_path):
     assert quota["remaining"] == 0
     with pytest.raises(HTTPException):
         api._reserve_message_quota("guest:device", 100)
+
+
+
+def test_astral_nexus_provider_config_uses_server_side_credentials(monkeypatch):
+    monkeypatch.setenv("RUS_PROVIDER", "astral")
+    monkeypatch.setenv("ASTRAL_NEXUS_BASE_URL", "https://astralgames.ai/v1")
+    monkeypatch.setenv("ASTRAL_NEXUS_MODEL", "gpt-6-astra")
+    monkeypatch.setenv("ASTRAL_NEXUS_API_KEY", "test-only-server-key")
+    monkeypatch.delenv("QWEN_API_KEY", raising=False)
+
+    base, model, key, backend = api._qwen_config()
+    assert base == "https://astralgames.ai/v1"
+    assert model == "gpt-6-astra"
+    assert key == "test-only-server-key"
+    assert backend == "openai"
+
+    status = api.health()
+    assert status["provider"] == "astral-nexus"
+    assert status["provider_configured"] is True
+    assert status["provider_api_key_configured"] is True
+    assert status["mcp_tools_supported"] is True
+    assert status["ready"] is True
+
+
+def test_qwen_provider_remains_available_when_selected(monkeypatch):
+    monkeypatch.setenv("RUS_PROVIDER", "qwen")
+    monkeypatch.setenv("QWEN_BASE_URL", "https://example.test/v1")
+    monkeypatch.setenv("QWEN_MODEL", "qwen-test-model")
+    monkeypatch.setenv("QWEN_API_KEY", "test-only-qwen-key")
+
+    base, model, key, backend = api._qwen_config()
+    assert base == "https://example.test/v1"
+    assert model == "qwen-test-model"
+    assert key == "test-only-qwen-key"
+    assert backend == "openai"
