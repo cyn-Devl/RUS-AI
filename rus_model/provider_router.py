@@ -36,10 +36,11 @@ LARGE_DEFAULTS = "openai:gpt-6.2-astra,claude:claude-opus-5-5"
 
 
 def is_complex_request(history: list[dict[str, Any]]) -> bool:
-    """Conservative task classifier; only clear multi-step work escalates."""
-    recent = " ".join(str(t.get("text", "")) for t in history[-6:] if t.get("role") == "user").lower()
-    if len(recent) > 4200:
-        return True
+    """Escalate only the current substantial task; ordinary next messages return to small tier."""
+    user_turns = [str(t.get("text", "")) for t in history if t.get("role") == "user"]
+    if not user_turns:
+        return False
+    current = user_turns[-1].lower()
     strong_signals = (
         "whole project", "entire project", "full project", "large project",
         "build the app", "build an app", "complete app", "full application",
@@ -48,12 +49,20 @@ def is_complex_request(history: list[dict[str, Any]]) -> bool:
         "debug this codebase", "analyze this codebase", "implement the whole",
         "from scratch", "end-to-end", "end to end",
     )
-    if any(signal in recent for signal in strong_signals):
+    if len(current) > 2200 or any(signal in current for signal in strong_signals):
         return True
-    code_blocks = recent.count("```")
-    file_mentions = len(re.findall(r"\b\w+\.(?:py|ts|tsx|js|jsx|lua|sql|json|yaml|yml)\b", recent))
-    return code_blocks >= 4 or file_mentions >= 5 or len(recent) > 2200
-
+    code_blocks = current.count("```")
+    file_mentions = len(re.findall(r"\b\w+\.(?:py|ts|tsx|js|jsx|lua|sql|json|yaml|yml)\b", current))
+    if code_blocks >= 4 or file_mentions >= 5:
+        return True
+    continuation = current.strip() in {
+        "continue", "keep going", "do the rest", "finish it", "finish the project",
+        "continue the project", "implement that", "go ahead", "carry on",
+    }
+    if continuation and len(user_turns) > 1:
+        previous = user_turns[-2].lower()
+        return any(signal in previous for signal in strong_signals) or len(previous) > 2200
+    return False
 
 def configured_model_catalog() -> dict[str, list[dict[str, str]]]:
     return {
