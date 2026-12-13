@@ -176,3 +176,13 @@ def test_legacy_provider_does_not_receive_nexus_model_ids(monkeypatch):
     assert model == "legacy-model"
     assert route == "default"
     assert output_limit == 900
+
+
+
+def test_nexus_routes_roblox_asset_building_to_fable(monkeypatch):
+    monkeypatch.setenv("NEXUS_BASE_URL", "https://nexus.example/v1")
+    monkeypatch.setenv("NEXUS_CREATIVE_MODEL", "llm:claude:claude-fable-5")
+    model, route, output_limit = api._route_model("Create a 3D character model in Roblox Studio.", "fallback")
+    assert model == "llm:claude:claude-fable-5"
+    assert route == "creative"
+    assert output_limit == 2000
