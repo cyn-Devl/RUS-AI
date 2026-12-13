@@ -79,8 +79,8 @@ export function parseMcpInput(input: string): ParsedMcpInput {
   if (!raw) throw new Error("Paste an MCP endpoint URL or its JSON configuration.");
   if (/^https?:\/\//i.test(raw)) {
     const url = normalizeUrl(raw);
-    const host = new URL(url).hostname.replace(/^www\./i, "");
-    const smartName = host.split(".").slice(0, -1).join(".").replace(/[._-]+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()) || host;
+    const host: string = url.match(/^https?:\/\/([^/:]+)/i)?.[1]?.replace(/^www\./i, "") ?? "MCP server";
+    const smartName = host.split(".").slice(0, -1).join(".").replace(/[._-]+/g, " ").replace(/\b\w/g, (letter: string) => letter.toUpperCase()) || host;
     return { name: smartName.slice(0, 60), url };
   }
 
@@ -128,9 +128,12 @@ export function parseMcpInput(input: string): ParsedMcpInput {
     data?.headers?.Authorization ?? data?.headers?.authorization) ??
     (typeof entry?.authorization === "string" ? bearerFrom(entry.authorization) : undefined);
 
+  const normalizedEndpoint = normalizeUrl(endpoint);
+  const endpointHost: string = normalizedEndpoint.match(/^https?:\/\/([^/:]+)/i)?.[1]?.replace(/^www\./i, "") ?? "MCP server";
+  const endpointName = endpointHost.split(".").slice(0, -1).join(".").replace(/[._-]+/g, " ").replace(/\b\w/g, (letter: string) => letter.toUpperCase()) || endpointHost;
   return {
-    name: (serverName || new URL(normalizeUrl(endpoint)).hostname.replace(/^www\./i, "").split(".").slice(0, -1).join(".").replace(/[._-]+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()) || new URL(normalizeUrl(endpoint)).hostname).slice(0, 60),
-    url: normalizeUrl(endpoint),
+    name: (serverName || endpointName).slice(0, 60),
+    url: normalizedEndpoint,
     ...(token ? { token } : {}),
   };
 }
