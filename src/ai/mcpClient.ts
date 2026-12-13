@@ -185,10 +185,11 @@ async function rpc(
   // Retry only discovery/handshake requests. Never automatically retry tools/call:
   // a timed-out write may already have run on the remote Studio session.
   const retryable = method === "initialize" || method === "tools/list" || method === "ping";
+  const maxAttempts = retryable ? 2 : 1;
   let lastError: unknown;
-  for (let attempt = 0; attempt < (retryable ? 3 : 1); attempt++) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 45000);
+    const timer = setTimeout(() => controller.abort(), 15000);
     try {
       const response = await fetch(url, {
         method: "POST",
@@ -205,7 +206,7 @@ async function rpc(
       if (!response.ok) {
         const detail = (await response.text().catch(() => "")).slice(0, 700);
         const error = new Error("MCP server returned HTTP " + response.status + (detail ? ": " + detail : "."));
-        if (retryable && [502, 503, 504, 429].includes(response.status) && attempt < 2) {
+        if (retryable && [502, 503, 504, 429].includes(response.status) && attempt < maxAttempts - 1) {
           lastError = error;
           await new Promise<void>((resolve) => setTimeout(resolve, 700 * (attempt + 1)));
           continue;
@@ -228,10 +229,10 @@ async function rpc(
     } catch (error) {
       lastError = error;
       if (error instanceof Error && error.name === "AbortError") {
-        lastError = new Error("MCP connection timed out after 45 seconds.");
+        lastError = new Error("MCP request timed out after 15 seconds. The server may be slow or unreachable. Your saved connection and previously discovered tools are kept; tap Retry to reconnect.");
       }
       const transient = error instanceof Error && (/Network request failed|timed out|AbortError/i.test(error.message));
-      if (!retryable || !transient || attempt >= 2) throw lastError;
+      if (!retryable || !transient || attempt >= maxAttempts - 1) throw lastError;
       await new Promise<void>((resolve) => setTimeout(resolve, 700 * (attempt + 1)));
     } finally { clearTimeout(timer); }
   }
