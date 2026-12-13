@@ -34,7 +34,10 @@ function InlineText({ value }: { value: string }) {
 
 function TextMarkdown({ value }: { value: string }) {
   const lines = value.split("\n");
-  return <View style={styles.textPart}>{lines.map((line, index) => {
+  const visibleLines = lines.slice(0, lines.length);
+  while (visibleLines.length && !visibleLines[0].trim()) visibleLines.shift();
+  while (visibleLines.length && !visibleLines[visibleLines.length - 1].trim()) visibleLines.pop();
+  return <View style={styles.textPart}>{visibleLines.map((line, index) => {
     const trimmed = line.trim();
     if (!trimmed) return <View key={index} style={styles.lineGap} />;
     const heading = trimmed.match(/^(#{1,3})\s+(.+)$/);
@@ -87,15 +90,15 @@ export default function RusMessage({ text, generationTimeMs }: { text: string; g
 }
 
 const styles = StyleSheet.create({
-  root: { width: "100%", gap: 9 },
+  root: { width: "100%", gap: 5 },
   responseActions: { flexDirection: "row", alignItems: "center", gap: 18, paddingTop: 8, marginTop: 3, borderTopWidth: 1, borderTopColor: "rgba(255,245,238,0.08)" },
   responseAction: { flexDirection: "row", alignItems: "center", gap: 5, paddingVertical: 5 },
   responseActionText: { color: "#B7AAA2", fontSize: 11, fontWeight: "600" },
   activityPanel: { padding: 11, borderRadius: 12, borderWidth: 1, borderColor: "rgba(255,245,238,0.12)", backgroundColor: "rgba(255,245,238,0.045)", gap: 5 },
   activityTitle: { color: "#D6B7A6", fontSize: 9, fontWeight: "800", letterSpacing: 1.2 },
   activityText: { color: "#BDB1AA", fontSize: 11, lineHeight: 16 },
-  textPart: { gap: 3 },
-  body: { color: "#F5EEE9", fontSize: 16, lineHeight: 26, fontFamily: Platform.OS === "ios" ? "Georgia" : "serif" },
+  textPart: { gap: 1 },
+  body: { color: "#F3F5F8", fontSize: 16, lineHeight: 25, fontFamily: Platform.OS === "ios" ? "System" : "sans-serif" },
   h1: { fontSize: 23, lineHeight: 30, fontWeight: "700", fontFamily: Platform.OS === "ios" ? "Georgia" : "serif", marginTop: 5 },
   h2: { fontSize: 20, lineHeight: 27, fontWeight: "700", fontFamily: Platform.OS === "ios" ? "Georgia" : "serif", marginTop: 5 },
   h3: { fontSize: 17, lineHeight: 25, fontWeight: "700", fontFamily: Platform.OS === "ios" ? "Georgia" : "serif", marginTop: 4 },
