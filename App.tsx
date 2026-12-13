@@ -249,7 +249,7 @@ export default function App() {
       if (health.ready && health.qwen_configured) {
         setSystemStatus({
           label: "RUS configured",
-          detail: "RUS-SDT · RSSAI/SDT-RSS-10A · RSSAI backend. Model family: RUS Base, Rusaric Pro, RusSA Ultra, BrusRuss. Send a message to test generation.",
+          detail: health.nexus_configured ? `RUS-SDT · RSSAI/SDT-RSS-10A · Nexus routing active. Fast: ${health.nexus_fast_model ?? "configured"} · Coding: ${health.nexus_code_model ?? "configured"} · Reasoning: ${health.nexus_reasoning_model ?? "configured"}.` : "RUS-SDT · RSSAI/SDT-RSS-10A · RSSAI backend. Legacy model route is active. Send a message to test generation.",
           online: true,
         });
       } else {
