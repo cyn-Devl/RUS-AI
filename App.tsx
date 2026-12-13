@@ -13,7 +13,6 @@ import { deleteGuestChat, readGuestChats, upsertGuestChat, type GuestConversatio
 import { handlePersonalMemory, readPersonalFacts } from "./src/ai/personalMemory";
 import { callMcpTool, connectMcpServer, extractSuggestedMcpCall, parseMcpInput, readMcpServers, removeMcpCredential, removeMcpServer, saveMcpCredential, saveMcpServer, selectMcpToolsForPrompt, type McpServer, type SuggestedMcpCall } from "./src/ai/mcpClient";
 import RusMessage from "./src/components/RusMessage";
-import Clipboard from "@react-native-clipboard/clipboard";
 
 import { Plus, UserRound, Sparkles, Code2, GraduationCap, ArrowUp, Paperclip, X, ChevronRight, Activity, Trash2, Settings2, Search, Menu, Plug, Cloud, Smartphone, Image as ImageIcon, FileText, SquarePen, Ellipsis } from "lucide-react-native";
 import Svg, { Path } from "react-native-svg";
@@ -25,7 +24,7 @@ const RUS_THINKING_GIF = { uri: "https://imagepaste.org/v/jw3b9sry.gif" };
 
 function formatMcpToolError(serverName: string, error: unknown): string {
   const message = error instanceof Error ? error.message : "Unknown MCP error.";
-  if (/unknown channel type:\\s*\\d+/i.test(message)) return serverName + " MCP tool failed: " + message + ". The connected server rejected that channel type; this mapping must be corrected in that MCP server, not in RUS.";
+  if (/unknown channel type:\s*\d+/i.test(message)) return serverName + " MCP tool failed: " + message + ". The connected server rejected that channel type; this mapping must be corrected in that MCP server, not in RUS.";
   return serverName + " MCP tool failed: " + message;
 }
 
