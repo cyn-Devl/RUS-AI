@@ -252,19 +252,19 @@ export default function App() {
     setSystemStatus({ label: "Checking connection…", detail: "Contacting the RUS API health endpoint.", online: null });
     try {
       const health = await checkNeuralHealth();
-      if (health.ready && health.qwen_configured) {
+      if (health.ready && (health.provider_configured ?? health.qwen_configured)) {
         setSystemStatus({
           label: "RUS configured",
-          detail: "RUS-SDT · RSSAI/SDT-RSS-10A · RSSAI backend. Model family: RUS Base, Rusaric Pro, RusSA Ultra, BrusRuss. Send a message to test generation.",
+          detail: "RUS-SDT · RSSAI/SDT-RSS-10A · " + (health.provider_name ?? "RSSAI backend") + " · " + (health.provider_model ?? health.qwen_model ?? "configured model") + ". MCP tool support: " + (health.mcp_tools_supported ? "available" : "not confirmed") + ".",
           online: true,
         });
       } else {
         setSystemStatus({
-          label: health.qwen_configured && !health.groq_api_key_configured ? "RUS backend configuration incomplete" : "RUS reachable · model not ready",
-          detail: !health.qwen_configured
+          label: (health.qwen_configured || health.provider_configured) ? "RUS backend configuration incomplete" : "RUS reachable · model not ready",
+          detail: !(health.qwen_configured || health.provider_configured)
             ? "The RUS-SDT inference endpoint is not configured on the server."
             : !health.groq_api_key_configured
-              ? "The configured inference provider credential is missing from the server environment."
+              ? "The selected inference provider credential is missing from the server environment."
               : "The API responded, but the RSSAI inference configuration is not ready.",
           online: false,
         });
@@ -619,6 +619,7 @@ export default function App() {
     <View style={styles.root}>
       <StatusBar barStyle="light-content" backgroundColor="#000000" />
       <View style={styles.topBar}>
+        <Pressable style={styles.menuButton} onPress={() => setDrawerOpen(true)} accessibilityLabel="Open navigation"><Menu color="#E5E5E5" size={22} /></Pressable>
         <Pressable style={styles.brandButton} onPress={() => setDrawerOpen(true)}><View style={styles.brandIconWrap}><Image source={RUS_ICON} style={styles.brandIcon} /></View><View><Text style={styles.brandName}>RUS</Text><Text style={styles.brandCaption}>PERSONAL AI</Text></View></Pressable>
         <Pressable style={styles.topButton} onPress={newConversation}><Plus color="#F5F5F5" size={21} /></Pressable>
         <View style={styles.topSpacer} />
@@ -792,6 +793,7 @@ const styles = StyleSheet.create({
 
   mcpScreen:{flex:1,paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0)+18 : 22},mcpHeader:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:20,paddingBottom:16,borderBottomWidth:1,borderBottomColor:"#303030"},mcpTitle:{color:"#F6F6FA",fontSize:22,fontWeight:"700"},mcpSubtitle:{color:"#A1A1AA",fontSize:12,marginTop:5},mcpClose:{width:36,height:36,borderRadius:18,backgroundColor:"#292929",alignItems:"center",justifyContent:"center"},mcpCloseText:{color:"#FFFFFF",fontSize:25},mcpContent:{padding:18,paddingBottom:40,gap:12},mcpSection:{color:"#D9A08F",fontSize:11,fontWeight:"800",letterSpacing:1.3,marginTop:10},mcpHelp:{color:"#A1A6B3",fontSize:12,lineHeight:18},mcpInput:{minHeight:88,maxHeight:180,borderRadius:14,borderWidth:1,borderColor:"#343434",backgroundColor:"#242424",color:"#F4F5F8",padding:13,textAlignVertical:"top",fontSize:13},mcpTokenInput:{height:46,borderRadius:12,borderWidth:1,borderColor:"#343434",backgroundColor:"#242424",color:"#F4F5F8",paddingHorizontal:13,fontSize:13},mcpPrimary:{alignSelf:"flex-start",paddingHorizontal:16,paddingVertical:11,borderRadius:12,backgroundColor:"#D97757"},mcpPrimaryText:{color:"#FFFFFF",fontSize:13,fontWeight:"700"},mcpDisabled:{opacity:0.5},mcpOutput:{color:"#B8D9C1",fontSize:12,lineHeight:18},mcpServerCard:{padding:16,borderRadius:19,borderWidth:1,borderColor:"#343434",backgroundColor:"#242424",gap:9},mcpServerTop:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},mcpServerName:{color:"#F1F3F7",fontSize:15,fontWeight:"700",flex:1},mcpServerStatus:{color:"#B9C4D8",fontSize:10,fontWeight:"800"},mcpServerUrl:{color:"#A1A1AA",fontSize:11},mcpError:{color:"#E7A0A0",fontSize:11},mcpServerActions:{flexDirection:"row",gap:8,alignItems:"center",marginTop:5},mcpSmallButton:{paddingHorizontal:12,paddingVertical:8,borderRadius:9,backgroundColor:"#353535"},mcpSmallText:{color:"#E5E5E5",fontSize:12,fontWeight:"600"},mcpToolRow:{flexDirection:"row",alignItems:"center",gap:8,borderTopWidth:1,borderTopColor:"#343434",paddingTop:10},mcpToolInfo:{flex:1},mcpToolName:{color:"#F2F3F7",fontSize:12,fontWeight:"700"},mcpToolDescription:{color:"#A1A1AA",fontSize:11,lineHeight:16,marginTop:3},mcpToolSchema:{color:"#6F7B90",fontSize:9,lineHeight:13,marginTop:3},mcpRunButton:{paddingHorizontal:10,paddingVertical:7,borderRadius:8,backgroundColor:"#343434"},mcpRunText:{color:"#E5EBF7",fontSize:11,fontWeight:"700"},mcpEmpty:{color:"#A1A1AA",fontSize:13,paddingVertical:12},mcpSecurity:{color:"#A1A1AA",fontSize:11,lineHeight:17,marginTop:8},attachmentStrip:{maxHeight:40,marginBottom:8},attachmentStripContent:{gap:7,alignItems:"center"},attachmentChip:{flexDirection:"row",alignItems:"center",gap:7,paddingHorizontal:10,paddingVertical:7,borderRadius:12,backgroundColor:"#292929",borderWidth:1,borderColor:"#414141",maxWidth:220},attachmentName:{color:"#DDE3EE",fontSize:11,maxWidth:175},attachmentRemove:{color:"#F08A94",fontSize:17,fontWeight:"700"},
   root:{flex:1,backgroundColor:"#0A0A0A",paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0},loadingScreen:{flex:1,backgroundColor:"#080808",alignItems:"center",justifyContent:"center",padding:28},loadingMascot:{width:104,height:104,resizeMode:"contain"},loadingBrand:{color:"#F5F5F5",fontSize:26,fontWeight:"600",letterSpacing:5,marginTop:12},loadingCaption:{color:"#8E8E93",fontSize:13,marginTop:12},topBar:{height:66,paddingHorizontal:16,flexDirection:"row",alignItems:"center",borderBottomWidth:1,borderBottomColor:"#252528",backgroundColor:"#191919"},
+  menuButton:{width:42,height:42,alignItems:"center",justifyContent:"center",borderRadius:14,marginRight:8},
   brandButton:{flexDirection:"row",alignItems:"center",gap:10,minWidth:112,height:48},brandIcon:{width:36,height:36,resizeMode:"contain",borderRadius:18},brandName:{color:"#F5F5F5",fontSize:15,fontWeight:"800",letterSpacing:1.2},brandCaption:{color:"#788397",fontSize:8,fontWeight:"800",letterSpacing:1.5,marginTop:2},topButton:{width:44,height:44,alignItems:"center",justifyContent:"center",borderRadius:15,backgroundColor:"#202020",borderWidth:1,borderColor:"#3A3A3A"},topIcon:{color:"#D4D4D8",fontSize:27,fontWeight:"400"},topSpacer:{flex:1},
   accountButton:{width:34,height:34,borderRadius:17,backgroundColor:"#292929",alignItems:"center",justifyContent:"center"},accountInitial:{color:"#E4ECFF",fontWeight:"700"},
   signInTop:{paddingHorizontal:17,paddingVertical:10,borderRadius:18,backgroundColor:"#D97757",borderWidth:1,borderColor:"#D97757"},signInTopText:{color:"#FFFFFF",fontSize:12,fontWeight:"700"},
