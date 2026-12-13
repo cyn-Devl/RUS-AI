@@ -415,6 +415,15 @@ def _remove_unsupported_template_kwargs(value):
 
 
 def _qwen_config():
+    """Select the server-side inference route; Qwen remains available."""
+    provider = os.environ.get("RUS_PROVIDER", "qwen").strip().lower()
+    if provider in {"astral", "astral-nexus", "nexus"}:
+        return (
+            os.environ.get("ASTRAL_NEXUS_BASE_URL", "https://astralgames.ai/v1").rstrip("/"),
+            os.environ.get("ASTRAL_NEXUS_MODEL", "gpt-6-astra").strip(),
+            os.environ.get("ASTRAL_NEXUS_API_KEY", ""),
+            "openai",
+        )
     return (os.environ.get("QWEN_BASE_URL", "").rstrip("/"),
             os.environ.get("QWEN_MODEL", "Qwen/Qwen3-0.6B"),
             os.environ.get("QWEN_API_KEY", ""),
@@ -423,10 +432,17 @@ def _qwen_config():
 
 @app.get("/health")
 def health():
-    base, model, _, backend = _qwen_config()
-    vision_model = os.environ.get("QWEN_VISION_MODEL", "").strip()
-    api_key_configured = bool(os.environ.get("QWEN_API_KEY", ""))
-    return {"service": "rus-api", "product_name": "RUS-SDT",
+    base, model, api_key, backend = _qwen_config()
+    provider = os.environ.get("RUS_PROVIDER", "qwen").strip().lower()
+    astral_selected = provider in {"astral", "astral-nexus", "nexus"}
+    provider_name = "Astral Nexus" if astral_selected else "Qwen"
+    vision_model = os.environ.get("ASTRAL_NEXUS_VISION_MODEL", "").strip() if astral_selected else os.environ.get("QWEN_VISION_MODEL", "").strip()
+    api_key_configured = bool(api_key)
+    return {"service": "rus-api", "provider": "astral-nexus" if astral_selected else "qwen",
+            "provider_name": provider_name, "provider_model": model,
+            "provider_configured": bool(base and api_key_configured and backend == "openai"),
+            "mcp_tools_supported": bool(astral_selected and model == "gpt-6-astra") or bool(not astral_selected and backend == "openai"),
+            "product_name": "RUS-SDT",
             "product_model": "RSSAI/SDT-RSS-10A", "product_backend": "RSSAI",
             "model_tiers": ["RUS Base", "Rusaric Pro", "RusSA Ultra", "BrusRuss"],
             "generator": "rssai" if base and backend == "openai" else ("qwen" if base else None),
@@ -449,6 +465,8 @@ async def usage(account_key: str = Depends(authorize)):
 @app.post("/chat")
 async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
     base, model, api_key, backend = _qwen_config()
+    selected_provider = os.environ.get("RUS_PROVIDER", "qwen").strip().lower()
+    provider_name = "Astral Nexus" if selected_provider in {"astral", "astral-nexus", "nexus"} else "Qwen provider"
     has_images = any(turn.attachments for turn in request.history)
     if has_images:
         if backend == "gradio":
@@ -498,7 +516,7 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
             messages.append({"role": role, "content": content})
         else:
             messages.append({"role": role, "content": turn.text})
-    messages = _fit_messages_to_budget(messages, budget=5600)
+    messages = _fit_messages_to_budget(messages, budget=20000 if selected_provider in {"astral", "astral-nexus", "nexus"} else 5600)
     headers = {"Content-Type": "application/json"}
     if api_key:
         headers["Authorization"] = "Bearer " + api_key
@@ -518,8 +536,9 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
             }})
     estimated_prompt_tokens = _estimate_prompt_tokens(messages)
     safe_output_tokens = max(128, min(request.max_new_tokens, 6900 - estimated_prompt_tokens))
+    output_token_field = "max_completion_tokens" if selected_provider in {"astral", "astral-nexus", "nexus"} else "max_tokens"
     payload = _remove_unsupported_template_kwargs({
-        "model": model, "messages": messages, "max_tokens": safe_output_tokens,
+        "model": model, "messages": messages, output_token_field: safe_output_tokens,
         "temperature": request.temperature, "stream": False,
         **({"tools": provider_tools, "tool_choice": "auto"} if provider_tools else {}),
     })
@@ -557,10 +576,10 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
                       "if this persists, the configured inference endpoint or provider adapter is injecting it. "
                       "Check that QWEN_BASE_URL points to https://api.groq.com/openai/v1 and QWEN_BACKEND is openai, or update the provider adapter.")
             raise HTTPException(status_code=502, detail=detail) from exc
-        raise HTTPException(status_code=502, detail=f"Groq inference returned HTTP {exc.response.status_code}: {provider_error}") from exc
+        raise HTTPException(status_code=502, detail=f"{provider_name} inference returned HTTP {exc.response.status_code}: {provider_error}") from exc
     except Exception as exc:
         _refund_message_quota(account_key, quota_event_id)
-        raise HTTPException(status_code=502, detail=f"RUS could not reach Groq inference: {str(exc)[:500]}") from exc
+        raise HTTPException(status_code=502, detail=f"RUS could not reach {provider_name} inference: {str(exc)[:500]}") from exc
     try:
         assistant_message = result["choices"][0]["message"]
         reply = assistant_message.get("content") or ""
@@ -583,10 +602,10 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
         reply = str(reply).strip()
     except (KeyError, IndexError, TypeError) as exc:
         _refund_message_quota(account_key, quota_event_id)
-        raise HTTPException(status_code=502, detail="Groq returned an invalid response.") from exc
+        raise HTTPException(status_code=502, detail=f"{provider_name} returned an invalid response.") from exc
     if not reply:
         _refund_message_quota(account_key, quota_event_id)
-        raise HTTPException(status_code=502, detail="Groq returned an empty response.")
+        raise HTTPException(status_code=502, detail=f"{provider_name} returned an empty response.")
     reported = result.get("usage") or {}
     input_tokens = int(reported.get("prompt_tokens") or max(1, len(str(messages)) // 4))
     output_tokens = int(reported.get("completion_tokens") or max(1, len(reply) // 4))
