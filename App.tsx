@@ -614,7 +614,7 @@ export default function App() {
     <View style={styles.root}>
       <StatusBar barStyle="light-content" backgroundColor="#000000" />
       <View style={styles.topBar}>
-        <Pressable style={styles.brandButton} onPress={() => setDrawerOpen(true)}><View style={styles.brandIconWrap}><Image source={RUS_ICON} style={styles.brandIcon} /></View><View><Text style={styles.brandName}>RUS</Text><Text style={styles.brandCaption}>PERSONAL AI</Text></View></Pressable>
+        <Pressable style={styles.brandButton} onPress={() => setDrawerOpen(true)}><Text style={styles.brandName}>RUS</Text></Pressable>
         <Pressable style={styles.topButton} onPress={newConversation}><Plus color="#F5F5F5" size={21} /></Pressable>
         <View style={styles.topSpacer} />
         {session ? <Pressable style={styles.accountButton} onPress={() => setDrawerOpen(true)}><UserRound color="#F5F5F5" size={18} /></Pressable> :
@@ -624,19 +624,7 @@ export default function App() {
         <ScrollView ref={messagesRef} style={styles.messages} contentContainerStyle={messages.length ? styles.messageList : styles.welcome}
           keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
           onContentSizeChange={() => messagesRef.current?.scrollToEnd({ animated: true })}>
-          {messages.length === 0 ? <View style={styles.welcomeContent}>
-            <View style={styles.welcomePanel}>
-              <View style={styles.welcomeEyebrow}><Sparkles color="#D1D5DB" size={14} /><Text style={styles.welcomeEyebrowText}>YOUR PERSONAL AI</Text><View style={styles.liveDot} /></View>
-              <Image source={RUS_ICON} style={styles.mascot} />
-              <Text style={styles.greeting}>What are we working on?</Text>
-              <Text style={styles.subtitle}>Ask, create, learn, or build something new.</Text>
-              <View style={styles.quickPrompts}>
-                <Pressable style={styles.quickPrompt} onPress={() => setPrompt("Help me plan a new project.")}><View style={styles.quickPromptLeft}><Sparkles color="#D1D5DB" size={18} /><Text style={styles.quickPromptText}>Plan a project</Text></View><ChevronRight color="#9CA9D8" size={18} /></Pressable>
-                <Pressable style={styles.quickPrompt} onPress={() => setPrompt("Help me debug some code.")}><View style={styles.quickPromptLeft}><Code2 color="#D1D5DB" size={18} /><Text style={styles.quickPromptText}>Debug code</Text></View><ChevronRight color="#9CA9D8" size={18} /></Pressable>
-                <Pressable style={styles.quickPrompt} onPress={() => setPrompt("Teach me something interesting.")}><View style={styles.quickPromptLeft}><GraduationCap color="#D1D5DB" size={18} /><Text style={styles.quickPromptText}>Learn something</Text></View><ChevronRight color="#9CA9D8" size={18} /></Pressable>
-              </View>
-            </View>
-          </View> : messages.map((m) => m.role === "user" ? <View key={m.id} style={[styles.messageBubble, styles.userBubble]}>
+          {messages.length === 0 ? null : messages.map((m) => m.role === "user" ? <View key={m.id} style={[styles.messageBubble, styles.userBubble]}>
             <Text style={styles.messageText}>{m.displayText ?? m.text}</Text>
           </View> : <View key={m.id} style={styles.rusMessageRow}><Image source={RUS_ICON} style={styles.messageAvatar} /><View style={[styles.messageBubble, styles.rusBubble]}><RusMessage text={m.displayText ?? m.text} />{m.generationTimeMs ? <Text style={styles.generationMeta}>Worked for {(m.generationTimeMs / 1000).toFixed(1)}s</Text> : null}</View></View>)}
           {pendingMcpCall ? <View style={styles.mcpSuggestionCard}>
