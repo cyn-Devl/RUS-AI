@@ -199,7 +199,7 @@ async function rpc(
         const error = new Error("MCP server returned HTTP " + response.status + (detail ? ": " + detail : "."));
         if (retryable && [502, 503, 504, 429].includes(response.status) && attempt < 2) {
           lastError = error;
-          await new Promise((resolve) => setTimeout(resolve, 700 * (attempt + 1)));
+          await new Promise<void>((resolve) => setTimeout(resolve, 700 * (attempt + 1)));
           continue;
         }
         throw error;
@@ -224,7 +224,7 @@ async function rpc(
       }
       const transient = error instanceof Error && (/Network request failed|timed out|AbortError/i.test(error.message));
       if (!retryable || !transient || attempt >= 2) throw lastError;
-      await new Promise((resolve) => setTimeout(resolve, 700 * (attempt + 1)));
+      await new Promise<void>((resolve) => setTimeout(resolve, 700 * (attempt + 1)));
     } finally { clearTimeout(timer); }
   }
   throw lastError instanceof Error ? lastError : new Error("MCP request failed after retrying.");
