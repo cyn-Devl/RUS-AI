@@ -91,7 +91,7 @@ export default function RusMessage({ text, generationTimeMs }: { text: string; g
 
 const styles = StyleSheet.create({
   root: { width: "100%", gap: 5 },
-  responseActions: { flexDirection: "row", alignItems: "center", gap: 18, paddingTop: 8, marginTop: 3, borderTopWidth: 1, borderTopColor: "rgba(255,245,238,0.08)" },
+  responseActions: { flexDirection: "row", alignItems: "center", gap: 18, paddingTop: 6, marginTop: 2, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.075)" },
   responseAction: { flexDirection: "row", alignItems: "center", gap: 5, paddingVertical: 5 },
   responseActionText: { color: "#B7AAA2", fontSize: 11, fontWeight: "600" },
   activityPanel: { padding: 11, borderRadius: 12, borderWidth: 1, borderColor: "rgba(255,245,238,0.12)", backgroundColor: "rgba(255,245,238,0.045)", gap: 5 },
