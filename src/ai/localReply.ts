@@ -58,6 +58,12 @@ function calculate(expression: string): number | null {
   }
 }
 
+export function isDeterministicReply(message: string): boolean {
+  const text = clean(message);
+  const math = text.match(/^(?:(?:what(?:'s| is)|calculate|compute|evaluate|solve)\s+)?([\d\s.+*/()%\-]+)[?=]*$/);
+  return Boolean(math && calculate(math[1]) !== null);
+}
+
 export function getPreviewReply(message: string, history: ChatTurn[] = [], memories: MemoryFact[] = []): string {
   const text = clean(message);
   const now = new Date();
@@ -76,7 +82,7 @@ export function getPreviewReply(message: string, history: ChatTurn[] = [], memor
     return "Your device's local date is " + now.toLocaleDateString([], { weekday: "long", year: "numeric", month: "long", day: "numeric" }) + ".";
   }
 
-  const math = text.match(/^(?:what is |calculate |solve )?([\d\s.+*/()%\-]+)[?=]*$/);
+  const math = text.match(/^(?:(?:what(?:'s| is)|calculate|compute|evaluate|solve)\s+)?([\d\s.+*/()%\-]+)[?=]*$/);
   if (math) {
     const answer = calculate(math[1]);
     if (answer !== null) return "That equals " + Number(answer.toPrecision(12)) + ".";
@@ -110,6 +116,19 @@ export function getPreviewReply(message: string, history: ChatTurn[] = [], memor
     "what is a language model": "A language model learns patterns in text and uses them to predict likely next tokens. Larger training datasets and better training can improve its abilities, but size alone does not guarantee quality.",
     "what is a tokenizer": "A tokenizer turns text into smaller units called tokens so a language model can process it as numbers. Tokens can be whole words, word pieces, or individual characters.",
     "what is python": "Python is a general-purpose programming language known for readable syntax. It is widely used for automation, websites, data science, and machine learning.",
+    "what is lua": "Lua is a lightweight scripting language designed to be embedded in applications and games. It is known for a small, simple language core and tables as its main data structure.",
+    "what is html": "HTML (HyperText Markup Language) is the markup language used to structure web pages. Elements such as headings, paragraphs, links, images, and forms describe the page content.",
+    "what is css": "CSS (Cascading Style Sheets) controls how web pages look, including colors, spacing, typography, layout, and responsive design.",
+    "what is javascript": "JavaScript is a programming language used to add behavior to websites and build server, desktop, and mobile applications.",
+    "what is typescript": "TypeScript is JavaScript with a static type system. It helps catch many mistakes during development and compiles to JavaScript.",
+    "what is sql": "SQL (Structured Query Language) is used to query and manage data in relational databases, including selecting, inserting, updating, and deleting rows.",
+    "what is git": "Git is a version-control system that records changes to files so developers can review history, create branches, and collaborate safely.",
+    "what is an api": "An API (Application Programming Interface) is a defined way for software systems to communicate, often by sending requests and receiving structured responses.",
+    "what is luau": "Luau is Roblox's scripting language, derived from Lua. It supports optional type annotations and is used for scripts, gameplay systems, UI, and tools in Roblox Studio.",
+    "what is rbxmx": "An .rbxmx file is Roblox's XML model format. It can contain instances and properties such as scripts, objects, and animation-related data. You can inspect it as XML and import it into a place you own.",
+    "what is rbxm": "An .rbxm file is a Roblox binary model file. It is intended for importing Roblox instances into Studio; unlike .rbxmx, it is not plain text.",
+    "what is rbxm animation": "Roblox animation assets are commonly represented as animation IDs or KeyframeSequence data. For an animation file you own, identify whether it is an XML .rbxmx/.rbxlx or a binary .rbxm, then import it into Studio and verify that its rig type matches the character (R6 or R15).",
+    "what is mcp": "MCP (Model Context Protocol) is a standard that lets an AI client connect to external tools and resources. RUS can discover tools from Streamable HTTP MCP servers, but it should ask before executing a tool that changes anything.",
     "what is programming": "Programming is writing instructions that tell a computer what to do. You build a program by breaking a task into clear steps and expressing them in a language the computer can run.",
     "what is machine learning": "Machine learning is a field of AI where a system learns patterns from examples instead of relying only on hand-written rules.",
     "what is the internet": "The internet is a worldwide network of connected computer networks. It lets devices exchange information using shared communication standards.",

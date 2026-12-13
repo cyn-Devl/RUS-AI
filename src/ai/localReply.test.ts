@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getPreviewReply } from "./localReply.ts";
+import { getPreviewReply, isDeterministicReply } from "./localReply.ts";
 
 test("RUS responds to a first greeting", () => {
   assert.match(getPreviewReply("hello"), /^Hey! I'm RUS\./);
@@ -82,4 +82,25 @@ test("RUS acknowledges difficult feelings without pretending to diagnose", () =>
 
 test("RUS is honest when it does not know an answer", () => {
   assert.match(getPreviewReply("Tell me the exact population of a tiny town"), /don't have a reliable answer stored/i);
+});
+
+test("RUS calculates natural-language arithmetic exactly and bypasses neural guessing", () => {
+  assert.equal(getPreviewReply("what's 6+6"), "That equals 12.");
+  assert.equal(getPreviewReply("what is 6 + 6?"), "That equals 12.");
+  assert.equal(getPreviewReply("calculate 12 * 3"), "That equals 36.");
+  assert.equal(isDeterministicReply("what's 6+6"), true);
+  assert.equal(isDeterministicReply("explain how Python works"), false);
+});
+
+test("RUS has foundational web and Roblox scripting knowledge offline", () => {
+  assert.match(getPreviewReply("What is Luau?"), /Roblox's scripting language/i);
+  assert.match(getPreviewReply("What is HTML?"), /structure web pages/i);
+  assert.match(getPreviewReply("What is CSS?"), /look/i);
+  assert.match(getPreviewReply("What is SQL?"), /relational databases/i);
+});
+
+test("RUS recognizes Roblox animation/model file formats and MCP", () => {
+  assert.match(getPreviewReply("What is RBXMX?"), /XML model format/i);
+  assert.match(getPreviewReply("What is RBXM?"), /binary model file/i);
+  assert.match(getPreviewReply("What is MCP?"), /Model Context Protocol/i);
 });

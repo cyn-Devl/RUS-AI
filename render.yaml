@@ -12,11 +12,11 @@ services:
       - key: RUS_USAGE_DB
         value: /var/data/rus-usage.sqlite3
       - key: QWEN_BACKEND
-        value: gradio
+        value: openai
       - key: QWEN_BASE_URL
-        sync: false
+        value: https://api.groq.com/openai/v1
       - key: QWEN_MODEL
-        value: Qwen/Qwen3-0.6B
+        value: qwen/qwen3.8-27b
       - key: QWEN_API_KEY
         sync: false
       - key: SUPABASE_URL

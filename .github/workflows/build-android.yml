@@ -10,8 +10,10 @@ on:
     branches:
       - main
       - rus/model-quality-gates
+      - rus/0.0.4-FW
+      - rus/0.0.4-RU
     tags:
-      - "v0.0.4-RT"
+      - "v0.0.1"
 
 permissions:
   contents: write
@@ -22,7 +24,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       RUS_API_URL: ${{ secrets.RUS_API_URL }}
-      RUS_API_TOKEN: ${{ secrets.RUS_API_TOKEN }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -35,10 +36,21 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Test RUS API contract and rolling token quotas
+        run: |
+          python -m pip install --quiet "fastapi>=0.110" "httpx>=0.27" "pydantic>=2.6" pytest
+          python -m pytest -q rus_model/api_contract_test.py
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Test Rust MCP protocol core
+        run: cargo test --manifest-path native/rus_mcp_core/Cargo.toml
       - name: Verify RUS API build configuration
         run: |
           test -n "$RUS_API_URL" || { echo "Missing RUS_API_URL repository secret."; exit 1; }
-          test -n "$RUS_API_TOKEN" || { echo "Missing RUS_API_TOKEN repository secret."; exit 1; }
       - name: Install JavaScript dependencies
         run: npm install --no-audit --no-fund
       - name: Type-check TypeScript
@@ -50,6 +62,22 @@ jobs:
           npx @react-native-community/cli@20.0.0 init RUSNative --version 0.81.5 --directory .native-scaffold --skip-install --skip-git-init
           cp -R .native-scaffold/android ./android
           rm -rf .native-scaffold
+      - name: Enable Android animated GIF support
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          gradle = Path("android/app/build.gradle")
+          source = gradle.read_text()
+          dependency = '    implementation("com.facebook.fresco:animated-gif:3.6.0")'
+          if dependency not in source:
+              marker = "dependencies {"
+              if marker not in source:
+                  raise SystemExit("Could not find Android dependencies block")
+              source = source.replace(marker, marker + "\n" + dependency, 1)
+              gradle.write_text(source)
+          print("Enabled native Android GIF decoding through Fresco.")
+          PY
       - name: Configure RUS Android identity and deep link
         run: |
           python - <<'PY'
@@ -60,8 +88,8 @@ jobs:
           source = gradle.read_text()
           source = re.sub(r'namespace\s+"[^"]+"', 'namespace "com.cyndevl.rus"', source, count=1)
           source = re.sub(r'applicationId\s+"[^"]+"', 'applicationId "com.cyndevl.rus"', source, count=1)
-          source = re.sub(r'versionCode\s+\d+', 'versionCode 7', source, count=1)
-          source = re.sub(r'versionName\s+"[^"]+"', 'versionName "0.0.4-RT"', source, count=1)
+          source = re.sub(r'versionCode\s+\d+', 'versionCode 9', source, count=1)
+          source = re.sub(r'versionName\s+"[^"]+"', 'versionName "0.0.1"', source, count=1)
           config_line = 'apply from: project(\':react-native-config\').projectDir.getPath() + "/dotenv.gradle"'
           plugin_line = 'apply plugin: "com.android.application"'
           if config_line not in source:
@@ -85,6 +113,11 @@ jobs:
           if main_activity is None:
               names = [node.get(android_ns + "name", "") for node in root.findall(".//activity")]
               raise SystemExit("Could not find MainActivity; found activities: " + repr(names))
+          application = root.find("application")
+          if application is None:
+              raise SystemExit("Could not find Android application manifest node")
+          # The app's MCP URL validator permits cleartext only for local/private LAN hosts.
+          application.set(android_ns + "usesCleartextTraffic", "true")
           if not any(
               data.get(android_ns + "scheme") == "rusai"
               for intent in main_activity.findall("intent-filter")
@@ -108,6 +141,82 @@ jobs:
                   except UnicodeDecodeError:
                       continue
                   path.write_text(value.replace("com.rusnative", "com.cyndevl.rus").replace("RUSNative", "RUS"))
+          PY
+      - name: Install native Android crash report handler
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          candidates = list(Path("android/app/src/main/java").rglob("MainApplication.kt"))
+          if len(candidates) != 1:
+              raise SystemExit(f"Expected one MainApplication.kt, found {len(candidates)}")
+          main = candidates[0]
+          source = main.read_text()
+          package_match = re.search(r"^package\s+([\w.]+)", source, re.M)
+          if not package_match:
+              raise SystemExit("Could not determine MainApplication package")
+          package = package_match.group(1)
+          if "CrashReportHandler.install(this)" not in source:
+              source, count = re.subn(
+                  r"(override\s+fun\s+onCreate\s*\([^)]*\)\s*\{\s*super\.onCreate\(\))",
+                  r"\1\n    CrashReportHandler.install(this)",
+                  source,
+                  count=1,
+              )
+              if count != 1:
+                  raise SystemExit("Could not install native crash handler in MainApplication.onCreate")
+              main.write_text(source)
+
+          handler = main.parent / "CrashReportHandler.kt"
+          handler.write_text("""package PLACEHOLDER
+
+          import android.app.Application
+          import android.os.Process
+          import java.text.SimpleDateFormat
+          import java.util.Date
+          import java.util.Locale
+
+          class CrashReportHandler private constructor(
+              private val application: Application,
+              private val previous: Thread.UncaughtExceptionHandler?
+          ) : Thread.UncaughtExceptionHandler {
+              override fun uncaughtException(thread: Thread, error: Throwable) {
+                  try {
+                      val timestamp = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ", Locale.US).format(Date())
+                      val report = buildString {
+                          appendLine()
+                          appendLine("===== RUS NATIVE CRASH =====")
+                          appendLine("Time: $timestamp")
+                          appendLine("Thread: ${thread.name}")
+                          appendLine(error.stackTraceToString())
+                          appendLine("===== END NATIVE CRASH =====")
+                      }
+                      application.openFileOutput("rus-crash-report.txt", Application.MODE_APPEND).use {
+                          it.write(report.toByteArray(Charsets.UTF_8))
+                      }
+                  } catch (_: Throwable) {
+                      // Never prevent Android's normal crash handling.
+                  }
+                  if (previous != null && previous !== this) {
+                      previous.uncaughtException(thread, error)
+                  } else {
+                      Process.killProcess(Process.myPid())
+                      kotlin.system.exitProcess(10)
+                  }
+              }
+
+              companion object {
+                  fun install(application: Application) {
+                      val current = Thread.getDefaultUncaughtExceptionHandler()
+                      if (current !is CrashReportHandler) {
+                          Thread.setDefaultUncaughtExceptionHandler(CrashReportHandler(application, current))
+                      }
+                  }
+              }
+          }
+          """.replace("PLACEHOLDER", package))
+          print("Installed native uncaught-exception handler:", handler)
           PY
       - name: Download RUS mascot asset
         run: |
@@ -166,7 +275,7 @@ jobs:
           PY
       - name: Configure RUS API environment
         run: |
-          printf 'RUS_API_URL="%s"\nRUS_API_TOKEN="%s"\n' "$RUS_API_URL" "$RUS_API_TOKEN" > .env
+          printf 'RUS_API_URL="%s"\n' "$RUS_API_URL" > .env
       - name: Build installable Android release APK
         run: |
           chmod +x android/gradlew
@@ -176,18 +285,18 @@ jobs:
           test -s android/app/build/outputs/apk/release/app-release.apk
           unzip -l android/app/build/outputs/apk/release/app-release.apk | grep 'assets/index.android.bundle'
       - name: Name APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk RusAi-V0.0.4-RT-release.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk RusAi-V0.0.1-release.apk
       - name: Upload APK as workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RusAi-V0.0.4-RT-release
-          path: RusAi-V0.0.4-RT-release.apk
+          name: RusAi-V0.0.1-release
+          path: RusAi-V0.0.1-release.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish APK to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: RusAi-V0.0.4-RT-release.apk
+          files: RusAi-V0.0.1-release.apk
           name: RUS ${{ github.ref_name }}
           generate_release_notes: true

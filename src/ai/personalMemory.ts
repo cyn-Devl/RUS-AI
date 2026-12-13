@@ -4,7 +4,7 @@ export interface MemoryStorage {
   setItem(key: string, value: string): Promise<void>;
 }
 export const PERSONAL_MEMORY_KEY = "rus.personal-memory.v1";
-const MAX_FACTS = 30;
+const MAX_FACTS = 100;
 const SENSITIVE = /\b(password|passcode|secret key|api key|token|social security|ssn|credit card|bank account|home address|street address|phone number|medical diagnosis|medication|病|\bdiagnosis\b)\b/i;
 
 export async function readPersonalFacts(storage: MemoryStorage): Promise<PersonalFact[]> {
