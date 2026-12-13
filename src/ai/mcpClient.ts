@@ -77,7 +77,12 @@ function bearerFrom(value: unknown): string | undefined {
 export function parseMcpInput(input: string): ParsedMcpInput {
   const raw = input.trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
   if (!raw) throw new Error("Paste an MCP endpoint URL or its JSON configuration.");
-  if (/^https?:\/\//i.test(raw)) return { name: "MCP server", url: normalizeUrl(raw) };
+  if (/^https?:\/\//i.test(raw)) {
+    const url = normalizeUrl(raw);
+    const host = new URL(url).hostname.replace(/^www\./i, "");
+    const smartName = host.split(".").slice(0, -1).join(".").replace(/[._-]+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()) || host;
+    return { name: smartName.slice(0, 60), url };
+  }
 
   let data: any;
   try { data = JSON.parse(raw); }
@@ -87,7 +92,7 @@ export function parseMcpInput(input: string): ParsedMcpInput {
   }
 
   let entry: any = data;
-  let serverName = typeof data.name === "string" ? data.name : "MCP server";
+  let serverName = typeof data.name === "string" && data.name.trim() ? data.name.trim() : "";
   if (data.mcpServers && typeof data.mcpServers === "object" && !Array.isArray(data.mcpServers)) {
     const entries = Object.entries(data.mcpServers);
     const selected = entries.find(([name]) => name.toLowerCase() === "rustudio") ?? entries[0];
@@ -124,7 +129,7 @@ export function parseMcpInput(input: string): ParsedMcpInput {
     (typeof entry?.authorization === "string" ? bearerFrom(entry.authorization) : undefined);
 
   return {
-    name: serverName.slice(0, 60),
+    name: (serverName || new URL(normalizeUrl(endpoint)).hostname.replace(/^www\./i, "").split(".").slice(0, -1).join(".").replace(/[._-]+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()) || new URL(normalizeUrl(endpoint)).hostname).slice(0, 60),
     url: normalizeUrl(endpoint),
     ...(token ? { token } : {}),
   };
