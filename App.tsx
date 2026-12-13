@@ -31,7 +31,7 @@ type ChatBackground = { type: "image" | "youtube"; uri: string };
 function normalizeChatBackground(value: string): ChatBackground {
   const input = value.trim();
   if (!/^https:\/\//i.test(input)) throw new Error("Use a secure HTTPS link.");
-  const youtube = input.match(/(?:youtube\.com\/(?:watch\\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
+  const youtube = input.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
   if (youtube) return { type: "youtube", uri: youtube[1] };
   let imageUrl = input;
   const githubBlob = input.match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/i);
