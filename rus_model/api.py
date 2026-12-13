@@ -498,7 +498,7 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
             messages.append({"role": role, "content": content})
         else:
             messages.append({"role": role, "content": turn.text})
-    messages = _fit_messages_to_budget(messages, budget=5600)
+    messages = _fit_messages_to_budget(messages, budget=3000)
     headers = {"Content-Type": "application/json"}
     if api_key:
         headers["Authorization"] = "Bearer " + api_key
@@ -517,7 +517,7 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
                 "parameters": schema,
             }})
     estimated_prompt_tokens = _estimate_prompt_tokens(messages)
-    safe_output_tokens = max(128, min(request.max_new_tokens, 6900 - estimated_prompt_tokens))
+    safe_output_tokens = max(128, min(request.max_new_tokens, 4500 - estimated_prompt_tokens))
     payload = _remove_unsupported_template_kwargs({
         "model": model, "messages": messages, "max_tokens": safe_output_tokens,
         "temperature": request.temperature, "stream": False,
