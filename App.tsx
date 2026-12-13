@@ -613,15 +613,15 @@ export default function App() {
     <View style={styles.root}>
       <StatusBar barStyle="light-content" backgroundColor="#000000" />
       <View style={styles.topBar}>
-        <Pressable accessibilityLabel="Open navigation" style={styles.headerIconButton} onPress={() => setDrawerOpen(true)}>
+        <Pressable accessibilityLabel="Open navigation" style={styles.headerMenuButton} onPress={() => setDrawerOpen(true)}>
           <Menu color="#F5F5F5" size={23} strokeWidth={2.2} />
         </Pressable>
         <View style={styles.topSpacer} />
         <View style={styles.headerActionGroup}>
-          <Pressable accessibilityLabel="New chat" style={styles.headerIconButton} onPress={newConversation}>
+          <Pressable accessibilityLabel="New chat" style={styles.headerActionButton} onPress={newConversation}>
             <SquarePen color="#F5F5F5" size={22} strokeWidth={2} />
           </Pressable>
-          <Pressable accessibilityLabel="More options" style={styles.headerIconButton} onPress={() => Alert.alert("RUS", "Quick actions", [
+          <Pressable accessibilityLabel="More options" style={styles.headerActionButton} onPress={() => Alert.alert("RUS", "Quick actions", [
             { text: "New chat", onPress: newConversation },
             { text: "Settings & MCP", onPress: () => setMcpOpen(true) },
             { text: "Sign in", onPress: signIn },
@@ -677,7 +677,7 @@ export default function App() {
         <Pressable style={styles.scrim} onPress={closeDrawer} />
         <Animated.View style={[styles.drawer, { width: drawerWidth, transform: [{ translateX: drawerX }] }]}><View style={styles.drawerGradient}>
           <ScrollView style={styles.drawerScroll} contentContainerStyle={styles.drawerScrollContent} showsVerticalScrollIndicator={false}>
-          <View style={styles.drawerBrand}><Image source={RUS_ICON} style={styles.drawerMascot} /><Text style={styles.drawerTitle}>RUS</Text><Text style={styles.drawerVersion}>Personal AI · Preview</Text></View>
+          <View style={styles.drawerBrand}><Image source={RUS_ICON} style={styles.drawerMascot} /><Text style={styles.drawerTitle}>RUS</Text></View>
           {session ? <View style={styles.profileCard}>
             <Text style={styles.profileName}>{session.user.user_metadata?.full_name ?? "Signed in"}</Text>
             <Text style={styles.profileEmail}>{session.user.email}</Text>
@@ -786,7 +786,7 @@ const styles = StyleSheet.create({
 
   mcpScreen:{flex:1,paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0)+18 : 22},mcpHeader:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:20,paddingBottom:16,borderBottomWidth:1,borderBottomColor:"#303033"},mcpTitle:{color:"#F6F6FA",fontSize:22,fontWeight:"700"},mcpSubtitle:{color:"#A1A1AA",fontSize:12,marginTop:5},mcpClose:{width:36,height:36,borderRadius:18,backgroundColor:"#292A2D",alignItems:"center",justifyContent:"center"},mcpCloseText:{color:"#FFFFFF",fontSize:25},mcpContent:{padding:18,paddingBottom:40,gap:12},mcpSection:{color:"#B3A4FF",fontSize:11,fontWeight:"800",letterSpacing:1.3,marginTop:10},mcpHelp:{color:"#A1A6B3",fontSize:12,lineHeight:18},mcpInput:{minHeight:88,maxHeight:180,borderRadius:14,borderWidth:1,borderColor:"#34363A",backgroundColor:"#1B2545",color:"#F4F5F8",padding:13,textAlignVertical:"top",fontSize:13},mcpTokenInput:{height:46,borderRadius:12,borderWidth:1,borderColor:"#34363A",backgroundColor:"#1B2545",color:"#F4F5F8",paddingHorizontal:13,fontSize:13},mcpPrimary:{alignSelf:"flex-start",paddingHorizontal:16,paddingVertical:11,borderRadius:12,backgroundColor:"#3B82F6"},mcpPrimaryText:{color:"#FFFFFF",fontSize:13,fontWeight:"700"},mcpDisabled:{opacity:0.5},mcpOutput:{color:"#B8D9C1",fontSize:12,lineHeight:18},mcpServerCard:{padding:16,borderRadius:19,borderWidth:1,borderColor:"#34363A",backgroundColor:"#1B2545",gap:9},mcpServerTop:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},mcpServerName:{color:"#F1F3F7",fontSize:15,fontWeight:"700",flex:1},mcpServerStatus:{color:"#B9C4D8",fontSize:10,fontWeight:"800"},mcpServerUrl:{color:"#A1A1AA",fontSize:11},mcpError:{color:"#E7A0A0",fontSize:11},mcpServerActions:{flexDirection:"row",gap:8,alignItems:"center",marginTop:5},mcpSmallButton:{paddingHorizontal:12,paddingVertical:8,borderRadius:9,backgroundColor:"#303D65"},mcpSmallText:{color:"#E5E5E5",fontSize:12,fontWeight:"600"},mcpToolRow:{flexDirection:"row",alignItems:"center",gap:8,borderTopWidth:1,borderTopColor:"#34363A",paddingTop:10},mcpToolInfo:{flex:1},mcpToolName:{color:"#F2F3F7",fontSize:12,fontWeight:"700"},mcpToolDescription:{color:"#A1A1AA",fontSize:11,lineHeight:16,marginTop:3},mcpToolSchema:{color:"#6F7B90",fontSize:9,lineHeight:13,marginTop:3},mcpRunButton:{paddingHorizontal:10,paddingVertical:7,borderRadius:8,backgroundColor:"#34363A"},mcpRunText:{color:"#E5EBF7",fontSize:11,fontWeight:"700"},mcpEmpty:{color:"#A1A1AA",fontSize:13,paddingVertical:12},mcpSecurity:{color:"#A1A1AA",fontSize:11,lineHeight:17,marginTop:8},attachmentStrip:{maxHeight:40,marginBottom:8},attachmentStripContent:{gap:7,alignItems:"center"},attachmentChip:{flexDirection:"row",alignItems:"center",gap:7,paddingHorizontal:10,paddingVertical:7,borderRadius:12,backgroundColor:"#292A2D",borderWidth:1,borderColor:"#3A4770",maxWidth:220},attachmentName:{color:"#DDE3EE",fontSize:11,maxWidth:175},attachmentRemove:{color:"#F08A94",fontSize:17,fontWeight:"700"},
   root:{flex:1,backgroundColor:"#0B0B0C",paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0},loadingScreen:{flex:1,backgroundColor:"#050507",alignItems:"center",justifyContent:"center",padding:28},loadingMascot:{width:104,height:104,resizeMode:"contain"},loadingBrand:{color:"#F5F5F5",fontSize:26,fontWeight:"600",letterSpacing:5,marginTop:12},loadingCaption:{color:"#8E8E93",fontSize:13,marginTop:12},topBar:{height:66,paddingHorizontal:17,flexDirection:"row",alignItems:"center",borderBottomWidth:1,borderBottomColor:"#29292D",backgroundColor:"#111112"},
-  headerIconButton:{width:44,height:44,borderRadius:22,alignItems:"center",justifyContent:"center",backgroundColor:"#242426",borderWidth:1,borderColor:"#39393D"},headerActionGroup:{flexDirection:"row",alignItems:"center",gap:10},topSpacer:{flex:1},
+  headerMenuButton:{width:44,height:44,borderRadius:22,alignItems:"center",justifyContent:"center",backgroundColor:"#242426",borderWidth:1,borderColor:"#39393D"},headerActionGroup:{height:48,flexDirection:"row",alignItems:"center",gap:2,paddingHorizontal:5,borderRadius:24,backgroundColor:"#242426",borderWidth:1,borderColor:"#39393D"},headerActionButton:{width:42,height:42,borderRadius:21,alignItems:"center",justifyContent:"center"},topSpacer:{flex:1},
   accountButton:{width:34,height:34,borderRadius:17,backgroundColor:"#292A2D",alignItems:"center",justifyContent:"center"},accountInitial:{color:"#E4ECFF",fontWeight:"700"},
   signInTop:{paddingHorizontal:17,paddingVertical:10,borderRadius:18,backgroundColor:"#3B82F6",borderWidth:1,borderColor:"#3B82F6"},signInTopText:{color:"#FFFFFF",fontSize:12,fontWeight:"700"},
   content:{flex:1},messages:{flex:1},welcome:{flexGrow:1,justifyContent:"center",alignItems:"center",paddingHorizontal:20,paddingVertical:28},welcomeContent:{alignItems:"center",width:"100%",paddingHorizontal:2},
