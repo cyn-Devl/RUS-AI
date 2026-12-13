@@ -173,43 +173,61 @@ async function rpc(
   token?: string,
   protocolVersion = PROTOCOL_VERSION,
 ): Promise<{ result?: any; sessionId?: string; protocolVersion?: string }> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 30000);
   const id = ++rpcSequence + Date.now();
-  try {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json, text/event-stream",
-        "MCP-Protocol-Version": protocolVersion,
-        ...(sessionId ? { "MCP-Session-Id": sessionId } : {}),
-        ...(token ? { Authorization: "Bearer " + token } : {}),
-      },
-      body: JSON.stringify({ jsonrpc: "2.0", ...(notification ? {} : { id }), method, params }),
-      signal: controller.signal,
-    });
-    if (!response.ok) {
-      const detail = (await response.text().catch(() => "")).slice(0, 500);
-      throw new Error("MCP server returned HTTP " + response.status + (detail ? ": " + detail : "."));
-    }
-    const nextSession = response.headers.get("MCP-Session-Id") ?? sessionId;
-    const negotiated = response.headers.get("MCP-Protocol-Version") ?? protocolVersion;
-    const body = await response.text();
-    if (!body.trim()) return { sessionId: nextSession, protocolVersion: negotiated };
-    const contentType = response.headers.get("Content-Type")?.toLowerCase() ?? "";
-    const message = contentType.includes("text/event-stream") || body.trimStart().startsWith("data:")
-      ? parseSse(body)
-      : JSON.parse(body);
-    if (message?.error) throw new Error(message.error.message ?? "MCP request failed.");
-    if (!notification && message?.id !== undefined && String(message.id) !== String(id)) {
-      throw new Error("MCP server returned a response for a different request.");
-    }
-    return { result: message?.result, sessionId: nextSession, protocolVersion: negotiated };
-  } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") throw new Error("MCP connection timed out.");
-    throw error;
-  } finally { clearTimeout(timer); }
+  // Retry only discovery/handshake requests. Never automatically retry tools/call:
+  // a timed-out write may already have run on the remote Studio session.
+  const retryable = method === "initialize" || method === "tools/list" || method === "ping";
+  let lastError: unknown;
+  for (let attempt = 0; attempt < (retryable ? 3 : 1); attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 45000);
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json, text/event-stream",
+          "MCP-Protocol-Version": protocolVersion,
+          ...(sessionId ? { "MCP-Session-Id": sessionId } : {}),
+          ...(token ? { Authorization: "Bearer " + token } : {}),
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", ...(notification ? {} : { id }), method, params }),
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        const detail = (await response.text().catch(() => "")).slice(0, 700);
+        const error = new Error("MCP server returned HTTP " + response.status + (detail ? ": " + detail : "."));
+        if (retryable && [502, 503, 504, 429].includes(response.status) && attempt < 2) {
+          lastError = error;
+          await new Promise((resolve) => setTimeout(resolve, 700 * (attempt + 1)));
+          continue;
+        }
+        throw error;
+      }
+      const nextSession = response.headers.get("MCP-Session-Id") ?? sessionId;
+      const negotiated = response.headers.get("MCP-Protocol-Version") ?? protocolVersion;
+      const body = await response.text();
+      if (!body.trim()) return { sessionId: nextSession, protocolVersion: negotiated };
+      const contentType = response.headers.get("Content-Type")?.toLowerCase() ?? "";
+      const message = contentType.includes("text/event-stream") || body.trimStart().startsWith("data:")
+        ? parseSse(body)
+        : JSON.parse(body);
+      if (message?.error) throw new Error(message.error.message ?? "MCP request failed.");
+      if (!notification && message?.id !== undefined && String(message.id) !== String(id)) {
+        throw new Error("MCP server returned a response for a different request.");
+      }
+      return { result: message?.result, sessionId: nextSession, protocolVersion: negotiated };
+    } catch (error) {
+      lastError = error;
+      if (error instanceof Error && error.name === "AbortError") {
+        lastError = new Error("MCP connection timed out after 45 seconds.");
+      }
+      const transient = error instanceof Error && (/Network request failed|timed out|AbortError/i.test(error.message));
+      if (!retryable || !transient || attempt >= 2) throw lastError;
+      await new Promise((resolve) => setTimeout(resolve, 700 * (attempt + 1)));
+    } finally { clearTimeout(timer); }
+  }
+  throw lastError instanceof Error ? lastError : new Error("MCP request failed after retrying.");
 }
 
 export async function connectMcpServer(server: McpServer): Promise<McpServer> {
