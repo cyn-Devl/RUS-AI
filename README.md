@@ -97,3 +97,20 @@ The API currently performs full-context recomputation for each generated token.
 For a 200M model, CPU response speed may be poor; GPU inference or a KV-cache
 runtime optimization may be needed for practical latency. GPU training is still
 a separate requirement for learning the corpus.
+
+
+
+## Nexus model routing
+
+The Render-hosted RUS API can use an OpenAI-compatible Nexus gateway. Configure these values in the **API service's server environment** (never in the Android app or a public repository):
+
+- `NEXUS_BASE_URL`: the provider's OpenAI-compatible base URL, including its API version path.
+- `NEXUS_API_KEY`: the private server-side API key.
+- `NEXUS_BACKEND=openai`
+- `NEXUS_FAST_MODEL=llm:openai:gpt-6-sol`
+- `NEXUS_CODE_MODEL=llm:claude:claude-opus-5`
+- `NEXUS_REASONING_MODEL=llm:openai:gpt-6-astra`
+
+RUS routes ordinary questions to the fast model, programming/Roblox/Luau work to the coding model, and architecture or multi-step planning to the reasoning model. The model IDs above are the IDs shown in the user's Nexus model-permissions screenshots; actual availability still depends on the API key's permissions.
+
+To reduce usage, the app sends at most the latest 16 conversation turns, 24 MCP tool descriptions, and 30 saved memory facts. The API uses smaller output budgets for quick replies and larger budgets only for coding or complex tasks. Existing `QWEN_BASE_URL`, `QWEN_API_KEY`, and `QWEN_MODEL` settings remain as a backward-compatible fallback when Nexus is not configured.
