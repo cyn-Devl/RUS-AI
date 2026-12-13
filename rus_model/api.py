@@ -437,14 +437,14 @@ def _route_model(query: str, fast_model: str) -> tuple[str, str, int]:
 
     text = query.lower()
     code_request = bool(re.search(
-        r"\\b(roblox|rustudio|luau|lua|script|code|program|debug|compile|"
+        r"\b(roblox|rustudio|luau|lua|script|code|program|debug|compile|"
         r"function|module|api|typescript|javascript|python|html|css|sql|"
-        r"database|implement|refactor|bug|error|fix|build)\\b",
+        r"database|implement|refactor|bug|error|fix|build)\b",
         text,
     ))
     complex_request = bool(re.search(
-        r"\\b(architecture|architect|design|system|model training|"
-        r"deep analysis|compare|plan|multi[- ]step|large project)\\b",
+        r"\b(architecture|architect|design|system|model training|"
+        r"deep analysis|compare|plan|multi[- ]step|large project)\b",
         text,
     ))
 
@@ -467,7 +467,7 @@ def _route_model(query: str, fast_model: str) -> tuple[str, str, int]:
 def health():
     base, model, _, backend = _qwen_config()
     vision_model = os.environ.get("QWEN_VISION_MODEL", "").strip()
-    api_key_configured = bool(os.environ.get("QWEN_API_KEY", ""))
+    api_key_configured = bool(os.environ.get("NEXUS_API_KEY", "") or os.environ.get("QWEN_API_KEY", ""))
     nexus_configured = bool(os.environ.get("NEXUS_BASE_URL"))
     return {"service": "rus-api", "product_name": "RUS-SDT",
             "product_model": "RSSAI/SDT-RSS-10A", "product_backend": "RSSAI",
