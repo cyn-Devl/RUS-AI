@@ -117,7 +117,7 @@ jobs:
           # Android resizes the available app viewport when the keyboard opens.
           # The composer remains in the resized React Native flex layout.
           main_activity.set(android_ns + "windowSoftInputMode", "adjustResize")
-          application = root.find("application)
+          application = root.find("application")
           if application is None:
               raise SystemExit("Could not find Android application manifest node")
           # The app's MCP URL validator permits cleartext only for local/private LAN hosts.
