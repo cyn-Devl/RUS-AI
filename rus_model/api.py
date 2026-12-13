@@ -415,10 +415,52 @@ def _remove_unsupported_template_kwargs(value):
 
 
 def _qwen_config():
-    return (os.environ.get("QWEN_BASE_URL", "").rstrip("/"),
-            os.environ.get("QWEN_MODEL", "Qwen/Qwen3-0.6B"),
-            os.environ.get("QWEN_API_KEY", ""),
-            os.environ.get("QWEN_BACKEND", "openai").lower())
+    # Keep legacy QWEN_* settings working while allowing Nexus to be configured
+    # independently on the server.
+    nexus_base = os.environ.get("NEXUS_BASE_URL", "").rstrip("/")
+    base = nexus_base or os.environ.get("QWEN_BASE_URL", "").rstrip("/")
+    nexus_enabled = bool(nexus_base)
+    fast_model = (
+        os.environ.get("NEXUS_FAST_MODEL", "llm:openai:gpt-6-sol")
+        if nexus_enabled else os.environ.get("QWEN_MODEL", "Qwen/Qwen3-0.6B")
+    )
+    api_key = os.environ.get("NEXUS_API_KEY", "") or os.environ.get("QWEN_API_KEY", "")
+    backend = (os.environ.get("NEXUS_BACKEND", "openai") if nexus_enabled
+               else os.environ.get("QWEN_BACKEND", "openai")).lower()
+    return base, fast_model, api_key, backend
+
+
+def _route_model(query: str, fast_model: str) -> tuple[str, str, int]:
+    """Route simple prompts to a fast model and coding/complex work to stronger models."""
+    if not os.environ.get("NEXUS_BASE_URL"):
+        return fast_model, "default", 900
+
+    text = query.lower()
+    code_request = bool(re.search(
+        r"\\b(roblox|rustudio|luau|lua|script|code|program|debug|compile|"
+        r"function|module|api|typescript|javascript|python|html|css|sql|"
+        r"database|implement|refactor|bug|error|fix|build)\\b",
+        text,
+    ))
+    complex_request = bool(re.search(
+        r"\\b(architecture|architect|design|system|model training|"
+        r"deep analysis|compare|plan|multi[- ]step|large project)\\b",
+        text,
+    ))
+
+    if code_request:
+        return (
+            os.environ.get("NEXUS_CODE_MODEL", "llm:claude:claude-opus-5"),
+            "coding",
+            2400,
+        )
+    if complex_request:
+        return (
+            os.environ.get("NEXUS_REASONING_MODEL", "llm:openai:gpt-6-astra"),
+            "reasoning",
+            1800,
+        )
+    return fast_model, "fast", 640
 
 
 @app.get("/health")
@@ -426,12 +468,17 @@ def health():
     base, model, _, backend = _qwen_config()
     vision_model = os.environ.get("QWEN_VISION_MODEL", "").strip()
     api_key_configured = bool(os.environ.get("QWEN_API_KEY", ""))
+    nexus_configured = bool(os.environ.get("NEXUS_BASE_URL"))
     return {"service": "rus-api", "product_name": "RUS-SDT",
             "product_model": "RSSAI/SDT-RSS-10A", "product_backend": "RSSAI",
             "model_tiers": ["RUS Base", "Rusaric Pro", "RusSA Ultra", "BrusRuss"],
             "generator": "rssai" if base and backend == "openai" else ("qwen" if base else None),
             "qwen_backend": backend if base else None,
             "qwen_configured": bool(base), "qwen_model": model if base else None,
+            "nexus_configured": nexus_configured,
+            "nexus_fast_model": model if nexus_configured else None,
+            "nexus_code_model": os.environ.get("NEXUS_CODE_MODEL", "llm:claude:claude-opus-5") if nexus_configured else None,
+            "nexus_reasoning_model": os.environ.get("NEXUS_REASONING_MODEL", "llm:openai:gpt-6-astra") if nexus_configured else None,
             "groq_api_key_configured": api_key_configured,
             "vision_configured": bool(base and vision_model),
             "ready": bool(base and api_key_configured and backend == "openai"),
@@ -448,8 +495,9 @@ async def usage(account_key: str = Depends(authorize)):
 
 @app.post("/chat")
 async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
-    base, model, api_key, backend = _qwen_config()
+    base, fast_model, api_key, backend = _qwen_config()
     has_images = any(turn.attachments for turn in request.history)
+    model, model_route, route_output_limit = _route_model(request.history[-1].text, fast_model)
     if has_images:
         if backend == "gradio":
             raise HTTPException(status_code=503, detail="Image attachments require an OpenAI-compatible vision endpoint; the configured Gradio backend is text-only.")
@@ -498,7 +546,7 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
             messages.append({"role": role, "content": content})
         else:
             messages.append({"role": role, "content": turn.text})
-    messages = _fit_messages_to_budget(messages, budget=3000)
+    messages = _fit_messages_to_budget(messages, budget=2200)
     headers = {"Content-Type": "application/json"}
     if api_key:
         headers["Authorization"] = "Bearer " + api_key
@@ -517,7 +565,7 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
                 "parameters": schema,
             }})
     estimated_prompt_tokens = _estimate_prompt_tokens(messages)
-    safe_output_tokens = max(128, min(request.max_new_tokens, 4500 - estimated_prompt_tokens))
+    safe_output_tokens = max(128, min(request.max_new_tokens, route_output_limit, 4500 - estimated_prompt_tokens))
     payload = _remove_unsupported_template_kwargs({
         "model": model, "messages": messages, "max_tokens": safe_output_tokens,
         "temperature": request.temperature, "stream": False,
@@ -593,7 +641,8 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
     generation_seconds = time.perf_counter() - generation_started
     quota = _finalize_message_quota(account_key, quota_event_id, generation_seconds)
     account = await _usage(account_key, input_tokens, output_tokens)
-    return {"reply": reply, "model": "RSSAI/SDT-RSS-10A", "engine": "RSSAI backend", "product": "RUS-SDT",
+    return {"reply": reply, "model": "RSSAI/SDT-RSS-10A", "selected_model": model,
+            "model_route": model_route, "engine": "RSSAI backend", "product": "RUS-SDT",
             "usage": {"input_tokens": input_tokens, "output_tokens": output_tokens,
                       "rus_tokens_used": output_tokens, "account": account}, "message_quota": quota,
             "generation_time_ms": round(generation_seconds * 1000)}
