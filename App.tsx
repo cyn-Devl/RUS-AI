@@ -14,7 +14,7 @@ import { handlePersonalMemory, readPersonalFacts } from "./src/ai/personalMemory
 import { callMcpTool, connectMcpServer, extractSuggestedMcpCall, parseMcpInput, readMcpServers, removeMcpCredential, removeMcpServer, saveMcpCredential, saveMcpServer, selectMcpToolsForPrompt, type McpServer, type SuggestedMcpCall } from "./src/ai/mcpClient";
 import RusMessage from "./src/components/RusMessage";
 
-import { Plus, UserRound, Sparkles, Code2, GraduationCap, ArrowUp, Paperclip, X, ChevronRight, Activity, Trash2, Settings2, Search, Menu, MessageSquare, Plug, SlidersHorizontal } from "lucide-react-native";
+import { Plus, UserRound, Sparkles, Code2, GraduationCap, ArrowUp, Paperclip, X, ChevronRight, Activity, Trash2, Settings2, Search, Menu, Plug, Cloud, Smartphone, Image as ImageIcon, FileText } from "lucide-react-native";
 import Svg, { Path } from "react-native-svg";
 import { appendCrashReport, installCrashReporter, shareCrashReport, clearCrashReport } from "./src/diagnostics/crashReporter";
 
