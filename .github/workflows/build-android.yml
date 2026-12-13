@@ -222,16 +222,18 @@ jobs:
       - name: Download RUS mascot asset
         run: |
           mkdir -p assets
-          curl --fail --location --retry 3 "https://cdn.phototourl.com/anon/2026-12-06-673a4170-1b5e-47c3-bc13-a7163cd95300.png" --output assets/rus-crab.png
+          curl --fail --location --retry 3 "https://cdn.phototourl.com/anon/2026-12-13-bc0e666b-622c-4430-8cc9-a94db6e599ec.png" --output assets/rus-crab.png
           file assets/rus-crab.png
       - name: Install RUS launcher icon
         run: |
+          curl --fail --location --retry 3 "https://cdn.phototourl.com/anon/2026-12-13-a287d59d-5726-42eb-895b-c48ce67426d8.jpg" --output assets/rus-app-icon.jpg
+          file assets/rus-app-icon.jpg
           python -m pip install --quiet Pillow
           python - <<'PY'
           from pathlib import Path
           from PIL import Image
 
-          source = Image.open("assets/rus-crab.png").convert("RGBA")
+          source = Image.open("assets/rus-app-icon.jpg").convert("RGBA")
           res = Path("android/app/src/main/res")
           sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
           adaptive_sizes = {"mdpi": 108, "hdpi": 162, "xhdpi": 216, "xxhdpi": 324, "xxxhdpi": 432}
