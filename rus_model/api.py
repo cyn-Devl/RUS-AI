@@ -437,11 +437,15 @@ def _route_model(query: str, fast_model: str) -> tuple[str, str, int]:
 
     text = query.lower()
     code_request = bool(re.search(
-        r"\b(roblox|rustudio|luau|lua|script|code|program|debug|compile|"
-        r"function|module|api|typescript|javascript|python|html|css|sql|"
-        r"database|implement|refactor|bug|error|fix|build)\b",
+        r"\b(luau|lua|script|code|program|debug|compile|function|module|api|"
+        r"typescript|javascript|python|html|css|sql|database|implement|"
+        r"refactor|bug|error|fix)\b",
         text,
     ))
+    roblox_asset_request = (
+        bool(re.search(r"\b(roblox|rustudio)\b", text))
+        and bool(re.search(r"\b(model|mesh|rig|3d|asset|character|map|environment)\b", text))
+    )
     complex_request = bool(re.search(
         r"\b(architecture|architect|design|system|model training|"
         r"deep analysis|compare|plan|multi[- ]step|large project)\b",
@@ -453,6 +457,12 @@ def _route_model(query: str, fast_model: str) -> tuple[str, str, int]:
             os.environ.get("NEXUS_CODE_MODEL", "llm:claude:claude-opus-5"),
             "coding",
             2400,
+        )
+    if roblox_asset_request:
+        return (
+            os.environ.get("NEXUS_CREATIVE_MODEL", "llm:claude:claude-fable-5"),
+            "creative",
+            2000,
         )
     if complex_request:
         return (
@@ -479,6 +489,7 @@ def health():
             "nexus_fast_model": model if nexus_configured else None,
             "nexus_code_model": os.environ.get("NEXUS_CODE_MODEL", "llm:claude:claude-opus-5") if nexus_configured else None,
             "nexus_reasoning_model": os.environ.get("NEXUS_REASONING_MODEL", "llm:openai:gpt-6-astra") if nexus_configured else None,
+            "nexus_creative_model": os.environ.get("NEXUS_CREATIVE_MODEL", "llm:claude:claude-fable-5") if nexus_configured else None,
             "groq_api_key_configured": api_key_configured,
             "vision_configured": bool(base and vision_model),
             "ready": bool(base and api_key_configured and backend == "openai"),
