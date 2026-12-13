@@ -419,9 +419,9 @@ def _qwen_config():
     provider = os.environ.get("RUS_PROVIDER", "qwen").strip().lower()
     if provider in {"astral", "astral-nexus", "nexus"}:
         return (
-            os.environ.get("ASTRAL_NEXUS_BASE_URL", "https://astralgames.ai/v1").rstrip("/"),
-            os.environ.get("ASTRAL_NEXUS_MODEL", "gpt-6-astra").strip(),
-            os.environ.get("ASTRAL_NEXUS_API_KEY", ""),
+            (os.environ.get("ASTRAL_NEXUS_BASE_URL") or os.environ.get("NEXUS_BASE_URL") or "https://astralgames.ai/v1").rstrip("/"),
+            (os.environ.get("ASTRAL_NEXUS_MODEL") or os.environ.get("NEXUS_MODEL") or "gpt-6-astra").strip(),
+            (os.environ.get("ASTRAL_NEXUS_API_KEY") or os.environ.get("NEXUS_API_KEY") or "").strip(),
             "openai",
         )
     return (os.environ.get("QWEN_BASE_URL", "").rstrip("/"),
@@ -449,6 +449,7 @@ def health():
             "qwen_backend": backend if base else None,
             "qwen_configured": bool(base), "qwen_model": model if base else None,
             "provider_api_key_configured": api_key_configured,
+            "provider_missing_env": (["ASTRAL_NEXUS_API_KEY or NEXUS_API_KEY"] if astral_selected and not api_key_configured else []),
             "groq_api_key_configured": api_key_configured,
             "vision_configured": bool(base and vision_model),
             "ready": bool(base and api_key_configured and backend == "openai"),
@@ -489,7 +490,7 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
                     raise HTTPException(status_code=413, detail="Each image must be 5 MB or smaller.")
     if not base or not api_key:
         if selected_provider in {"astral", "astral-nexus", "nexus"}:
-            raise HTTPException(status_code=503, detail="Astral Nexus is selected but not configured. Set ASTRAL_NEXUS_API_KEY on the RUS server.")
+            raise HTTPException(status_code=503, detail="Astral Nexus is selected but its server-side key is missing. Set either ASTRAL_NEXUS_API_KEY or NEXUS_API_KEY in the RUS server environment, then redeploy.")
         raise HTTPException(status_code=503, detail="RUS Qwen inference is not connected. Configure QWEN_BASE_URL and QWEN_API_KEY.")
     if request.history[-1].role != "user":
         raise HTTPException(status_code=422, detail="The final conversation turn must be a user message.")
