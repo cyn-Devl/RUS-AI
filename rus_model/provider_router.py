@@ -9,6 +9,7 @@ import threading
 from typing import Any
 
 import httpx
+from fastapi import HTTPException
 
 ASTRAL_ORIGIN = (os.environ.get("ASTRAL_NEXUS_BASE_URL", "https://astralgames.ai/v1").rstrip("/")
                  .removesuffix("/v1"))
@@ -199,7 +200,7 @@ async def generate_with_rotation(history: list[dict[str, Any]], messages: list[d
             balance_response.raise_for_status()
             points = float(balance_response.json().get("points", "0"))
             if points <= 0:
-                raise RuntimeError("Astral balance is not positive. RUS stopped before sending a billable model request.")
+                raise HTTPException(status_code=402, detail="Astral balance is not positive. RUS stopped before sending a billable model request.")
 
     errors = []
     async with httpx.AsyncClient(timeout=httpx.Timeout(120, connect=12)) as client:
