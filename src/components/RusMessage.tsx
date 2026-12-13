@@ -1,7 +1,10 @@
 import React, { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { LayoutAnimation, Platform, Pressable, ScrollView, StyleSheet, Text, View, UIManager } from "react-native";
+import { ChevronDown, ChevronRight, Copy } from "lucide-react-native";
 import WebView from "react-native-webview";
 import Clipboard from "@react-native-clipboard/clipboard";
+
+if (Platform.OS === "android") UIManager.setLayoutAnimationEnabledExperimental?.(true);
 
 type Part = { kind: "text"; value: string } | { kind: "code"; language: string; value: string };
 
@@ -65,20 +68,37 @@ function CodeArtifact({ language, value }: { language: string; value: string }) 
   </View>;
 }
 
-export default function RusMessage({ text }: { text: string }) {
+export default function RusMessage({ text, generationTimeMs }: { text: string; generationTimeMs?: number }) {
   const parts = useMemo(() => splitMessage(text), [text]);
-  return <View style={styles.root}>{parts.map((part, index) => part.kind === "code"
-    ? <CodeArtifact key={index} language={part.language} value={part.value} />
-    : <TextMarkdown key={index} value={part.value} />)}</View>;
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const toggleDetails = () => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setDetailsOpen((value) => !value); };
+  const copyReply = () => { Clipboard.setString(text); setCopied(true); setTimeout(() => setCopied(false), 1400); };
+  return <View style={styles.root}>
+    {parts.map((part, index) => part.kind === "code"
+      ? <CodeArtifact key={index} language={part.language} value={part.value} />
+      : <TextMarkdown key={index} value={part.value} />)}
+    <View style={styles.responseActions}>
+      <Pressable onPress={copyReply} style={styles.responseAction}><Copy color="#B7AAA2" size={14}/><Text style={styles.responseActionText}>{copied ? "Copied" : "Copy"}</Text></Pressable>
+      <Pressable onPress={toggleDetails} style={styles.responseAction}>{detailsOpen ? <ChevronDown color="#B7AAA2" size={15}/> : <ChevronRight color="#B7AAA2" size={15}/>}<Text style={styles.responseActionText}>Activity</Text></Pressable>
+    </View>
+    {detailsOpen ? <View style={styles.activityPanel}><Text style={styles.activityTitle}>RESPONSE ACTIVITY</Text><Text style={styles.activityText}>RUS response completed{typeof generationTimeMs === "number" ? " · " + (generationTimeMs / 1000).toFixed(1) + "s" : ""}.</Text><Text style={styles.activityText}>Approved MCP actions are shown separately in the chat before they run.</Text></View> : null}
+  </View>;
 }
 
 const styles = StyleSheet.create({
   root: { width: "100%", gap: 9 },
+  responseActions: { flexDirection: "row", alignItems: "center", gap: 18, paddingTop: 8, marginTop: 3, borderTopWidth: 1, borderTopColor: "rgba(255,245,238,0.08)" },
+  responseAction: { flexDirection: "row", alignItems: "center", gap: 5, paddingVertical: 5 },
+  responseActionText: { color: "#B7AAA2", fontSize: 11, fontWeight: "600" },
+  activityPanel: { padding: 11, borderRadius: 12, borderWidth: 1, borderColor: "rgba(255,245,238,0.12)", backgroundColor: "rgba(255,245,238,0.045)", gap: 5 },
+  activityTitle: { color: "#D6B7A6", fontSize: 9, fontWeight: "800", letterSpacing: 1.2 },
+  activityText: { color: "#BDB1AA", fontSize: 11, lineHeight: 16 },
   textPart: { gap: 3 },
-  body: { color: "#F3F3F5", fontSize: 15, lineHeight: 23 },
-  h1: { fontSize: 21, lineHeight: 28, fontWeight: "700", marginTop: 5 },
-  h2: { fontSize: 18, lineHeight: 25, fontWeight: "700", marginTop: 5 },
-  h3: { fontSize: 16, lineHeight: 23, fontWeight: "700", marginTop: 4 },
+  body: { color: "#F5EEE9", fontSize: 16, lineHeight: 26, fontFamily: Platform.OS === "ios" ? "Georgia" : "serif" },
+  h1: { fontSize: 23, lineHeight: 30, fontWeight: "700", fontFamily: Platform.OS === "ios" ? "Georgia" : "serif", marginTop: 5 },
+  h2: { fontSize: 20, lineHeight: 27, fontWeight: "700", fontFamily: Platform.OS === "ios" ? "Georgia" : "serif", marginTop: 5 },
+  h3: { fontSize: 17, lineHeight: 25, fontWeight: "700", fontFamily: Platform.OS === "ios" ? "Georgia" : "serif", marginTop: 4 },
   bold: { fontWeight: "700" },
   italic: { fontStyle: "italic" },
   inlineCode: { color: "#B6E3C4", backgroundColor: "#202A24", fontFamily: "monospace" },
