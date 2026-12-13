@@ -630,7 +630,7 @@ export default function App() {
         <ScrollView ref={messagesRef} style={styles.messages} contentContainerStyle={messages.length ? styles.messageList : styles.emptyMessages}
           keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
           onContentSizeChange={() => messagesRef.current?.scrollToEnd({ animated: true })}>
-          {messages.length === 0 ? null messages.map((m) => m.role === "user" ? <View key={m.id} style={[styles.messageBubble, styles.userBubble]}>
+          {messages.length === 0 ? null : messages.map((m) => m.role === "user" ? <View key={m.id} style={[styles.messageBubble, styles.userBubble]}>
             <Text style={styles.messageText}>{m.displayText ?? m.text}</Text>
           </View> : <View key={m.id} style={styles.rusMessageRow}><Image source={RUS_ICON} style={styles.messageAvatar} /><View style={[styles.messageBubble, styles.rusBubble]}><RusMessage text={m.displayText ?? m.text} />{m.generationTimeMs ? <Text style={styles.generationMeta}>Worked for {(m.generationTimeMs / 1000).toFixed(1)}s</Text> : null}</View></View>)}
           {pendingMcpCall ? <View style={styles.mcpSuggestionCard}>
