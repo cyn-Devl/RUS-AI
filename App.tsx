@@ -263,7 +263,7 @@ export default function App() {
           label: (health.qwen_configured || health.provider_configured) ? "RUS backend configuration incomplete" : "RUS reachable · model not ready",
           detail: !(health.qwen_configured || health.provider_configured)
             ? "The RUS-SDT inference endpoint is not configured on the server."
-            : !health.groq_api_key_configured
+            : !health.provider_api_key_configured && !health.groq_api_key_configured
               ? "The selected inference provider credential is missing from the server environment."
               : "The API responded, but the RSSAI inference configuration is not ready.",
           online: false,
