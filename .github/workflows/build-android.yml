@@ -12,6 +12,7 @@ on:
       - rus/model-quality-gates
       - rus/0.0.4-FW
       - rus/0.0.4-RU
+      - rus/0.0.1-redesigned
     tags:
       - "v0.0.1"
 
