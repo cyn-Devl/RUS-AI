@@ -217,7 +217,7 @@ export async function connectMcpServer(server: McpServer): Promise<McpServer> {
   const initialized = await rpc(server.url, "initialize", {
     protocolVersion: PROTOCOL_VERSION,
     capabilities: {},
-    clientInfo: { name: "RUS", version: "0.0.4-FW" },
+    clientInfo: { name: "RUS", version: "0.0.1" },
   }, undefined, false, token, PROTOCOL_VERSION);
   const protocolVersion = typeof initialized.result?.protocolVersion === "string"
     ? initialized.result.protocolVersion
