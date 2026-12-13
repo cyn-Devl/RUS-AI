@@ -16,6 +16,7 @@ import RusMessage from "./src/components/RusMessage";
 
 import { Plus, UserRound, Sparkles, Code2, GraduationCap, ArrowUp, Paperclip, X, ChevronRight, Activity, Trash2, Settings2, Search, Menu, Plug, Cloud, Smartphone, Image as ImageIcon, FileText, SquarePen, Ellipsis } from "lucide-react-native";
 import Svg, { Path } from "react-native-svg";
+import { WebView } from "react-native-webview";
 import { appendCrashReport, installCrashReporter, shareCrashReport, clearCrashReport } from "./src/diagnostics/crashReporter";
 
 const RUS_ICON = require("./assets/rus-crab.png");
@@ -25,6 +26,19 @@ function GoogleMark() {
   return <Svg width={19} height={19} viewBox="0 0 48 48"><Path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15Z"/><Path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4.1 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9v5.2A20 20 0 0 0 24 44Z"/><Path fill="#FBBC05" d="M12.8 27.7a12 12 0 0 1 0-7.4v-5.2H5.9a20 20 0 0 0 0 17.8l6.9-5.2Z"/><Path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.9-5.9C34.1 6 29.5 4 24 4A20 20 0 0 0 5.9 15.1l6.9 5.2c1.6-4.7 6-8.2 11.2-8.2Z"/></Svg>;
 }
 const REDIRECT_URI = "rusai://auth/callback";
+const CHAT_BACKGROUND_KEY = "rus_chat_background_v1";
+type ChatBackground = { type: "image" | "youtube"; uri: string };
+function normalizeChatBackground(value: string): ChatBackground {
+  const input = value.trim();
+  if (!/^https:\/\//i.test(input)) throw new Error("Use a secure HTTPS link.");
+  const youtube = input.match(/(?:youtube\.com\/(?:watch\\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
+  if (youtube) return { type: "youtube", uri: youtube[1] };
+  let imageUrl = input;
+  const githubBlob = input.match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/i);
+  if (githubBlob) imageUrl = `https://raw.githubusercontent.com/${githubBlob[1]}/${githubBlob[2]}/${githubBlob[3]}/${githubBlob[4]}`;
+  if (/^https:\/\/raw\.githubusercontent\.com\//i.test(imageUrl) || /\.(?:png|jpe?g|webp|gif)(?:[?#].*)?$/i.test(imageUrl)) return { type: "image", uri: imageUrl };
+  throw new Error("That link is not a supported image, GIF, YouTube video, or GitHub raw image. For GitHub, use a file link ending in .png, .jpg, .webp, or .gif.");
+}
 
 function formatQuota(quota: { limit: number; used: number; remaining: number; daily_limit: number; daily_used: number; daily_remaining: number; window_seconds: number | null }) {
   const short = quota.limit === 5 ? `${quota.remaining.toFixed(1)} / 5 guest RUS tokens · 24h` : `${quota.remaining.toFixed(1)} / ${quota.limit} RUS tokens · 25 min`;
@@ -59,6 +73,9 @@ export default function App() {
   const [quotaText, setQuotaText] = useState("5 guest tokens daily · Sign in for 75 / 25 min + 140 / day");
   const [attachments, setAttachments] = useState<PickedAttachment[]>([]);
   const [attachmentMenuOpen, setAttachmentMenuOpen] = useState(false);
+  const [backgroundOpen, setBackgroundOpen] = useState(false);
+  const [backgroundInput, setBackgroundInput] = useState("");
+  const [chatBackground, setChatBackground] = useState<ChatBackground | null>(null);
   const [mcpOpen, setMcpOpen] = useState(false);
   const [mcpInput, setMcpInput] = useState("");
   const [mcpCustomName, setMcpCustomName] = useState("");
@@ -153,6 +170,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    void AsyncStorage.getItem(CHAT_BACKGROUND_KEY).then((raw) => {
+      if (!raw) return;
+      try { const parsed = JSON.parse(raw) as ChatBackground; if (parsed && (parsed.type === "image" || parsed.type === "youtube") && typeof parsed.uri === "string") setChatBackground(parsed); } catch { /* Ignore invalid saved background data. */ }
+    });
     void readMcpServers().then(setMcpServers);
     void AsyncStorage.getItem("rus_mcp_discovery_enabled").then((value) => setMcpDiscoveryEnabled(value === "true"));
   }, []);
@@ -286,6 +307,31 @@ export default function App() {
   useEffect(() => {
     if (drawerOpen) void refreshSystemStatus();
   }, [drawerOpen]);
+
+  async function saveChatBackground(next: ChatBackground | null) {
+    setChatBackground(next);
+    if (next) await AsyncStorage.setItem(CHAT_BACKGROUND_KEY, JSON.stringify(next));
+    else await AsyncStorage.removeItem(CHAT_BACKGROUND_KEY);
+    setBackgroundOpen(false);
+  }
+  async function applyBackgroundLink() {
+    try { await saveChatBackground(normalizeChatBackground(backgroundInput)); }
+    catch (error) { Alert.alert("Unsupported background link", error instanceof Error ? error.message : "Check the link and try again."); }
+  }
+  async function pickChatBackground() {
+    try {
+      const result = await launchImageLibrary({ mediaType: "photo", selectionLimit: 1, includeBase64: true, quality: 0.92, maxWidth: 1920, maxHeight: 1920 });
+      if (result.didCancel) return;
+      if (result.errorCode) throw new Error(result.errorMessage ?? "Unable to open the photo library.");
+      const asset = result.assets?.[0];
+      if (!asset?.base64) throw new Error("This image could not be read. Try another image.");
+      const mime = asset.type ?? "image/jpeg";
+      const extension = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : mime === "image/gif" ? "gif" : "jpg";
+      const path = `${RNFS.DocumentDirectoryPath}/rus-chat-background-${Date.now()}.${extension}`;
+      await RNFS.writeFile(path, asset.base64, "base64");
+      await saveChatBackground({ type: "image", uri: "file://" + path });
+    } catch (error) { Alert.alert("Unable to set background", error instanceof Error ? error.message : "Try again."); }
+  }
 
   function newConversation() {
     setActiveConversation(null); setMessages([]); setPrompt(""); setAttachments([]); setNotice(""); closeDrawer();
@@ -625,6 +671,9 @@ export default function App() {
 
   return (
     <View style={styles.root}>
+      {chatBackground?.type === "image" ? <Image source={{ uri: chatBackground.uri }} style={styles.chatBackground} resizeMode="cover" /> : null}
+      {chatBackground?.type === "youtube" ? <View pointerEvents="none" style={styles.chatBackground}><WebView source={{ html: `<!doctype html><html><body style="margin:0;background:#000;overflow:hidden"><iframe width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${chatBackground.uri}?autoplay=1&mute=1&controls=0&loop=1&playlist=${chatBackground.uri}&playsinline=1&modestbranding=1" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture"></iframe></body></html>` }} javaScriptEnabled domStorageEnabled allowsInlineMediaPlayback mediaPlaybackRequiresUserAction={false} style={styles.youtubeBackground} /></View> : null}
+      {chatBackground ? <View pointerEvents="none" style={styles.backgroundDim} /> : null}
       <StatusBar barStyle="light-content" backgroundColor="#000000" />
       <View style={styles.topBar}>
         <Pressable style={styles.menuButton} onPress={() => setDrawerOpen(true)} accessibilityLabel="Open navigation"><Menu color="#E5E5E5" size={23} /></Pressable>
@@ -702,6 +751,7 @@ export default function App() {
             {!session ? <Text style={styles.emptyHistory}>Your chats are saved on this device. Sign in to sync across devices.</Text> : null}
           </View>
           <View style={styles.drawerBottom}><Text style={styles.statusLabel}>SYSTEM STATUS</Text><View style={styles.statusCard}><Text style={styles.statusValue}>{systemStatus.online === true ? "●  " : systemStatus.online === false ? "●  " : "◌  "}{systemStatus.label}</Text><Text style={styles.statusDetail}>{systemStatus.detail}</Text><Pressable onPress={() => { void refreshSystemStatus(); }} style={styles.statusRefresh}><Text style={styles.statusRefreshText}>↻  Refresh status</Text></Pressable></View>
+            <Pressable style={styles.drawerItem} onPress={() => { closeDrawer(); setBackgroundInput(""); setBackgroundOpen(true); }}><ImageIcon color="#D0D0D0" size={18} /><Text style={styles.drawerItemText}>Chat background</Text><ChevronRight color="#8A8A8A" size={17} /></Pressable>
             <Pressable style={styles.drawerItem} onPress={() => { closeDrawer(); setMcpOpen(true); }}><Plug color="#D0D0D0" size={18} /><Text style={styles.drawerItemText}>MCP connections</Text><ChevronRight color="#8A8A8A" size={17} /></Pressable>
             <Pressable style={styles.drawerItem} onPress={async () => { const shared = await shareCrashReport(); if (!shared) Alert.alert("RUS diagnostics", "No saved crash report was found on this device."); }}><Activity color="#D0D0D0" size={18} /><Text style={styles.drawerItemText}>Diagnostics{crashReportAvailable ? " · report available" : ""}</Text><ChevronRight color="#8A8A8A" size={17} /></Pressable>
             {crashReportAvailable ? <Pressable style={styles.drawerItem} onPress={() => Alert.alert("Clear crash report?", "This deletes the saved diagnostic file from this device.", [{ text: "Cancel", style: "cancel" }, { text: "Clear", style: "destructive", onPress: () => { void clearCrashReport().then(() => setCrashReportAvailable(false)); } }])}><Text style={styles.drawerItemText}>×   Clear crash report</Text></Pressable> : null}
@@ -709,6 +759,21 @@ export default function App() {
           </ScrollView>
         </View></Animated.View>
       </View>}
+      <Modal visible={backgroundOpen} animationType="slide" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={() => setBackgroundOpen(false)}>
+        <View style={styles.backgroundScreen}>
+          <View style={styles.backgroundHeader}><View><Text style={styles.backgroundTitle}>Chat background</Text><Text style={styles.backgroundSubtitle}>Personalize the conversation screen.</Text></View><Pressable style={styles.mcpClose} onPress={() => setBackgroundOpen(false)}><X color="#F5F5F5" size={20} /></Pressable></View>
+          <ScrollView contentContainerStyle={styles.backgroundContent} keyboardShouldPersistTaps="handled">
+            <Text style={styles.mcpSection}>CHOOSE A BACKGROUND</Text>
+            <Text style={styles.mcpHelp}>Choose an image from your phone, paste a direct image or GIF link, use a GitHub-hosted image file, or paste a YouTube video link. YouTube backgrounds play muted.</Text>
+            <Pressable style={styles.backgroundPick} onPress={() => void pickChatBackground()}><ImageIcon color="#F5F5F5" size={19} /><Text style={styles.backgroundPickText}>Choose image from device</Text><ChevronRight color="#A1A1AA" size={18} /></Pressable>
+            <Text style={styles.mcpSection}>IMAGE, GIF, YOUTUBE OR GITHUB LINK</Text>
+            <TextInput value={backgroundInput} onChangeText={setBackgroundInput} placeholder="https://..." placeholderTextColor="#8E8E93" style={styles.mcpInput} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+            <Pressable style={[styles.mcpPrimary, !backgroundInput.trim() && styles.mcpDisabled]} disabled={!backgroundInput.trim()} onPress={() => void applyBackgroundLink()}><Text style={styles.mcpPrimaryText}>Apply link</Text></Pressable>
+            {chatBackground ? <View style={styles.backgroundCurrent}><Text style={styles.backgroundCurrentTitle}>CURRENT BACKGROUND</Text><Text numberOfLines={2} style={styles.backgroundCurrentText}>{chatBackground.type === "youtube" ? "YouTube video background" : chatBackground.uri}</Text><Pressable style={styles.backgroundRemove} onPress={() => void saveChatBackground(null)}><Text style={styles.backgroundRemoveText}>Remove background</Text></Pressable></View> : <Text style={styles.mcpHelp}>No custom background is active. RUS will use its default dark appearance.</Text>}
+            <Text style={styles.backgroundFootnote}>Supported links: PNG, JPG, WEBP, and GIF image files; GitHub file links (blob links are converted to raw); and YouTube watch, youtu.be, Shorts, or embed links. Regular GitHub repository pages and non-image files cannot be used as image backgrounds.</Text>
+          </ScrollView>
+        </View>
+      </Modal>
       <Modal visible={attachmentMenuOpen} transparent animationType="fade" onRequestClose={() => setAttachmentMenuOpen(false)}>
         <View style={styles.attachOverlay}>
           <Pressable style={styles.attachScrim} onPress={() => setAttachmentMenuOpen(false)} />
@@ -818,7 +883,7 @@ const styles = StyleSheet.create({
   attachOverlay:{flex:1,justifyContent:"flex-end",backgroundColor:"rgba(0,0,0,0.62)"},attachScrim:{...StyleSheet.absoluteFillObject},attachSheet:{backgroundColor:"#202020",borderTopLeftRadius:26,borderTopRightRadius:26,paddingHorizontal:20,paddingTop:12,paddingBottom:Platform.OS === "android" ? 28 : 22,borderTopWidth:1,borderColor:"#343438"},attachHandle:{width:38,height:4,borderRadius:3,backgroundColor:"#55555A",alignSelf:"center",marginBottom:20},attachTitle:{color:"#F5F5F5",fontSize:20,fontWeight:"700"},attachSubtitle:{color:"#A1A1AA",fontSize:13,marginTop:6,marginBottom:18},attachOption:{minHeight:68,flexDirection:"row",alignItems:"center",gap:13,paddingHorizontal:10,borderRadius:15,backgroundColor:"#292929",marginBottom:9},attachIcon:{width:42,height:42,borderRadius:14,backgroundColor:"#343434",alignItems:"center",justifyContent:"center"},attachMascot:{width:26,height:26,resizeMode:"contain"},attachOptionCopy:{flex:1},attachOptionTitle:{color:"#F5F5F5",fontSize:14,fontWeight:"600"},attachOptionSub:{color:"#A1A1AA",fontSize:11,marginTop:4},attachCancel:{alignItems:"center",paddingVertical:14,marginTop:4},attachCancelText:{color:"#E5E5E5",fontSize:14,fontWeight:"600"},
 
   mcpScreen:{flex:1,backgroundColor:"#191919",paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0)+18 : 22},mcpHeader:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:20,paddingTop:8,paddingBottom:16,borderBottomWidth:1,borderBottomColor:"#383838",backgroundColor:"#191919"},mcpTitle:{color:"#F6F6FA",fontSize:22,fontWeight:"700"},mcpSubtitle:{color:"#A1A1AA",fontSize:12,marginTop:5},mcpClose:{width:36,height:36,borderRadius:18,backgroundColor:"rgba(245,248,255,0.10)",borderWidth:1,borderColor:"rgba(245,248,255,0.24)",alignItems:"center",justifyContent:"center"},mcpCloseText:{color:"#FFFFFF",fontSize:25},mcpContent:{padding:18,paddingBottom:56,gap:12,backgroundColor:"#191919"},mcpSection:{color:"#D9A08F",fontSize:11,fontWeight:"800",letterSpacing:1.3,marginTop:10},mcpHelp:{color:"#C1C5D0",fontSize:12,lineHeight:18},mcpInput:{minHeight:88,maxHeight:180,borderRadius:14,borderWidth:1,borderColor:"rgba(215,225,245,0.22)",backgroundColor:"rgba(42,48,62,0.76)",color:"#F4F5F8",padding:13,textAlignVertical:"top",fontSize:13},mcpTokenInput:{height:46,borderRadius:12,borderWidth:1,borderColor:"rgba(215,225,245,0.22)",backgroundColor:"rgba(42,48,62,0.76)",color:"#F4F5F8",paddingHorizontal:13,fontSize:13},mcpPrimary:{alignSelf:"flex-start",paddingHorizontal:16,paddingVertical:11,borderRadius:12,backgroundColor:"#A85D4B",borderWidth:1,borderColor:"rgba(255,235,225,0.38)",shadowColor:"#E18A70",shadowOpacity:0.22,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:3},mcpPrimaryText:{color:"#FFFFFF",fontSize:13,fontWeight:"700"},mcpDisabled:{opacity:0.5},mcpOutput:{color:"#B8D9C1",fontSize:12,lineHeight:18},mcpServerCard:{padding:16,borderRadius:19,borderWidth:1,borderColor:"rgba(210,220,245,0.22)",backgroundColor:"rgba(42,48,62,0.78)",gap:9,shadowColor:"#000000",shadowOpacity:0.22,shadowRadius:16,shadowOffset:{width:0,height:8},elevation:5},mcpDiscoveryCard:{padding:15,borderRadius:18,borderWidth:1,borderColor:"rgba(190,175,255,0.34)",backgroundColor:"rgba(39,34,58,0.82)",gap:13,marginTop:8,shadowColor:"#9A83FF",shadowOpacity:0.12,shadowRadius:18,shadowOffset:{width:0,height:6},elevation:4},mcpDiscoveryTop:{flexDirection:"row",alignItems:"center",gap:11},mcpDiscoveryIcon:{width:40,height:40,borderRadius:13,backgroundColor:"#29233E",alignItems:"center",justifyContent:"center"},mcpDiscoveryTitle:{color:"#F1EEFF",fontSize:14,fontWeight:"800"},mcpDiscoveryCopy:{color:"#AAA5BB",fontSize:11,lineHeight:16,marginTop:4},mcpDiscoveryDot:{width:9,height:9,borderRadius:5,backgroundColor:"#66616F"},mcpDiscoveryDotOn:{backgroundColor:"#55D6A4"},mcpDiscoveryButton:{minHeight:43,borderRadius:12,backgroundColor:"#342A53",borderWidth:1,borderColor:"#65558F",paddingHorizontal:13,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},mcpDiscoveryButtonOn:{backgroundColor:"#20372F",borderColor:"#3C755D"},mcpDiscoveryButtonText:{color:"#E6DEFF",fontSize:12,fontWeight:"800"},mcpServerTop:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},mcpStatusGroup:{alignItems:"flex-end",gap:4},mcpStatusConnected:{color:"#67D6A4"},mcpStatusError:{color:"#F19A9A"},mcpServerCount:{color:"#B9C4D8",fontSize:9,fontWeight:"800",letterSpacing:0.7},mcpSessionOk:{color:"#83CBA5",fontSize:11,lineHeight:16},mcpServerName:{color:"#F1F3F7",fontSize:15,fontWeight:"700",flex:1},mcpServerStatus:{color:"#B9C4D8",fontSize:10,fontWeight:"800"},mcpServerUrl:{color:"#B8BBC5",fontSize:11},mcpError:{color:"#E7A0A0",fontSize:11},mcpServerActions:{flexDirection:"row",gap:8,alignItems:"center",marginTop:5},mcpSmallButton:{paddingHorizontal:12,paddingVertical:8,borderRadius:9,backgroundColor:"rgba(220,230,250,0.10)",borderWidth:1,borderColor:"rgba(220,230,250,0.17)"},mcpSmallText:{color:"#E5E5E5",fontSize:12,fontWeight:"600"},mcpToolRow:{flexDirection:"row",alignItems:"center",gap:8,borderTopWidth:1,borderTopColor:"#343434",paddingTop:10},mcpToolInfo:{flex:1},mcpToolName:{color:"#F2F3F7",fontSize:12,fontWeight:"700"},mcpToolDescription:{color:"#C0C3CD",fontSize:11,lineHeight:16,marginTop:3},mcpToolSchema:{color:"#A5ADBD",fontSize:9,lineHeight:13,marginTop:3},mcpRunButton:{paddingHorizontal:10,paddingVertical:7,borderRadius:8,backgroundColor:"#343434"},mcpRunText:{color:"#E5EBF7",fontSize:11,fontWeight:"700"},mcpEmpty:{color:"#A1A1AA",fontSize:13,paddingVertical:12},mcpSecurity:{color:"#A1A1AA",fontSize:11,lineHeight:17,marginTop:8},attachmentStrip:{maxHeight:40,marginBottom:8},attachmentStripContent:{gap:7,alignItems:"center"},attachmentChip:{flexDirection:"row",alignItems:"center",gap:7,paddingHorizontal:10,paddingVertical:7,borderRadius:12,backgroundColor:"#292929",borderWidth:1,borderColor:"#414141",maxWidth:220},attachmentName:{color:"#DDE3EE",fontSize:11,maxWidth:175},attachmentRemove:{color:"#F08A94",fontSize:17,fontWeight:"700"},
-  root:{flex:1,backgroundColor:"#0A0A0A",paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0},loadingScreen:{flex:1,backgroundColor:"#080808",alignItems:"center",justifyContent:"center",padding:28},loadingMascot:{width:104,height:104,resizeMode:"contain"},loadingBrand:{color:"#F5F5F5",fontSize:26,fontWeight:"600",letterSpacing:5,marginTop:12},loadingCaption:{color:"#8E8E93",fontSize:13,marginTop:12},topBar:{height:66,paddingHorizontal:20,flexDirection:"row",alignItems:"center",borderBottomWidth:1,borderBottomColor:"#252528",backgroundColor:"#191919"},
+  root:{flex:1,backgroundColor:"#0A0A0A",paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0},chatBackground:{...StyleSheet.absoluteFillObject,width:undefined,height:undefined},youtubeBackground:{...StyleSheet.absoluteFillObject,backgroundColor:"#000000"},backgroundDim:{...StyleSheet.absoluteFillObject,backgroundColor:"rgba(0,0,0,0.48)",zIndex:0},backgroundScreen:{flex:1,backgroundColor:"#191919",paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0)+18 : 22},backgroundHeader:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:20,paddingTop:8,paddingBottom:16,borderBottomWidth:1,borderBottomColor:"#383838"},backgroundTitle:{color:"#F6F6FA",fontSize:22,fontWeight:"700"},backgroundSubtitle:{color:"#A1A1AA",fontSize:12,marginTop:5},backgroundContent:{padding:18,paddingBottom:54,gap:13},backgroundPick:{minHeight:54,flexDirection:"row",alignItems:"center",gap:12,paddingHorizontal:14,borderRadius:14,backgroundColor:"#292929",borderWidth:1,borderColor:"#414141"},backgroundPickText:{flex:1,color:"#F5F5F5",fontSize:13,fontWeight:"700"},backgroundCurrent:{padding:14,borderRadius:14,backgroundColor:"#22252C",borderWidth:1,borderColor:"#424958",gap:8},backgroundCurrentTitle:{color:"#D9A08F",fontSize:10,fontWeight:"800",letterSpacing:1},backgroundCurrentText:{color:"#E5E5E5",fontSize:12},backgroundRemove:{alignSelf:"flex-start",paddingHorizontal:12,paddingVertical:8,borderRadius:9,backgroundColor:"#402727",marginTop:4},backgroundRemoveText:{color:"#FFC1C1",fontSize:12,fontWeight:"700"},backgroundFootnote:{color:"#858B99",fontSize:11,lineHeight:17},loadingScreen:{flex:1,backgroundColor:"#080808",alignItems:"center",justifyContent:"center",padding:28},loadingMascot:{width:104,height:104,resizeMode:"contain"},loadingBrand:{color:"#F5F5F5",fontSize:26,fontWeight:"600",letterSpacing:5,marginTop:12},loadingCaption:{color:"#8E8E93",fontSize:13,marginTop:12},topBar:{height:66,paddingHorizontal:20,flexDirection:"row",alignItems:"center",borderBottomWidth:1,borderBottomColor:"#252528",backgroundColor:"#191919"},
   menuButton:{width:44,height:44,alignItems:"center",justifyContent:"center",borderRadius:22,backgroundColor:"#242424",borderWidth:1,borderColor:"#3A3A3A"},
   topActions:{height:48,flexDirection:"row",alignItems:"center",gap:2,paddingHorizontal:5,borderRadius:25,backgroundColor:"#242424",borderWidth:1,borderColor:"#3A3A3A"},
   topActionButton:{width:42,height:42,alignItems:"center",justifyContent:"center",borderRadius:21},
