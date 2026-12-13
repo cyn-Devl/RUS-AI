@@ -33,10 +33,10 @@ export async function requestNeuralReply(history: NeuralTurn[], userAccessToken?
         ...(accessToken ? { Authorization: "Bearer " + accessToken } : {}),
         ...(guestId ? { "X-RUS-Guest-ID": guestId } : {})
       },
-      body: JSON.stringify({ history: history.slice(-40).map((turn, index, turns) => ({
+      body: JSON.stringify({ history: history.slice(-16).map((turn, index, turns) => ({
         ...turn,
         ...(index === turns.length - 1 && images.length ? { attachments: images.slice(0, 4) } : {}),
-      })), mcp_tools: mcpTools.slice(0, 60), personal_memory: personalMemory.slice(0, 100), max_new_tokens: 4096, temperature: 0.7 }),
+      })), mcp_tools: mcpTools.slice(0, 24), personal_memory: personalMemory.slice(0, 30), max_new_tokens: 1800, temperature: 0.65 }),
       signal: controller.signal
     });
     if (!response.ok) {
