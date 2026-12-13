@@ -164,6 +164,23 @@ def test_astral_nexus_provider_config_uses_server_side_credentials(monkeypatch):
     assert status["ready"] is True
 
 
+def test_nexus_alias_credentials_are_accepted(monkeypatch):
+    monkeypatch.setenv("RUS_PROVIDER", "nexus")
+    monkeypatch.delenv("ASTRAL_NEXUS_API_KEY", raising=False)
+    monkeypatch.setenv("NEXUS_API_KEY", "test-nexus-alias-key")
+    monkeypatch.setenv("NEXUS_BASE_URL", "https://nexus.example/v1")
+    monkeypatch.setenv("NEXUS_MODEL", "gpt-6-sol")
+
+    base, model, key, backend = api._qwen_config()
+    assert base == "https://nexus.example/v1"
+    assert model == "gpt-6-sol"
+    assert key == "test-nexus-alias-key"
+    assert backend == "openai"
+    status = api.health()
+    assert status["provider_configured"] is True
+    assert status["ready"] is True
+
+
 def test_qwen_provider_remains_available_when_selected(monkeypatch):
     monkeypatch.setenv("RUS_PROVIDER", "qwen")
     monkeypatch.setenv("QWEN_BASE_URL", "https://example.test/v1")
