@@ -16,6 +16,8 @@ import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
+from .provider_router import generate_with_rotation, configured_model_catalog
+
 app = FastAPI(title="RUS API", version="0.2.2")
 ROOT = Path(__file__).resolve().parents[1]
 USAGE_DB = Path(os.environ.get("RUS_USAGE_DB", "/tmp/rus-usage.sqlite3"))
@@ -440,10 +442,12 @@ def health():
     provider_name = "Astral Nexus" if astral_selected else "Qwen"
     vision_model = os.environ.get("ASTRAL_NEXUS_VISION_MODEL", "").strip() if astral_selected else os.environ.get("QWEN_VISION_MODEL", "").strip()
     api_key_configured = bool(api_key)
+    catalog = configured_model_catalog() if astral_selected else {"small": [], "large": []}
     return {"service": "rus-api", "provider": "astral-nexus" if astral_selected else "qwen",
-            "provider_name": provider_name, "provider_model": model,
+            "provider_name": provider_name, "provider_model": "automatic tier rotation" if astral_selected else model,
+            "model_catalog": catalog,
             "provider_configured": bool(base and api_key_configured and backend == "openai"),
-            "mcp_tools_supported": bool(astral_selected and model == "gpt-6-astra") or bool(not astral_selected and backend == "openai"),
+            "mcp_tools_supported": bool(backend == "openai"),
             "product_name": "RUS-SDT",
             "product_model": "RSSAI/SDT-RSS-10A", "product_backend": "RSSAI",
             "model_tiers": ["RUS Base", "Rusaric Pro", "RusSA Ultra", "BrusRuss"],
@@ -457,6 +461,18 @@ def health():
             "ready": bool(base and api_key_configured and backend == "openai"),
             "auth_mode": "supabase_sessions",
             "usage_storage": "supabase" if os.environ.get("SUPABASE_SERVICE_ROLE_KEY") else "temporary-sqlite"}
+
+
+@app.get("/providers")
+async def providers(account_key: str = Depends(authorize)):
+    provider = os.environ.get("RUS_PROVIDER", "qwen").strip().lower()
+    if provider not in {"astral", "astral-nexus", "nexus"}:
+        return {"provider": provider, "rotation_enabled": False, "models": []}
+    catalog = configured_model_catalog()
+    return {"provider": "astral-nexus", "rotation_enabled": True,
+            "default_tier": "automatic", "models": catalog,
+            "disabled_models": [x.strip() for x in os.environ.get("ASTRAL_DISABLED_MODELS", "").split(",") if x.strip()],
+            "balance_preflight": os.environ.get("ASTRAL_CHECK_BALANCE", "true").lower() in {"1", "true", "yes"}}
 
 
 @app.get("/usage")
@@ -553,8 +569,17 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
         **({"tools": provider_tools, "tool_choice": "auto"} if provider_tools else {}),
     })
     generation_started = time.perf_counter()
+    used_model = {"protocol": "openai" if backend == "openai" else backend, "model": model}
+    used_tier = "vision" if has_images else "legacy"
+
     try:
-        if backend == "gradio":
+        if selected_provider in {"astral", "astral-nexus", "nexus"} and not has_images:
+            history_for_router = [{"role": turn.role, "text": turn.text} for turn in request.history]
+            result, used_model, used_tier = await generate_with_rotation(
+                history_for_router, messages, safe_output_tokens, request.temperature,
+                tools=provider_tools or None,
+            )
+        elif backend == "gradio":
             from gradio_client import Client
             def call_space():
                 client = Client(base, hf_token=api_key or None, verbose=False)
@@ -566,13 +591,15 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
                 if response.status_code in (400, 422) and provider_tools:
                     provider_error = response.text[:1000].lower()
                     if "tool" in provider_error or "function" in provider_error:
-                        # Older OpenAI-compatible endpoints may not support function calling.
                         fallback_payload = dict(payload)
                         fallback_payload.pop("tools", None)
                         fallback_payload.pop("tool_choice", None)
                         response = await client.post(base + "/chat/completions", headers=headers, json=fallback_payload)
                 response.raise_for_status()
                 result = response.json()
+    except HTTPException:
+        _refund_message_quota(account_key, quota_event_id)
+        raise
     except httpx.HTTPStatusError as exc:
         _refund_message_quota(account_key, quota_event_id)
         provider_error = exc.response.text[:500]
@@ -581,14 +608,11 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
                       "but the provider still rejected this request as too large. Try sending a shorter message "
                       "or removing a large pasted MCP result. The MCP connection itself is not the cause.")
             raise HTTPException(status_code=413, detail=detail) from exc
-        if "chat_template_kwargs" in provider_error:
-            detail = ("The configured inference provider rejected chat_template_kwargs. RUS strips that option from every outbound request; "
-                      "if this persists, the configured endpoint or provider adapter may be injecting it. Check the selected provider configuration.")
-            raise HTTPException(status_code=502, detail=detail) from exc
         raise HTTPException(status_code=502, detail=f"{provider_name} inference returned HTTP {exc.response.status_code}: {provider_error}") from exc
     except Exception as exc:
         _refund_message_quota(account_key, quota_event_id)
         raise HTTPException(status_code=502, detail=f"RUS could not reach {provider_name} inference: {str(exc)[:500]}") from exc
+
     try:
         assistant_message = result["choices"][0]["message"]
         reply = assistant_message.get("content") or ""
@@ -622,6 +646,7 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
     quota = _finalize_message_quota(account_key, quota_event_id, generation_seconds)
     account = await _usage(account_key, input_tokens, output_tokens)
     return {"reply": reply, "model": "RSSAI/SDT-RSS-10A", "engine": "RSSAI backend", "product": "RUS-SDT",
+            "provider_model": used_model.get("model"), "provider_protocol": used_model.get("protocol"), "provider_tier": used_tier,
             "usage": {"input_tokens": input_tokens, "output_tokens": output_tokens,
                       "rus_tokens_used": output_tokens, "account": account}, "message_quota": quota,
             "generation_time_ms": round(generation_seconds * 1000)}
