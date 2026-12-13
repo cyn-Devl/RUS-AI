@@ -471,9 +471,12 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
     if has_images:
         if backend == "gradio":
             raise HTTPException(status_code=503, detail="Image attachments require an OpenAI-compatible vision endpoint; the configured Gradio backend is text-only.")
-        vision_model = os.environ.get("QWEN_VISION_MODEL", "").strip()
+        vision_model = (os.environ.get("ASTRAL_NEXUS_VISION_MODEL", "").strip()
+                        if selected_provider in {"astral", "astral-nexus", "nexus"}
+                        else os.environ.get("QWEN_VISION_MODEL", "").strip())
         if not vision_model:
-            raise HTTPException(status_code=503, detail="Image attachments are enabled, but RUS vision is not configured yet. Set QWEN_VISION_MODEL to a vision-capable model on the connected inference endpoint.")
+            variable = "ASTRAL_NEXUS_VISION_MODEL" if selected_provider in {"astral", "astral-nexus", "nexus"} else "QWEN_VISION_MODEL"
+            raise HTTPException(status_code=503, detail="Image attachments are not configured for the selected provider. Set " + variable + " to a vision-capable model.")
         model = vision_model
         for turn in request.history:
             for attachment in turn.attachments:
@@ -483,8 +486,10 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
                     raise HTTPException(status_code=422, detail="An image attachment contains invalid base64 data.")
                 if len(decoded) > 5_000_000:
                     raise HTTPException(status_code=413, detail="Each image must be 5 MB or smaller.")
-    if not base:
-        raise HTTPException(status_code=503, detail="RUS's Qwen inference engine is not connected. Configure QWEN_BASE_URL.")
+    if not base or not api_key:
+        if selected_provider in {"astral", "astral-nexus", "nexus"}:
+            raise HTTPException(status_code=503, detail="Astral Nexus is selected but not configured. Set ASTRAL_NEXUS_API_KEY on the RUS server.")
+        raise HTTPException(status_code=503, detail="RUS Qwen inference is not connected. Configure QWEN_BASE_URL and QWEN_API_KEY.")
     if request.history[-1].role != "user":
         raise HTTPException(status_code=422, detail="The final conversation turn must be a user message.")
     quota, quota_event_id = _reserve_message_quota(account_key, len(request.history[-1].text))
