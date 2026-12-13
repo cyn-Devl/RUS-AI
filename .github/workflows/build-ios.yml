@@ -1,0 +1,113 @@
+name: Build RUS iOS IPA (unsigned)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    name: Build RUS for iPhone
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      RUS_API_URL: ${{ secrets.RUS_API_URL }}
+    steps:
+      - name: Check out RUS
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check required configuration
+        run: |
+          test -n "$RUS_API_URL" || {
+            echo "::error::Add RUS_API_URL in Settings > Secrets and variables > Actions."
+            exit 1
+          }
+          printf 'RUS_API_URL="%s"\n' "$RUS_API_URL" > .env
+
+      - name: Install JavaScript dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Download RUS mascot required by the app
+        run: |
+          mkdir -p assets
+          curl --fail --location --retry 3 \
+            "https://cdn.phototourl.com/anon/2026-12-13-bc0e666b-622c-4430-8cc9-a94db6e599ec.png" \
+            --output assets/rus-crab.png
+          file assets/rus-crab.png
+
+      - name: Generate the native iOS project
+        run: |
+          npx @react-native-community/cli@20.0.0 init RUS \
+            --version 0.81.5 \
+            --directory .ios-scaffold \
+            --skip-install \
+            --skip-git-init
+          test -d .ios-scaffold/ios
+          cp -R .ios-scaffold/ios ./ios
+          rm -rf .ios-scaffold
+
+      - name: Configure RUS iOS app identity and sign-in callback
+        run: |
+          INFO_PLIST="ios/RUS/Info.plist"
+          test -f "$INFO_PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName RUS" "$INFO_PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string RUS uses your photo library when you choose a chat background or attach an image." "$INFO_PLIST" || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$INFO_PLIST" || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$INFO_PLIST" || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLName string com.cyndevl.rus.auth" "$INFO_PLIST" || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$INFO_PLIST" || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string rusai" "$INFO_PLIST" || true
+          /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" "$INFO_PLIST"
+
+      - name: Install CocoaPods
+        run: |
+          cd ios
+          pod install --repo-update
+          cd ..
+
+      - name: Check Xcode and CocoaPods
+        run: |
+          xcodebuild -version
+          pod --version
+          xcodebuild -list -workspace ios/RUS.xcworkspace
+
+      - name: Build unsigned iPhone app
+        run: |
+          xcodebuild \
+            -workspace ios/RUS.xcworkspace \
+            -scheme RUS \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/ios \
+            PRODUCT_BUNDLE_IDENTIFIER=com.cyndevl.rus \
+            INFOPLIST_KEY_CFBundleDisplayName=RUS \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH="build/ios/Build/Products/Release-iphoneos/RUS.app"
+          test -d "$APP_PATH"
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/RUS.app
+          ditto -c -k --sequesterRsrc --keepParent Payload RusAi-iOS-Unsigned.ipa
+          test -s RusAi-iOS-Unsigned.ipa
+          shasum -a 256 RusAi-iOS-Unsigned.ipa
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RusAi-iOS-Unsigned
+          path: RusAi-iOS-Unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
