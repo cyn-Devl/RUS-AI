@@ -25,7 +25,8 @@
     "@react-native-clipboard/clipboard": "^1.16.3",
     "react-native-linear-gradient": "^2.8.3",
     "lucide-react-native": "^1.89.0",
-    "react-native-svg": "^15.12.1"
+    "react-native-svg": "^15.12.1",
+    "@react-native-community/blur": "4.4.1"
   },
   "devDependencies": {
     "@react-native-community/cli": "20.0.0",
