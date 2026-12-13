@@ -14,11 +14,10 @@ import { handlePersonalMemory, readPersonalFacts } from "./src/ai/personalMemory
 import { callMcpTool, connectMcpServer, extractSuggestedMcpCall, parseMcpInput, readMcpServers, removeMcpCredential, removeMcpServer, saveMcpCredential, saveMcpServer, selectMcpToolsForPrompt, type McpServer, type SuggestedMcpCall } from "./src/ai/mcpClient";
 import RusMessage from "./src/components/RusMessage";
 
-import { Plus, UserRound, Sparkles, Code2, GraduationCap, ArrowUp, Paperclip, X, ChevronRight, Activity, Trash2, Settings2, Search } from "lucide-react-native";
+import { Menu, SquarePen, MoreHorizontal, Sparkles, Code2, GraduationCap, ArrowUp, Paperclip, X, ChevronRight, Activity, Trash2, Settings2, Search } from "lucide-react-native";
 import { appendCrashReport, installCrashReporter, shareCrashReport, clearCrashReport } from "./src/diagnostics/crashReporter";
 
-const RUS_ICON = require("./assets/rus-crab.png");
-const RUS_THINKING_GIF = { uri: "https://imagepaste.org/v/jw3b9sry.gif" };
+const RUS_ICON = { uri: "https://cdn.phototourl.com/anon/2026-12-13-a287d59d-5726-42eb-895b-c48ce67426d8.jpg" };
 const REDIRECT_URI = "rusai://auth/callback";
 
 function formatQuota(quota: { limit: number; used: number; remaining: number; daily_limit: number; daily_used: number; daily_remaining: number; window_seconds: number | null }) {
@@ -38,8 +37,9 @@ export default function App() {
   const splashOpacity = useRef(new Animated.Value(0)).current;
   const mascotScale = useRef(new Animated.Value(0.82)).current;
   const mascotTilt = useRef(new Animated.Value(0)).current;
-  const thinkingOpacity = useRef(new Animated.Value(0)).current;
   const [thinkingVisible, setThinkingVisible] = useState(false);
+  const [thinkingStage, setThinkingStage] = useState(0);
+  const thinkingStages = ["Reading your request…", "Choosing the right approach…", "Writing your reply…", "Finishing up…"];
   const { width: screenWidth } = useWindowDimensions();
   const drawerWidth = Math.min(screenWidth * 0.88, 360);
   const drawerX = useRef(new Animated.Value(-drawerWidth)).current;
@@ -70,19 +70,18 @@ export default function App() {
 
   useEffect(() => {
     void installCrashReporter().then(setCrashReportAvailable);
-    void Image.prefetch(RUS_THINKING_GIF.uri).catch(() => undefined);
+    void Image.prefetch(RUS_ICON.uri).catch(() => undefined);
   }, []);
 
   useEffect(() => {
     if (busy) {
       setThinkingVisible(true);
-      Animated.timing(thinkingOpacity, { toValue: 1, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-    } else if (thinkingVisible) {
-      Animated.timing(thinkingOpacity, { toValue: 0, duration: 440, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start(({ finished }) => {
-        if (finished) setThinkingVisible(false);
-      });
+      setThinkingStage(0);
+      const timer = setInterval(() => setThinkingStage((current) => (current + 1) % thinkingStages.length), 1450);
+      return () => clearInterval(timer);
     }
-  }, [busy, thinkingVisible, thinkingOpacity]);
+    setThinkingVisible(false);
+  }, [busy]);
 
   useEffect(() => {
     if (!booting) return;
@@ -614,11 +613,23 @@ export default function App() {
     <View style={styles.root}>
       <StatusBar barStyle="light-content" backgroundColor="#000000" />
       <View style={styles.topBar}>
-        <Pressable style={styles.brandButton} onPress={() => setDrawerOpen(true)}><Text style={styles.brandName}>RUS</Text></Pressable>
-        <Pressable style={styles.topButton} onPress={newConversation}><Plus color="#F5F5F5" size={21} /></Pressable>
+        <Pressable accessibilityLabel="Open navigation" style={styles.headerIconButton} onPress={() => setDrawerOpen(true)}>
+          <Menu color="#F5F5F5" size={23} strokeWidth={2.2} />
+        </Pressable>
         <View style={styles.topSpacer} />
-        {session ? <Pressable style={styles.accountButton} onPress={() => setDrawerOpen(true)}><UserRound color="#F5F5F5" size={18} /></Pressable> :
-          <Pressable style={styles.signInTop} onPress={signIn} disabled={busy}><Text style={styles.signInTopText}>Sign in</Text></Pressable>}
+        <View style={styles.headerActionGroup}>
+          <Pressable accessibilityLabel="New chat" style={styles.headerIconButton} onPress={newConversation}>
+            <SquarePen color="#F5F5F5" size={22} strokeWidth={2} />
+          </Pressable>
+          <Pressable accessibilityLabel="More options" style={styles.headerIconButton} onPress={() => Alert.alert("RUS", "Quick actions", [
+            { text: "New chat", onPress: newConversation },
+            { text: "Settings & MCP", onPress: () => setMcpOpen(true) },
+            { text: "Sign in", onPress: signIn },
+            { text: "Cancel", style: "cancel" }
+          ])}>
+            <MoreHorizontal color="#F5F5F5" size={23} />
+          </Pressable>
+        </View>
       </View>
       <KeyboardAvoidingView style={styles.content} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <ScrollView ref={messagesRef} style={styles.messages} contentContainerStyle={messages.length ? styles.messageList : styles.welcome}
@@ -642,7 +653,7 @@ export default function App() {
             <Text style={styles.mcpHelp}>The tool result is treated as untrusted data. Send it to RUS for explanation and next steps.</Text>
             <Pressable style={styles.mcpPrimary} onPress={() => { const resultPrompt = pendingMcpResultPrompt; setPendingMcpResultPrompt(""); void sendMessage(resultPrompt); }}><Text style={styles.mcpPrimaryText}>Send result to RUS</Text></Pressable>
           </View> : null}
-          {(busy || thinkingVisible) ? <View style={[styles.messageBubble, styles.rusBubble, styles.typingBubble]}><View style={styles.thinkingMascotWrap}><Image source={RUS_ICON} style={styles.thinkingMascot} /><Animated.Image source={RUS_THINKING_GIF} style={[styles.thinkingMascot, styles.thinkingMascotOverlay, { opacity: thinkingOpacity }]} /></View><View style={styles.thinkingCopy}><Text style={styles.typingText}>{busy ? "RUS is thinking…" : "RUS is ready"}</Text><Text style={styles.thinkingSubtext}>{busy ? "Putting the pieces together" : "Reply complete"}</Text></View></View> : null}
+          {(busy || thinkingVisible) ? <View style={[styles.messageBubble, styles.rusBubble, styles.typingBubble]}><Image source={RUS_ICON} style={styles.thinkingMascot} /><View style={styles.thinkingCopy}><Text style={styles.typingText}>{busy ? thinkingStages[thinkingStage] : "Reply complete"}</Text><Text style={styles.thinkingSubtext}>{busy ? "RUS is working on a concise answer" : "Ready"}</Text></View>{busy ? <ActivityIndicator size="small" color="#AEBEFF" /> : null}</View> : null}
         </ScrollView>
         {!drawerOpen ? <View style={styles.composerWrap}>
           <View style={styles.composerMeta}><Text style={styles.metaText}>{session ? "◉  Chats synced" : "▣  This Device"}</Text><Text style={styles.metaText}>{session ? quotaText : "RUS Base  ·  " + quotaText}</Text></View>
@@ -774,8 +785,8 @@ const styles = StyleSheet.create({
   attachOverlay:{flex:1,justifyContent:"flex-end",backgroundColor:"rgba(0,0,0,0.62)"},attachScrim:{...StyleSheet.absoluteFillObject},attachSheet:{backgroundColor:"#202123",borderTopLeftRadius:26,borderTopRightRadius:26,paddingHorizontal:20,paddingTop:12,paddingBottom:Platform.OS === "android" ? 28 : 22,borderTopWidth:1,borderColor:"#343438"},attachHandle:{width:38,height:4,borderRadius:3,backgroundColor:"#55555A",alignSelf:"center",marginBottom:20},attachTitle:{color:"#F5F5F5",fontSize:20,fontWeight:"700"},attachSubtitle:{color:"#A1A1AA",fontSize:13,marginTop:6,marginBottom:18},attachOption:{minHeight:68,flexDirection:"row",alignItems:"center",gap:13,paddingHorizontal:10,borderRadius:15,backgroundColor:"#292A2D",marginBottom:9},attachIcon:{width:42,height:42,borderRadius:14,backgroundColor:"#34363A",alignItems:"center",justifyContent:"center"},attachMascot:{width:26,height:26,resizeMode:"contain"},attachOptionCopy:{flex:1},attachOptionTitle:{color:"#F5F5F5",fontSize:14,fontWeight:"600"},attachOptionSub:{color:"#A1A1AA",fontSize:11,marginTop:4},attachCancel:{alignItems:"center",paddingVertical:14,marginTop:4},attachCancelText:{color:"#E5E5E5",fontSize:14,fontWeight:"600"},
 
   mcpScreen:{flex:1,paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0)+18 : 22},mcpHeader:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:20,paddingBottom:16,borderBottomWidth:1,borderBottomColor:"#303033"},mcpTitle:{color:"#F6F6FA",fontSize:22,fontWeight:"700"},mcpSubtitle:{color:"#A1A1AA",fontSize:12,marginTop:5},mcpClose:{width:36,height:36,borderRadius:18,backgroundColor:"#292A2D",alignItems:"center",justifyContent:"center"},mcpCloseText:{color:"#FFFFFF",fontSize:25},mcpContent:{padding:18,paddingBottom:40,gap:12},mcpSection:{color:"#B3A4FF",fontSize:11,fontWeight:"800",letterSpacing:1.3,marginTop:10},mcpHelp:{color:"#A1A6B3",fontSize:12,lineHeight:18},mcpInput:{minHeight:88,maxHeight:180,borderRadius:14,borderWidth:1,borderColor:"#34363A",backgroundColor:"#1B2545",color:"#F4F5F8",padding:13,textAlignVertical:"top",fontSize:13},mcpTokenInput:{height:46,borderRadius:12,borderWidth:1,borderColor:"#34363A",backgroundColor:"#1B2545",color:"#F4F5F8",paddingHorizontal:13,fontSize:13},mcpPrimary:{alignSelf:"flex-start",paddingHorizontal:16,paddingVertical:11,borderRadius:12,backgroundColor:"#3B82F6"},mcpPrimaryText:{color:"#FFFFFF",fontSize:13,fontWeight:"700"},mcpDisabled:{opacity:0.5},mcpOutput:{color:"#B8D9C1",fontSize:12,lineHeight:18},mcpServerCard:{padding:16,borderRadius:19,borderWidth:1,borderColor:"#34363A",backgroundColor:"#1B2545",gap:9},mcpServerTop:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},mcpServerName:{color:"#F1F3F7",fontSize:15,fontWeight:"700",flex:1},mcpServerStatus:{color:"#B9C4D8",fontSize:10,fontWeight:"800"},mcpServerUrl:{color:"#A1A1AA",fontSize:11},mcpError:{color:"#E7A0A0",fontSize:11},mcpServerActions:{flexDirection:"row",gap:8,alignItems:"center",marginTop:5},mcpSmallButton:{paddingHorizontal:12,paddingVertical:8,borderRadius:9,backgroundColor:"#303D65"},mcpSmallText:{color:"#E5E5E5",fontSize:12,fontWeight:"600"},mcpToolRow:{flexDirection:"row",alignItems:"center",gap:8,borderTopWidth:1,borderTopColor:"#34363A",paddingTop:10},mcpToolInfo:{flex:1},mcpToolName:{color:"#F2F3F7",fontSize:12,fontWeight:"700"},mcpToolDescription:{color:"#A1A1AA",fontSize:11,lineHeight:16,marginTop:3},mcpToolSchema:{color:"#6F7B90",fontSize:9,lineHeight:13,marginTop:3},mcpRunButton:{paddingHorizontal:10,paddingVertical:7,borderRadius:8,backgroundColor:"#34363A"},mcpRunText:{color:"#E5EBF7",fontSize:11,fontWeight:"700"},mcpEmpty:{color:"#A1A1AA",fontSize:13,paddingVertical:12},mcpSecurity:{color:"#A1A1AA",fontSize:11,lineHeight:17,marginTop:8},attachmentStrip:{maxHeight:40,marginBottom:8},attachmentStripContent:{gap:7,alignItems:"center"},attachmentChip:{flexDirection:"row",alignItems:"center",gap:7,paddingHorizontal:10,paddingVertical:7,borderRadius:12,backgroundColor:"#292A2D",borderWidth:1,borderColor:"#3A4770",maxWidth:220},attachmentName:{color:"#DDE3EE",fontSize:11,maxWidth:175},attachmentRemove:{color:"#F08A94",fontSize:17,fontWeight:"700"},
-  root:{flex:1,backgroundColor:"#0B0B0C",paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0},loadingScreen:{flex:1,backgroundColor:"#050507",alignItems:"center",justifyContent:"center",padding:28},loadingMascot:{width:104,height:104,resizeMode:"contain"},loadingBrand:{color:"#F5F5F5",fontSize:26,fontWeight:"600",letterSpacing:5,marginTop:12},loadingCaption:{color:"#8E8E93",fontSize:13,marginTop:12},topBar:{height:66,paddingHorizontal:16,flexDirection:"row",alignItems:"center",borderBottomWidth:1,borderBottomColor:"#252528",backgroundColor:"#171717"},
-  brandButton:{flexDirection:"row",alignItems:"center",gap:10,minWidth:112,height:48},brandIcon:{width:36,height:36,resizeMode:"contain",borderRadius:18},brandName:{color:"#F5F5F5",fontSize:15,fontWeight:"800",letterSpacing:1.2},brandCaption:{color:"#788397",fontSize:8,fontWeight:"800",letterSpacing:1.5,marginTop:2},topButton:{width:44,height:44,alignItems:"center",justifyContent:"center",borderRadius:15,backgroundColor:"#202123",borderWidth:1,borderColor:"#4A5A91"},topIcon:{color:"#D4D4D8",fontSize:27,fontWeight:"400"},topSpacer:{flex:1},
+  root:{flex:1,backgroundColor:"#0B0B0C",paddingTop:Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0},loadingScreen:{flex:1,backgroundColor:"#050507",alignItems:"center",justifyContent:"center",padding:28},loadingMascot:{width:104,height:104,resizeMode:"contain"},loadingBrand:{color:"#F5F5F5",fontSize:26,fontWeight:"600",letterSpacing:5,marginTop:12},loadingCaption:{color:"#8E8E93",fontSize:13,marginTop:12},topBar:{height:66,paddingHorizontal:17,flexDirection:"row",alignItems:"center",borderBottomWidth:1,borderBottomColor:"#29292D",backgroundColor:"#111112"},
+  headerIconButton:{width:44,height:44,borderRadius:22,alignItems:"center",justifyContent:"center",backgroundColor:"#242426",borderWidth:1,borderColor:"#39393D"},headerActionGroup:{flexDirection:"row",alignItems:"center",gap:10},topSpacer:{flex:1},
   accountButton:{width:34,height:34,borderRadius:17,backgroundColor:"#292A2D",alignItems:"center",justifyContent:"center"},accountInitial:{color:"#E4ECFF",fontWeight:"700"},
   signInTop:{paddingHorizontal:17,paddingVertical:10,borderRadius:18,backgroundColor:"#3B82F6",borderWidth:1,borderColor:"#3B82F6"},signInTopText:{color:"#FFFFFF",fontSize:12,fontWeight:"700"},
   content:{flex:1},messages:{flex:1},welcome:{flexGrow:1,justifyContent:"center",alignItems:"center",paddingHorizontal:20,paddingVertical:28},welcomeContent:{alignItems:"center",width:"100%",paddingHorizontal:2},
