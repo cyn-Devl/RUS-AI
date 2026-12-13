@@ -545,7 +545,8 @@ async def chat(request: ChatRequest, account_key: str = Depends(authorize)):
     output_token_field = "max_completion_tokens" if selected_provider in {"astral", "astral-nexus", "nexus"} else "max_tokens"
     payload = _remove_unsupported_template_kwargs({
         "model": model, "messages": messages, output_token_field: safe_output_tokens,
-        "temperature": request.temperature, "stream": False,
+        **({"temperature": request.temperature} if selected_provider not in {"astral", "astral-nexus", "nexus"} else {}),
+        "stream": False,
         **({"tools": provider_tools, "tool_choice": "auto"} if provider_tools else {}),
     })
     generation_started = time.perf_counter()
