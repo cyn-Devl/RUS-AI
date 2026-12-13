@@ -140,3 +140,39 @@ def test_guest_limit_remains_five_per_day(monkeypatch, tmp_path):
     assert quota["remaining"] == 0
     with pytest.raises(HTTPException):
         api._reserve_message_quota("guest:device", 100)
+
+
+
+def test_nexus_routes_simple_questions_to_fast_model(monkeypatch):
+    monkeypatch.setenv("NEXUS_BASE_URL", "https://nexus.example/v1")
+    monkeypatch.setenv("NEXUS_FAST_MODEL", "llm:openai:gpt-6-sol")
+    model, route, output_limit = api._route_model("What is a variable?", "fallback")
+    assert model == "llm:openai:gpt-6-sol"
+    assert route == "fast"
+    assert output_limit == 640
+
+
+def test_nexus_routes_roblox_code_to_opus(monkeypatch):
+    monkeypatch.setenv("NEXUS_BASE_URL", "https://nexus.example/v1")
+    monkeypatch.setenv("NEXUS_CODE_MODEL", "llm:claude:claude-opus-5")
+    model, route, output_limit = api._route_model("Write a Roblox Luau script for a sprint system.", "fallback")
+    assert model == "llm:claude:claude-opus-5"
+    assert route == "coding"
+    assert output_limit == 2400
+
+
+def test_nexus_routes_complex_planning_to_astra(monkeypatch):
+    monkeypatch.setenv("NEXUS_BASE_URL", "https://nexus.example/v1")
+    monkeypatch.setenv("NEXUS_REASONING_MODEL", "llm:openai:gpt-6-astra")
+    model, route, output_limit = api._route_model("Compare the architecture and design a multi-step system.", "fallback")
+    assert model == "llm:openai:gpt-6-astra"
+    assert route == "reasoning"
+    assert output_limit == 1800
+
+
+def test_legacy_provider_does_not_receive_nexus_model_ids(monkeypatch):
+    monkeypatch.delenv("NEXUS_BASE_URL", raising=False)
+    model, route, output_limit = api._route_model("Write a Roblox script.", "legacy-model")
+    assert model == "legacy-model"
+    assert route == "default"
+    assert output_limit == 900
