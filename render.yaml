@@ -12,12 +12,14 @@ services:
       - key: RUS_USAGE_DB
         value: /var/data/rus-usage.sqlite3
       - key: RUS_PROVIDER
-        value: qwen
+        value: astral
       - key: ASTRAL_NEXUS_BASE_URL
         value: https://astralgames.ai/v1
       - key: ASTRAL_NEXUS_MODEL
         value: gpt-6-astra
       - key: ASTRAL_NEXUS_API_KEY
+        sync: false
+      - key: NEXUS_API_KEY
         sync: false
       - key: QWEN_BACKEND
         value: openai
