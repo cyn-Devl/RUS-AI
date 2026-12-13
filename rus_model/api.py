@@ -460,7 +460,7 @@ def _route_model(query: str, fast_model: str) -> tuple[str, str, int]:
             "reasoning",
             1800,
         )
-    return fast_model, "fast", 640
+    return os.environ.get("NEXUS_FAST_MODEL", fast_model), "fast", 640
 
 
 @app.get("/health")
