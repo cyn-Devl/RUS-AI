@@ -55,6 +55,13 @@ def is_complex_request(history: list[dict[str, Any]]) -> bool:
     return code_blocks >= 4 or file_mentions >= 5 or len(recent) > 2200
 
 
+def configured_model_catalog() -> dict[str, list[dict[str, str]]]:
+    return {
+        "small": _parse_pool(os.environ.get("ASTRAL_SMALL_MODELS", ""), SMALL_DEFAULTS),
+        "large": _parse_pool(os.environ.get("ASTRAL_LARGE_MODELS", ""), LARGE_DEFAULTS),
+    }
+
+
 def model_candidates(history: list[dict[str, Any]], force_large: bool = False) -> tuple[str, list[dict[str, str]]]:
     tier = "large" if force_large or is_complex_request(history) else "small"
     defaults = LARGE_DEFAULTS if tier == "large" else SMALL_DEFAULTS
