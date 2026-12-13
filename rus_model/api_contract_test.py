@@ -192,3 +192,31 @@ def test_qwen_provider_remains_available_when_selected(monkeypatch):
     assert model == "qwen-test-model"
     assert key == "test-only-qwen-key"
     assert backend == "openai"
+
+
+def test_astral_router_rotates_small_models_and_escalates_complex_work(monkeypatch):
+    import rus_model.provider_router as router
+
+    monkeypatch.setenv("ASTRAL_SMALL_MODELS", "openai:gpt-5.5,gemini:gemini-4-carbon,claude:claude-fable-5")
+    monkeypatch.setenv("ASTRAL_LARGE_MODELS", "openai:gpt-6.2-astra,claude:claude-opus-5-5")
+    monkeypatch.delenv("ASTRAL_DISABLED_MODELS", raising=False)
+    router._CURSOR["small"] = 0
+    history = [{"role": "user", "text": "Explain what a Python list is."}]
+    tier1, first = router.model_candidates(history)
+    tier2, second = router.model_candidates(history)
+    assert tier1 == tier2 == "small"
+    assert first[0]["model"] != second[0]["model"]
+
+    project = [{"role": "user", "text": "Build the whole project with a multi-file architecture and refactor the backend."}]
+    large_tier, large = router.model_candidates(project)
+    assert large_tier == "large"
+    assert large[0]["model"] in {"gpt-6.2-astra", "claude-opus-5-5"}
+
+
+def test_astral_router_can_disable_individual_models(monkeypatch):
+    import rus_model.provider_router as router
+
+    monkeypatch.setenv("ASTRAL_SMALL_MODELS", "openai:gpt-5.5,gemini:gemini-4-carbon")
+    monkeypatch.setenv("ASTRAL_DISABLED_MODELS", "gpt-5.5")
+    catalog = router.configured_model_catalog()
+    assert [item["model"] for item in catalog["small"]] == ["gemini-4-carbon"]
